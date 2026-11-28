@@ -1,0 +1,39 @@
+{
+  "name": "ai-web-agency-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI Web Agency Agent : huit agents pour prospecter, auditer, démontrer, proposer et livrer des sites web.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm run test",
+    "db:local:reset": "tsx scripts/db-local-reset.ts",
+    "agent:prospect": "tsx scripts/run-prospector.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "next": "16.4.6",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.7",
+    "@types/pg": "^8.15.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "^19.2.0",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,19 @@
+# dépendances et builds
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets : ne jamais publier
+.env
+.env.*
+!.env.example
+
+# base de développement locale (PGlite) et fichiers temporaires
+.data/
+*.log
+.DS_Store
+Thumbs.db

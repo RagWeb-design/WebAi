@@ -1,0 +1,54 @@
+import { z } from "zod";
+
+/**
+ * Garde-fous d'environnement : séparation stricte prospection / production.
+ *
+ * Le runner de prospection (zones P1 et P2) refuse de démarrer s'il détecte une clé capable
+ * de créer de l'infrastructure payante. C'est une défense en profondeur : en pratique ces
+ * variables ne doivent même pas exister dans son environnement d'exécution.
+ */
+
+/** Noms exacts ou motifs de variables interdits côté prospection. */
+export const INFRA_SECRET_PATTERNS: readonly RegExp[] = [
+  /^VERCEL_(API_)?TOKEN$/,
+  /^VERCEL_ORG_ID$/,
+  /^SUPABASE_ACCESS_TOKEN$/,
+  /^SUPABASE_MANAGEMENT_(API_)?TOKEN$/,
+  /^REGISTRAR_.+/,
+  /^CLIENT_[A-Z0-9_]*(TOKEN|KEY|SECRET)$/,
+  /^STRIPE_.+/,
+];
+
+export class ForbiddenEnvironmentError extends Error {
+  constructor(public readonly names: string[]) {
+    super(
+      `Le runner de prospection ne doit pas posséder de clé d'infrastructure. Variables interdites détectées : ${names.join(", ")}`,
+    );
+    this.name = "ForbiddenEnvironmentError";
+  }
+}
+
+/** Lève une erreur si une clé d'infrastructure est présente (valeur non vide). */
+export function assertNoInfraSecrets(env: Record<string, string | undefined>): void {
+  const found = Object.entries(env)
+    .filter(([name, value]) => value !== undefined && value !== "")
+    .map(([name]) => name)
+    .filter((name) => INFRA_SECRET_PATTERNS.some((re) => re.test(name)));
+  if (found.length > 0) throw new ForbiddenEnvironmentError(found.sort());
+}
+
+const emptyToUndefined = (v: unknown) => (v === "" ? undefined : v);
+
+const prospectingSchema = z.object({
+  DATABASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+  GOOGLE_PLACES_API_KEY: z.preprocess(emptyToUndefined, z.string().min(10).optional()),
+  PROSPECTOR_MAX_RESULTS_PER_RUN: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(200).default(40)),
+});
+
+export type ProspectingEnv = z.infer<typeof prospectingSchema>;
+
+/** Valide l'environnement de prospection et refuse toute clé d'infrastructure. */
+export function loadProspectingEnv(env: Record<string, string | undefined> = process.env): ProspectingEnv {
+  assertNoInfraSecrets(env);
+  return prospectingSchema.parse(env);
+}
