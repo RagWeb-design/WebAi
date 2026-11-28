@@ -83,7 +83,7 @@ describe("score global", () => {
     expect(overall.score).not.toBeNull();
     expect(overall.score as number).toBeGreaterThanOrEqual(85); // un site correct reste noté correct
     expect(overall.evaluatedWeight).toBeLessThan(100);
-    expect(overall.confidence).not.toBe("high");
+    expect(overall.confidence).toBe("medium"); // 60 points vérifiés : note prudente mais exploitable
   });
 
   it("note avec une confiance faible quand peu de catégories sont vérifiables, et renvoie null sous le seuil", () => {
@@ -123,6 +123,15 @@ describe("classification commerciale", () => {
     expect(classify(ok, 75, [f("critical")])).toBe("NEEDS_IMPROVEMENT");
     expect(classify(ok, 50, [f("critical")])).toBe("NEEDS_IMPROVEMENT");
     expect(classify(ok, 30, [f("critical")])).toBe("POOR");
+  });
+
+  it("n'attribue jamais un verdict positif sans preuves suffisantes (confiance faible)", () => {
+    expect(classify(ok, 92, [], "low")).toBe("UNREACHABLE");
+    expect(classify(ok, 75, [], "low")).toBe("UNREACHABLE");
+    expect(classify(ok, 92, [], "medium")).toBe("EXCELLENT");
+    // un verdict négatif repose sur des problèmes constatés : il reste possible avec une confiance faible
+    expect(classify(ok, 30, [], "low")).toBe("POOR");
+    expect(classify(ok, 60, [], "low")).toBe("NEEDS_IMPROVEMENT");
   });
 
   it("distingue absence de site, site inaccessible et analyse impossible", () => {

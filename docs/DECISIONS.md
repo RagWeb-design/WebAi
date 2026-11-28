@@ -80,3 +80,29 @@ Le bouton « Lancer » met en file une tâche `discover` puis la traite aussitô
 l'environnement vérifié par `startProspectingRunner`. C'est une commodité de développement (PGlite n'accepte qu'un
 processus). En production, le tableau de bord (rôle `app_admin`) ne fera que mettre la tâche en file ; le runner
 séparé la réclamera.
+
+## D-016 · Chromium sans réseau propre, JavaScript désactivé
+Le navigateur est le point faible d'un auditeur : il suit des redirections, charge des sous-ressources et exécute du code
+hostile. Chaque requête de Chromium est donc interceptée et servie par notre client sécurisé (SSRF, tailles, délais), et
+JavaScript est désactivé : « ne jamais exécuter de code fourni par les sites audités » est respecté à la lettre.
+Coût assumé : les applications rendues par JavaScript ne sont pas évaluables (signalé, jamais noté mauvais).
+Les mesures de mise en page restent fiables sur les sites vitrines classiques, cible commerciale de l'agence.
+
+## D-017 · Les données manquantes ne sont jamais une mauvaise note
+Un contrôle impossible à vérifier est `unknown` et sort du calcul ; une catégorie trop peu vérifiée n'est pas notée ; une note
+globale n'existe qu'à partir de 35 points évalués ; un verdict positif exige une confiance suffisante. Les seuils (40 %, 35,
+55) sont des choix de prudence ajustables dans `scoring.ts`, avec la version de grille enregistrée dans chaque audit.
+
+## D-018 · Réutilisation de `audits` et `scores`
+Pas de nouvelle table : la migration 8 étend `agency.audits` (classification, priorité, note globale, scores par catégorie,
+captures, confiance, durée, `job_id` unique) et `scores` porte le score d'opportunité. Contraintes de cohérence en base
+(« sans site » n'a ni URL ni note ; « analyse impossible » n'a pas de note).
+
+## D-019 · `playwright-core` à la version du Chromium installé
+Un seul paquet, `playwright-core`, épinglé à 1.63.0 (la version du navigateur déjà présent dans l'environnement de
+développement). Sur Windows : `npx playwright-core install chromium`.
+
+## D-020 · Hôtes privés : liste nominative, réservée aux tests
+Au lieu d'un interrupteur global, `NetworkPolicy.allowPrivateHosts` ne nomme que des hôtes fictifs précis ; un site fictif qui
+redirige vers `169.254.169.254` ou `localhost` reste bloqué. Un test de frontières interdit cette option hors tests, fixtures
+et démonstration hors ligne.

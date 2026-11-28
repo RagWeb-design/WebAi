@@ -48,6 +48,22 @@
 
 Le Prospector transmet chaque prospect à l'étape `audit`, en file jusqu'à la construction de l'agent 2.
 
+## Phase 4 · Website Auditor : fonctionnel sur sites fictifs locaux
+
+| Élément | État | Vérification |
+|---|---|---|
+| Protection SSRF (IPv4/IPv6, DNS, redirections, ports, noms internes) | Construit | `tests/auditor-ssrf.test.ts` (113 cas), mutations détectées |
+| Client HTTP sécurisé (délai, taille, bombe de décompression, pas de DNS rebinding, certificat invalide) | Construit | `tests/auditor-safe-fetch.test.ts` |
+| Chromium : requêtes interceptées, JavaScript désactivé, captures d'écran | Construit | `tests/auditor-engine.test.ts` (vrai Chromium, « canari » local), mutations détectées |
+| Contrôles design, mobile, performance, SEO, confiance | Construit | `tests/auditor-checks.test.ts` |
+| Notation déterministe, classification, priorité commerciale | Construit | `tests/auditor-scoring.test.ts` |
+| Moteur d'audit : accessible, 404/500, DNS, SSL, redirections, lent, noindex, robots, JavaScript, SSRF | Construit | `tests/auditor-engine.test.ts` |
+| Intégration file de tâches : 13 tâches du Prospector, idempotence, reprise, isolation, rôles SQL | Construit | `tests/auditor-run.test.ts` |
+| Migration 8 (extension de `audits`) | Construite, **locale seulement** | `tests/db-migrations.test.ts` |
+| Interface `/auditor` et rapport `/auditor/[id]` | Construit | testée dans un navigateur (bureau et 390 px) |
+| PageSpeed Insights | Construit, **désactivé** | testé avec un faux client |
+| Audit d'un site réel sur Internet | **Non fait** | aucun trafic externe pendant les tests |
+
 ## Non construit
 
-Provisionnement réel (P3), Supabase distant, Google Places réel, agents 2 à 8, authentification du tableau de bord.
+Provisionnement réel (P3), Supabase distant, Google Places réel, agents 3 à 8, authentification du tableau de bord.

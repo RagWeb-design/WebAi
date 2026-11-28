@@ -20,6 +20,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/prospector" style={{ color: "var(--muted)" }}>
               Prospector
             </Link>
+            <Link href="/auditor" style={{ color: "var(--muted)" }}>
+              Auditor
+            </Link>
           </nav>
         </header>
         <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>

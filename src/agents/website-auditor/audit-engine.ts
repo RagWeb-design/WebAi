@@ -250,11 +250,19 @@ export async function auditSubject(subject: AuditSubject, deps: EngineDeps): Pro
 function finish(capture: SiteCapture, started: number, now: () => number, extraFindings: Finding[], technicalExtra: Record<string, unknown>): AuditReport {
   const categories = scoreCategories(capture);
   const overall = overallScore(categories);
+  // Une page rendue par JavaScript n'est pas vérifiable sans l'exécuter (ce que l'auditeur ne fait jamais) : confiance faible.
+  if (capture.home?.facts.looksLikeJsApp && overall.confidence !== "low") overall.confidence = "low";
+  if (overall.score !== null && overall.confidence === "low" && overall.score >= 70) {
+    capture.limitations.push("Trop peu de critères vérifiables pour confirmer que ce site est bon : verdict positif non attribué (analyse jugée impossible).");
+  }
   if (overall.score === null && capture.home) {
     capture.limitations.push("Éléments vérifiables insuffisants pour attribuer une note globale : analyse jugée impossible, le site n'est pas noté comme mauvais.");
   }
   const findings = sortFindings([...extraFindings, ...Object.values(categories).flatMap((c) => c.findings)]);
-  const classification = classify(capture.detection, overall.score, findings);
+  const classification = classify(capture.detection, overall.score, findings, overall.confidence);
+  // Un verdict « analyse impossible » n'est jamais accompagné d'une note : la note calculée est conservée à titre d'information technique.
+  const withheldScore = classification === "UNREACHABLE" || classification === "NO_WEBSITE" ? overall.score : null;
+  if (withheldScore !== null) overall.score = null;
   const priority = commercialPriority({ classification, detection: capture.detection, findings, subject: capture.subject });
   const b = capture.browser;
   const technical: Record<string, unknown> = {
@@ -270,6 +278,8 @@ function finish(capture: SiteCapture, started: number, now: () => number, extraF
       : { ok: false, reason: b.reason, message: b.message },
     psi: capture.psi,
     javascriptExecuted: false,
+    limitations: capture.limitations,
+    ...(withheldScore !== null ? { withheldScore } : {}),
     ...technicalExtra,
   };
   return {

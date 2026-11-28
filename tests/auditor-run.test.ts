@@ -156,6 +156,26 @@ describe("Website Auditor : résultats enregistrés", () => {
     expect(await count("select count(*) n from agency.jobs where step = 'research' and business_id = $1", [id])).toBe(0);
   }, 60_000);
 
+  it("enregistre une page rendue par JavaScript comme « analyse impossible », sans note et sans blocage", async () => {
+    const id = await site("spa");
+    await enqueueAudit(id);
+    const reports = await drain();
+    expect(reports.map((r) => r.outcome)).toEqual(["done"]); // pas de réessai : l'enregistrement a réussi
+    const a = (await db.query<{ classification: string; overall_score: number | null; commercial_priority: string }>("select classification, overall_score, commercial_priority from agency.audits where business_id = $1", [id])).rows[0]!;
+    expect(a).toEqual({ classification: "UNREACHABLE", overall_score: null, commercial_priority: "low" });
+    expect(await count("select count(*) n from agency.jobs where step = 'audit' and status <> 'done'")).toBe(0);
+  }, 60_000);
+
+  it("garde la classification et la note cohérentes pour TOUS les sites fictifs (contrainte de la base)", async () => {
+    for (const host of ["moderne", "ancien", "lent", "redirection", "robots", "noindex", "erreur404", "erreur500", "spa", "pdf"]) {
+      const id = await site(host);
+      await enqueueAudit(id, `coh-${host}`);
+    }
+    const reports = await drain(makeAgent({ options: { maxPages: 2, maxLinkChecks: 3 } }));
+    expect(reports.filter((r) => r.outcome !== "done")).toEqual([]);
+    expect(await count("select count(*) n from agency.audits")).toBe(10);
+  }, 120_000);
+
   it("transmet une opportunité sans doublon même si deux audits successifs la concernent", () => {
     const [a] = nextJobsFor({ id: "audit-1", businessId: "b1", commercialPriority: "high" });
     const [b] = nextJobsFor({ id: "audit-1", businessId: "b1", commercialPriority: "very_high" });

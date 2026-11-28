@@ -123,6 +123,13 @@ describe("Website Auditor : sites fictifs locaux (vrai Chromium)", () => {
     expect(r.findings.find((f) => f.id === "design.content_depth")?.title).toMatch(/JavaScript/);
     expect(r.categories.trust.checks.find((c) => c.id === "trust.phone")?.status).toBe("unknown");
     expect(r.technical["javascriptExecuted"]).toBe(false);
+    // on ne peut pas affirmer qu'un site presque entièrement invisible sans JavaScript est « excellent »
+    expect(["EXCELLENT", "GOOD"]).not.toContain(r.classification);
+    expect(r.limitations.join(" ")).toMatch(/verdict positif non attribué|insuffisants/);
+    // cohérence imposée aussi par la base : « analyse impossible » ne porte jamais de note
+    expect(r.classification).toBe("UNREACHABLE");
+    expect(r.overall.score).toBeNull();
+    expect(r.technical["withheldScore"]).toBeGreaterThan(0);
   }, 90_000);
 
   it("contenu qui n'est pas une page web", async () => {

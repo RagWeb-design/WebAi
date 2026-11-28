@@ -67,7 +67,7 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
   const last = runs.rows[0];
 
   return (
-    <div className="grid gap-8">
+    <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
       <header>
         <h1 className="text-2xl font-semibold">Prospector</h1>
         <p className="mt-1 max-w-2xl text-sm" style={{ color: "var(--muted)" }}>

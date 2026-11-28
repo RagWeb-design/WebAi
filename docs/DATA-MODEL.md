@@ -1,6 +1,6 @@
 # Modèle de données
 
-Sept migrations dans `supabase/migrations/`, toutes dans le schéma `agency` (hors API Data de Supabase).
+Huit migrations dans `supabase/migrations/`, toutes dans le schéma `agency` (hors API Data de Supabase).
 **Aucune n'a été appliquée à un projet distant** : elles ne tournent que sur PGlite (tests locaux).
 
 ## Tables
@@ -14,6 +14,7 @@ Sept migrations dans `supabase/migrations/`, toutes dans le schéma `agency` (ho
 | 5 | `jobs`, `events`, fonctions `enqueue_job`, `claim_job`, `complete_job`, `fail_job`, `requeue_expired_jobs` |
 | 6 | Déclencheurs de garde (statuts, paiements, accords, messages, barrières de production) |
 | 7 | Privilèges et politiques RLS |
+| 8 | Extension de `audits` pour le Website Auditor (classification, priorité, note globale, scores par catégorie, captures, `job_id` unique) |
 
 Reportées volontairement (zone production, pas encore nécessaires) : `access_grants`, `domain_orders`,
 `provisioned_resources`, `handover_packages`.

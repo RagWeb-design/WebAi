@@ -7,6 +7,13 @@
   --muted: #56635b;
   --line: #d9dfda;
   --accent: #0b6b57;
+  /* classification commerciale et gravité : teintes sobres, lisibles sur fond clair */
+  --c-excellent: #146c43;
+  --c-good: #0f766e;
+  --c-needs: #92560a;
+  --c-poor: #b42318;
+  --c-none: #5b3fa0;
+  --c-unreachable: #475467;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -17,6 +24,12 @@
     --muted: #9aa8a0;
     --line: #2a352e;
     --accent: #4cc2a0;
+    --c-excellent: #6fd7a4;
+    --c-good: #5fd1c4;
+    --c-needs: #f0b35a;
+    --c-poor: #fda29b;
+    --c-none: #b9a3f0;
+    --c-unreachable: #a8b3c4;
   }
 }
 
@@ -24,3 +37,41 @@ body {
   background: var(--bg);
   color: var(--fg);
 }
+
+/* Pastilles : texte et filet dans la teinte, fond à peine teinté */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--chip) 45%, transparent);
+  background: color-mix(in srgb, var(--chip) 10%, transparent);
+  color: var(--chip);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.chip-excellent { --chip: var(--c-excellent); }
+.chip-good { --chip: var(--c-good); }
+.chip-needs_improvement { --chip: var(--c-needs); }
+.chip-poor { --chip: var(--c-poor); }
+.chip-no_website { --chip: var(--c-none); }
+.chip-unreachable { --chip: var(--c-unreachable); }
+.chip-low { --chip: var(--c-unreachable); }
+.chip-medium { --chip: var(--c-needs); }
+.chip-high { --chip: var(--c-poor); }
+.chip-very_high { --chip: var(--c-poor); font-weight: 650; }
+.sev-critical { --chip: var(--c-poor); }
+.sev-major { --chip: var(--c-needs); }
+.sev-minor { --chip: var(--c-good); }
+.sev-info { --chip: var(--c-unreachable); }
+
+/* Barre de note. Une catégorie NON ÉVALUÉE est hachurée : elle n'est pas « à zéro », elle est « inconnue ». */
+.bar { height: 0.55rem; border-radius: 999px; background: var(--line); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.bar-unknown {
+  background: repeating-linear-gradient(135deg, var(--line) 0 6px, transparent 6px 12px);
+  border: 1px dashed var(--line);
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

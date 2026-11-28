@@ -28,4 +28,5 @@ Prospector utilise des données de test tant qu'aucune clé Google Places n'est 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) : agents, zones d'autorisation, flux.
 - [docs/DECISIONS.md](docs/DECISIONS.md) : décisions techniques et leurs raisons.
 - [docs/SETUP.md](docs/SETUP.md) : installation, variables d'environnement, création du projet Supabase dédié.
+- [docs/AUDITOR.md](docs/AUDITOR.md) : Website Auditor (notation, sécurité, limites).
 - [docs/STATUS.md](docs/STATUS.md) : ce qui est construit, testé, et ce qui reste.

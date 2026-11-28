@@ -71,7 +71,7 @@ export function overallScore(categories: Record<CategoryId, CategoryResult>): Ov
   const evaluatedWeight = evaluated.reduce((a, c) => a + c.weight, 0);
   if (evaluatedWeight < MIN_EVALUATED_WEIGHT) return { score: null, evaluatedWeight, confidence: "low" };
   const score = Math.round(evaluated.reduce((a, c) => a + (c.score as number) * c.weight, 0) / evaluatedWeight);
-  const confidence: Confidence = evaluatedWeight >= 90 && evaluated.every((c) => c.confidence !== "low") ? "high" : evaluatedWeight >= 70 ? "medium" : "low"; // < 70 : peu de catégories vérifiées
+  const confidence: Confidence = evaluatedWeight >= 90 && evaluated.every((c) => c.confidence !== "low") ? "high" : evaluatedWeight >= 55 ? "medium" : "low"; // < 55 : trop peu de catégories vérifiées
   return { score, evaluatedWeight, confidence };
 }
 
@@ -83,10 +83,13 @@ export function sortFindings(findings: Finding[]): Finding[] {
 
 const UNREACHABLE_STATUSES = new Set(["unreachable", "http_error", "blocked_robots", "blocked_destination", "not_html"]);
 
-export function classify(detection: DetectionResult, overall: number | null, findings: Finding[]): Classification {
+export function classify(detection: DetectionResult, overall: number | null, findings: Finding[], confidence: Confidence = "high"): Classification {
   if (detection.status === "no_website" || detection.status === "social_only") return "NO_WEBSITE";
   if (UNREACHABLE_STATUSES.has(detection.status) || overall === null) return "UNREACHABLE";
   let cls: Classification = overall >= 85 ? "EXCELLENT" : overall >= 70 ? "GOOD" : overall >= 45 ? "NEEDS_IMPROVEMENT" : "POOR";
+  // Un verdict POSITIF exige des preuves : avec une confiance faible (peu de critères vérifiables, page rendue par JavaScript),
+  // on ne peut pas affirmer qu'un site est bon. Un verdict négatif, lui, repose sur des problèmes constatés.
+  if ((cls === "EXCELLENT" || cls === "GOOD") && confidence === "low") return "UNREACHABLE";
   // Un problème critique (site non sécurisé, non indexable, sans viewport) empêche de dire qu'un site est « performant ».
   if ((cls === "EXCELLENT" || cls === "GOOD") && findings.some((f) => f.severity === "critical")) cls = "NEEDS_IMPROVEMENT";
   return cls;
