@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { crc32, deflateSync, gzipSync } from "node:zlib";
+import { RESEARCH_SITES } from "../../business-research/fixtures";
 
 /**
  * Sites FICTIFS servis en local, pour les tests et la démonstration hors ligne. Aucune entreprise réelle : les noms
@@ -132,6 +133,8 @@ ${links}<br><img src="/hero.png" width="1000" height="600"><br><font size="1">No
 const SPA_HTML = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Boutique Exemple</title><meta name="viewport" content="width=device-width, initial-scale=1"><script type="module" src="/bundle.js"></script></head><body><div id="root"></div></body></html>`;
 
 export const FIXTURE_SITES: Record<string, SiteHandler> = {
+  // sites de la recherche commerciale (agent 3), définis dans leur propre module
+  ...RESEARCH_SITES,
   "moderne": moderne,
   "ancien": ancien,
   "lent": (path) => ({ ...moderne(path, undefined as unknown as IncomingMessage), delayMs: 2200 }),
