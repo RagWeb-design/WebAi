@@ -4,10 +4,10 @@ export const definition: AgentDefinition = {
   id: "business-research",
   number: 3,
   name: "Business Research",
-  summary: "Constitue les faits publics vérifiés, avec leur source.",
+  summary: "Constitue le dossier de faits publics vérifiés, avec leurs sources et leur niveau de fiabilité.",
   zones: ["prospecting"],
   autonomy: "A2",
   consumes: ["research"],
   produces: ["build_demo"],
-  status: "planned",
+  status: "in_progress",
 };

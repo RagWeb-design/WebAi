@@ -63,6 +63,24 @@ function independentConfidences(evidence: Evidence[], bySource: Map<string, Sour
   return [...best.values()];
 }
 
+const PLACEHOLDER_TEXT = /(lorem ipsum|dolor sit amet|\bx{3,}\b|à (définir|compléter|venir|renseigner)|\ba (definir|completer|renseigner)\b|votre (adresse|nom|texte|t[eé]l[eé]phone|e-?mail|slogan|activit[eé])\b|nom de (l['’]|la )?(entreprise|soci[eé]t[eé])|texte (par d[eé]faut|d['’]exemple)|coming soon|bient[oô]t disponible|\bn\/?a\b|non renseign[eé]|your (name|address|email|company)|\bTBD\b|insérer (le|votre|un)|ins[eé]rez)/i;
+const PLACEHOLDER_EMAIL = /(@(example\.(com|org|net)|domain\.|domaine\.|email\.com|test\.com|votresite|votredomaine|yourdomain|monsite)|^(votre|email|e-?mail|nom|name|test|exemple|example|prenom\.nom|john\.doe)@)/i;
+
+/**
+ * Valeur factice : texte de remplissage de modèle de site (lorem ipsum, « votre adresse ici »), numéro bidon (0000000, 123456789),
+ * e-mail d'exemple. Une valeur factice n'est PAS une information : elle est refusée, jamais enregistrée comme un fait.
+ */
+export function isPlaceholder(key: string, value: string): boolean {
+  const v = value.trim();
+  if (key === "contact.phone" || key === "contact.whatsapp") {
+    const d = v.replace(/\D/g, "").replace(/^(00)?224/, "");
+    return d.length < 6 || /^(\d)\1+$/.test(d) || "0123456789".includes(d) || "9876543210".includes(d) || /^0+$/.test(d);
+  }
+  if (key === "contact.email") return PLACEHOLDER_EMAIL.test(v);
+  if (key === "brand.colors" || key === "brand.logo" || key.startsWith("contact.")) return false;
+  return PLACEHOLDER_TEXT.test(v);
+}
+
 export interface RejectedObservation {
   observation: Observation;
   reason: string;
@@ -109,6 +127,10 @@ export function mergeObservations(observations: Observation[], sources: SourceRe
     }
     if (snippet === "") {
       reject("aucune preuve (extrait vide)");
+      continue;
+    }
+    if (isPlaceholder(o.key, value)) {
+      reject("valeur factice (texte de remplissage ou donnée d'exemple)");
       continue;
     }
     const normalized = normalizeValue(o.key, value);

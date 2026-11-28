@@ -15,6 +15,7 @@ create table agency.research_dossiers (
   id                   uuid primary key default gen_random_uuid(),
   business_id          uuid not null references agency.businesses(id) on delete cascade,
   job_id               uuid,
+  input_hash           char(64) not null check (input_hash ~ '^[0-9a-f]{64}$'), -- empreinte de l'entrée de recherche : un dossier récent identique est réutilisé
   schema_version       text not null check (schema_version ~ '^[0-9]+\.[0-9]+\.[0-9]+$'),
   status               text not null check (status in ('complete', 'incomplete')),
   completeness         smallint not null check (completeness between 0 and 100),

@@ -106,3 +106,48 @@ développement). Sur Windows : `npx playwright-core install chromium`.
 Au lieu d'un interrupteur global, `NetworkPolicy.allowPrivateHosts` ne nomme que des hôtes fictifs précis ; un site fictif qui
 redirige vers `169.254.169.254` ou `localhost` reste bloqué. Un test de frontières interdit cette option hors tests, fixtures
 et démonstration hors ligne.
+
+## D-021 · Trois niveaux de fiabilité, jamais mélangés
+Chaque information du dossier est CONFIRMÉE (valeur observée dans une source identifiée, avec l'extrait qui la prouve),
+SUPPOSÉE (hypothèse qui cite ses fondements, confiance plafonnée à 0,75, jamais substituée à un fait confirmé) ou INCONNUE
+(aucune valeur, une raison). « Aucune affirmation sans preuve » est appliqué trois fois : au code (`validateFacts`,
+`validateDossier`), aux contraintes `CHECK` de la migration 9, et à une contrainte DIFFÉRÉE qui fait échouer la transaction
+si un fait confirmé n'a aucune preuve. Une affirmation commerciale de l'entreprise (« le meilleur… ») est observée mais
+marquée « déclarée » : elle n'est pas vérifiée.
+
+## D-022 · Contradictions : conservées, jamais arbitrées
+Deux valeurs différentes pour une information à valeur unique (année de création, adresse…) sont gardées toutes les deux
+avec leurs sources, marquées en conflit, et leur confiance est réduite (×0,8). Les valeurs COMPATIBLES (« Rue A, Conakry »
+et « Rue A, Conakry, GN ») ne sont pas une contradiction : elles sont fusionnées. Le dossier ne tranche jamais : un humain le fait.
+
+## D-023 · D-013 reste ouverte : aucune donnée Google Places dans les dossiers
+La recherche ne réutilise automatiquement AUCUNE donnée issue de Google Places (adresse, téléphone, catégorie, page sociale).
+Quatre verrous : (1) la migration 9 exclut `google_places` des fournisseurs de source ; (2) `mergeObservations` rejette toute
+source restreinte ; (3) le fournisseur interne ne reprend rien d'une fiche Places ; (4) le dépôt ne charge pas les faits
+`google_places`. Seuls restent utilisés l'adresse du site Internet (savoir où chercher) et le nom (graine, jamais enregistré
+comme fait). Le site officiel de l'entreprise, lui, est une source publique distincte et reste lu. Conséquence assumée : pour
+un prospect Places sans site, le dossier est vide jusqu'à ce que la question juridique soit tranchée. Le dossier le dit
+(`restricted_excluded`, limite affichée).
+
+## D-024 · Un dossier incomplet ne déclenche pas de démonstration
+Seul un dossier COMPLET (score ≥ 65 ET nom confirmé, offre confirmée, un moyen de contact confirmé) met en file `build_demo`
+(liée au dossier par `dossierId`). Un dossier incomplet s'arrête, visible dans `/research` : on ne construit pas une démo sur
+des informations manquantes. La recherche ne remet jamais en file `audit` ni `research` : aucune boucle entre agents.
+La complétude mesure la QUANTITÉ d'informations fiables, pas la qualité de l'entreprise (formule `completeness-1.0.0`, 17
+critères pondérés sur 100, hypothèse 0,3, contredit 0,5, inconnu 0).
+
+## D-025 · Sources indépendantes
+Plusieurs pages d'un même site ne sont pas des témoins indépendants : on ne retient que la meilleure preuve par origine
+(nom d'hôte, sinon fournisseur). Seules des origines différentes (site officiel + annuaire) renforcent la confiance.
+
+## D-026 · Fournisseurs : gratuits et locaux d'abord, le reste désactivé
+Actifs par défaut : fiche interne et site officiel (lu via le client sécurisé de l'Auditor : SSRF, robots.txt, tailles,
+délais). Aucun annuaire ni registre réel n'est branché : tout fournisseur exigeant une clé ou une dépense reste désactivé.
+Les réseaux sociaux ne sont jamais consultés : seuls les liens que l'entreprise publie sur son site sont notés. Un annuaire
+fictif local sert aux tests (`RESEARCH_PROVIDERS=…,directory_fixture`). `social_links`, `directory` et `institutional` sont
+des valeurs réservées du schéma, sans fournisseur réel.
+
+## D-027 · Format du dossier versionné, sortie Builder distincte
+Le dossier (`schema_version`) et la sortie du futur Website Builder (`builder_output.version`) sont versionnés (semver) et
+validés par zod + cohérence croisée à l'écriture ET à la lecture. Un Builder refuse une version majeure inconnue. Voir
+docs/RESEARCH-DOSSIER.md.

@@ -493,7 +493,7 @@ export function computeSignals(texts: string[], colorCounts: Record<string, numb
     avgSentenceWords: sentences.length === 0 ? 0 : Math.round((sentences.reduce((a, s) => a + s.split(" ").length, 0) / sentences.length) * 10) / 10,
     qualityTerms: count(/\b(premium|haut de gamme|luxe|excellence|prestige|raffin[eé]|exclusif|sur mesure)\b/gi),
     priceTerms: count(/\b([eé]conomique|abordable|petit prix|prix (bas|doux|imbattable)|promo(tion)?|pas cher|tarifs? (attractifs?|r[eé]duits?))\b/gi),
-    craftTerms: count(/\b(artisanal|artisan|traditionnel(le)?|fait maison|savoir-faire|authentique|local|terroir)\b/gi),
+    craftTerms: count(/\b(artisan(?:al|ale|aux|ales|s|at)?|traditionnel(?:le)?s?|fait maison|savoir-faire|authentiques?|locaux|local|locale|terroir)\b/gi),
     warmthTerms: count(/\b(famille|convivial(e|it[eé])?|chaleureux|accueil|passion|plaisir|ensemble|bienvenue|sourire)\b/gi),
     paletteSize: buckets.size, fontFamilies: fonts.slice(0, 5),
   };

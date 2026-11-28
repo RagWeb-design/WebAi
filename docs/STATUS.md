@@ -64,6 +64,25 @@ Le Prospector transmet chaque prospect à l'étape `audit`, en file jusqu'à la 
 | PageSpeed Insights | Construit, **désactivé** | testé avec un faux client |
 | Audit d'un site réel sur Internet | **Non fait** | aucun trafic externe pendant les tests |
 
+## Phase 5 · Business Research : fonctionnel sur sites fictifs locaux
+
+| Élément | État | Vérification |
+|---|---|---|
+| Fiabilité CONFIRMÉ / SUPPOSÉ / INCONNU, preuves, contradictions conservées, fusion et dédoublonnage | Construit | `tests/research-reliability.test.ts` |
+| Données factices refusées (lorem ipsum, numéros bidon, e-mails d'exemple) | Construit | idem |
+| Extraction du site officiel (JSON-LD, balises, offres, tarifs GNF, FAQ, témoignages, liens publiés, couleurs) | Construit | `tests/research-providers.test.ts` |
+| robots.txt respecté, SSRF, pages bornées, contenu actif jamais exécuté, injection traitée comme donnée | Construit | idem + `tests/research-run.test.ts` |
+| Hypothèses fondées, informations inconnues, complétude `completeness-1.0.0` | Construit | `tests/research-engine.test.ts` |
+| Profil en 12 sections et sortie Website Builder versionnée (v1.0.0) | Construit | idem |
+| Migration 9, preuve obligatoire à la validation de la transaction, droits (production sans accès) | Construite, **locale seulement** | `tests/research-db.test.ts` |
+| Intégration file de tâches : 13 tâches de l'Auditor, idempotence, reprise, transaction, erreurs réseau, tentatives bornées | Construit | `tests/research-run.test.ts` |
+| D-013 : aucune donnée Google Places dans les dossiers | Construit | engine, run, boundaries |
+| Interface `/research` et `/research/[id]` (filtres, tri, historique, actualisation limitée) | Construit | testée dans un navigateur (bureau et 390 px) |
+| Garde-fous vérifiés par mutation (6 mutations détectées) | Fait | |
+| Annuaires et registres réels | **Non branchés** | aucun service payant activé |
+| Recherche sur un site réel d'Internet | **Non faite** | aucun trafic externe pendant les tests |
+| Website Builder | **Non construit** | la tâche `build_demo` attend, intacte |
+
 ## Non construit
 
-Provisionnement réel (P3), Supabase distant, Google Places réel, agents 3 à 8, authentification du tableau de bord.
+Provisionnement réel (P3), Supabase distant, Google Places réel, agents 4 à 8, authentification du tableau de bord.

@@ -52,6 +52,11 @@ const prospectingSchema = z.object({
   AUDITOR_BROWSER_ENABLED: z.preprocess((v) => (v === "false" || v === false ? false : true), z.boolean()),
   AUDITOR_MAX_PAGES: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(8).default(4)),
   AUDITOR_FRESHNESS_HOURS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(0).max(24 * 30).default(24)),
+  // Business Research. Seuls les fournisseurs gratuits locaux sont actifs par défaut ; google_places est refusé (décision D-013).
+  RESEARCH_PROVIDERS: z.preprocess(emptyToUndefined, z.string().max(200).default("internal,website")),
+  RESEARCH_MAX_PAGES: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(8).default(5)),
+  RESEARCH_FRESHNESS_HOURS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(0).max(24 * 30).default(24)),
+  RESEARCH_TIMEOUT_SECONDS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(10).max(300).default(90)),
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   GOOGLE_PLACES_API_KEY: z.preprocess(emptyToUndefined, z.string().min(10).optional()),
   PROSPECTOR_PROVIDER: z.preprocess(emptyToUndefined, z.enum(["fixture", "google_places"]).default("fixture")),

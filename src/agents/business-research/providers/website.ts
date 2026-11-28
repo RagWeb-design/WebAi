@@ -29,6 +29,12 @@ export function decodeBody(body: Buffer, contentType: string): string {
   }
 }
 
+const FAILURE_LABEL: Record<string, string> = {
+  dns_not_found: "domaine introuvable", dns_temporary: "résolution DNS temporairement indisponible", ssl_error: "erreur de certificat de sécurité",
+  connection_refused: "connexion refusée", connection_reset: "connexion interrompue", timeout: "délai dépassé", too_many_redirects: "trop de redirections",
+  network_error: "erreur réseau", invalid_url: "adresse invalide", blocked_destination: "destination refusée par la protection réseau",
+};
+
 const sameSite = (a: URL, b: URL) => a.hostname.replace(/^www\./, "").toLowerCase() === b.hostname.replace(/^www\./, "").toLowerCase();
 const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 
@@ -54,7 +60,24 @@ export const websiteProvider: ResearchProvider = {
     }
     const presence = classifyWebPresence(rawUrl);
     if (presence.websiteUrl === null) {
-      out.limitations.push("L'adresse connue est une page de réseau social, pas un site : elle n'est pas explorée (aucune donnée n'est extraite des réseaux sociaux).");
+      let host = "";
+      try {
+        host = new URL(rawUrl).hostname.toLowerCase();
+      } catch {
+        /* adresse invalide */
+      }
+      if (presence.facebookUrl !== null || /(^|\.)(facebook|instagram|linkedin|tiktok|youtube|twitter|x)\.com$|^(fb\.com|wa\.me)$/.test(host)) {
+        out.limitations.push("L'adresse connue est une page de réseau social, pas un site : elle n'est pas explorée (aucune donnée n'est extraite des réseaux sociaux).");
+      } else {
+        // adresse sans domaine public (localhost, IP interne sans point…) : refusée AVANT tout contact, et consignée comme source refusée
+        if (/^https?:\/\//i.test(rawUrl)) {
+          out.sources.push({
+            ref: ctx.allocRef(), provider: "website", kind: "official_website", url: rawUrl.slice(0, 500), title: null, fetchedAt: ctx.now().toISOString(), httpStatus: null,
+            contentSha256: null, bytes: null, status: "blocked_destination", note: "Adresse non publique ou invalide : refusée avant tout contact.", reliability: 0.85,
+          });
+        }
+        out.limitations.push("L'adresse du site n'est pas une adresse publique valide : aucune lecture (protection réseau).");
+      }
       return out;
     }
     let home: URL;
@@ -121,7 +144,7 @@ export const websiteProvider: ResearchProvider = {
     if (!homeRes.ok) {
       out.transient = ["timeout", "dns_temporary", "connection_reset", "network_error"].includes(homeRes.kind);
       out.sources.push(failureSource(ctx, ctx.allocRef(), home.toString(), homeRes));
-      out.limitations.push(`Site injoignable : ${homeRes.message} Les informations du site n'ont pas pu être lues.`);
+      out.limitations.push(`Site injoignable (${FAILURE_LABEL[homeRes.kind] ?? homeRes.kind}) : les informations du site n'ont pas pu être lues.`);
       return out;
     }
     const finalHome = new URL(homeRes.finalUrl);

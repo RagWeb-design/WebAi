@@ -62,6 +62,12 @@ body {
 .chip-medium { --chip: var(--c-needs); }
 .chip-high { --chip: var(--c-poor); }
 .chip-very_high { --chip: var(--c-poor); font-weight: 650; }
+/* fiabilité des informations de recherche : confirmé / hypothèse / inconnu / contradiction */
+.chip-confirmed { --chip: var(--c-excellent); }
+.chip-inferred { --chip: var(--c-needs); }
+.chip-unknown { --chip: var(--c-unreachable); }
+.chip-conflict { --chip: var(--c-poor); }
+.chip-self { --chip: var(--c-none); }
 .sev-critical { --chip: var(--c-poor); }
 .sev-major { --chip: var(--c-needs); }
 .sev-minor { --chip: var(--c-good); }

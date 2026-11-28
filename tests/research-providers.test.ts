@@ -106,6 +106,9 @@ describe("Fournisseur « site officiel » (sites fictifs locaux)", () => {
     const fb = await runProvider(fx, websiteProvider, subjectOf({ websiteUrl: "https://www.facebook.com/UnePage" }));
     expect(fb.sources).toEqual([]);
     expect(fb.limitations.join(" ")).toMatch(/réseau social/);
+    const down = await runProvider(fx, websiteProvider, subjectOf({ websiteUrl: "https://introuvable.fixture-absent.test/" }), { fetcher: { fetch: async (u) => ({ ok: false, kind: "dns_not_found", message: "x", url: u, chain: [] }), checkDestination: async () => ({ ok: true }), userAgent: "t" } });
+    expect(down.limitations.join(" ")).toMatch(/domaine introuvable/);
+    expect(down.sources[0]?.status).toBe("error");
     const none = await runProvider(fx, websiteProvider, subjectOf({ websiteUrl: null }));
     expect(none.sources).toEqual([]);
   });

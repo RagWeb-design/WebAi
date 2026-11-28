@@ -62,8 +62,8 @@ export function buildProfile(input: ProfileInput): Record<SectionId, ProfileSect
   const desc = best(facts, "identity.description");
   if (desc) general.push(itemOf("Présentation", desc));
   for (const [label, key] of [["Ville", "identity.location.city"], ["Année de création", "identity.founding_year"], ["Taille", "identity.size"]] as const) {
-    const f = best(facts, key);
-    if (f) general.push(itemOf(label, f));
+    // une information contredite montre TOUTES ses valeurs, avec leur signalement
+    for (const f of live(facts, key).filter((x, i) => i === 0 || x.conflict).slice(0, 3)) general.push(itemOf(label, f));
   }
 
   // 2 — identité commerciale
