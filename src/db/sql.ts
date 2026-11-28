@@ -12,5 +12,10 @@ export interface SqlClient {
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<QueryResult<T>>;
   /** Exécute un script multi-instructions, sans paramètres. */
   exec(sql: string): Promise<void>;
+  /**
+   * Exécute `fn` dans une transaction : validée si `fn` réussit, annulée si elle lève une erreur.
+   * Toute écriture composée (prospect + contacts + faits + tâche suivante) passe par ici.
+   */
+  transaction<T>(fn: (tx: SqlClient) => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }

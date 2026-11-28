@@ -16,6 +16,17 @@ npm run dev
 
 Docker n'est pas nécessaire : la base de développement est PGlite, dans le dossier `.data/` (ignoré par git).
 
+## 1 bis. Essayer le Prospector en local
+
+```powershell
+npm run dev                 # puis ouvrez http://localhost:3000/prospector
+npm run agent:prospect -- --sector restaurant --city Conakry --limit 20   # serveur Next arrêté
+npm run db:local:reset      # repartir d'une base locale vide
+```
+
+Par défaut, les données sont **fictives** (« Exemple »). Aucun appel payant n'est possible sans
+`PROSPECTOR_PROVIDER=google_places`, une clé, et une confirmation explicite.
+
 ## 2. Variables d'environnement
 
 ```powershell

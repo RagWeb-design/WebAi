@@ -3,7 +3,8 @@ import { applyMigrations } from "@/db/migrations";
 import { createPgliteClient } from "@/db/pglite";
 import type { SqlClient } from "@/db/sql";
 
-export type AppRole = "app_prospecting" | "app_production" | "app_admin";
+import type { AppRole } from "@/db/role-client";
+export type { AppRole };
 
 export interface TestDb extends SqlClient {
   /** Exécute `fn` avec les privilèges d'un rôle applicatif (SET ROLE), puis revient au propriétaire. */
@@ -58,3 +59,5 @@ export async function insertBusiness(db: SqlClient, over: Partial<Record<string,
   );
   return res.rows[0]!.id;
 }
+
+export { asRole as roleClient } from "@/db/role-client";

@@ -61,3 +61,22 @@ plusieurs millions de lignes.
 ## D-012 · CHECK plutôt qu'enums Postgres
 Les ensembles fermés (statuts, étapes, types) utilisent `CHECK (… in (…))` : plus simple à faire évoluer par migration.
 Des tests vérifient qu'ils restent identiques aux listes TypeScript.
+
+## D-013 · Google Places : désactivé par défaut, conditions de stockage à valider
+Le client `GooglePlacesProvider` existe et est testé (fetch simulé), mais il n'est utilisé que si
+`PROSPECTOR_PROVIDER=google_places` ET une clé est configurée ; l'interface exige en plus une confirmation de
+dépense. Chaque requête est facturée, et les champs téléphone et site web relèvent d'un palier plus cher.
+**Point juridique ouvert :** les conditions de Google Maps Platform limitent le stockage des contenus de Places
+(hors `place_id`). Avant tout usage réel, valider ce que `businesses` et `facts` peuvent conserver et pendant combien
+de temps, ou se rabattre sur des sources ouvertes (OpenStreetMap) et la saisie manuelle.
+
+## D-014 · Un runner ne réclame que les étapes dont il a un agent
+Découvert à l'usage : un runner autorisé sur `audit` sans agent `audit` marquait les tâches « échec : aucun agent »
+et les détruisait. Désormais seules les étapes autorisées ET gérées sont réclamées ; les autres restent en file,
+intactes, jusqu'à ce que leur agent existe (test : `tests/prospector-run.test.ts`).
+
+## D-015 · Lancement manuel : mise en file puis traitement local
+Le bouton « Lancer » met en file une tâche `discover` puis la traite aussitôt, avec le rôle `app_prospecting` et
+l'environnement vérifié par `startProspectingRunner`. C'est une commodité de développement (PGlite n'accepte qu'un
+processus). En production, le tableau de bord (rôle `app_admin`) ne fera que mettre la tâche en file ; le runner
+séparé la réclamera.

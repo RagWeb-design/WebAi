@@ -13,11 +13,12 @@ export const MIGRATIONS_DIR = process.env.AGENCY_MIGRATIONS_DIR ?? join(process.
 
 /** Migrations triées par nom (préfixe horodaté). */
 export function listMigrations(dir: string = MIGRATIONS_DIR): MigrationFile[] {
-  return readdirSync(dir)
+  // Chargement local uniquement (développement et tests) : ne pas faire tracer tout le projet par le bundler.
+  return readdirSync(/* turbopackIgnore: true */ dir)
     .filter((f) => /^\d{14}_.+\.sql$/.test(f))
     .sort()
     .map((name) => {
-      const sql = readFileSync(join(dir, name), "utf8");
+      const sql = readFileSync(join(/* turbopackIgnore: true */ dir, name), "utf8");
       return { name, sql, checksum: createHash("sha256").update(sql).digest("hex") };
     });
 }

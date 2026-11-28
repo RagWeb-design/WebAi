@@ -46,6 +46,7 @@ const emptyToUndefined = (v: unknown) => (v === "" ? undefined : v);
 const prospectingSchema = z.object({
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   GOOGLE_PLACES_API_KEY: z.preprocess(emptyToUndefined, z.string().min(10).optional()),
+  PROSPECTOR_PROVIDER: z.preprocess(emptyToUndefined, z.enum(["fixture", "google_places"]).default("fixture")),
   PROSPECTOR_MAX_RESULTS_PER_RUN: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(200).default(40)),
 });
 

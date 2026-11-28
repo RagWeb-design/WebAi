@@ -29,6 +29,25 @@
 
 **Aucune migration appliquée à un projet distant.** En attente de votre approbation et du projet Supabase dédié.
 
+## Phase 3 · Prospector : fonctionnel sur données de test
+
+| Élément | État | Vérification |
+|---|---|---|
+| Recherche par secteur et ville, plafonds, paramètres validés | Construit | `tests/prospector-run.test.ts` |
+| Normalisation (noms, téléphones +224, sites web, pages Facebook ≠ site) | Construit | `tests/prospector-pure.test.ts` |
+| Classification du secteur avec confiance (< 70 % : à vérifier) | Construit | idem |
+| Dédoublonnage (identifiant, nom+ville, téléphone, domaine, lieu) ; succursales conservées | Construit | idem + run |
+| Liste d'exclusion respectée avant tout enregistrement | Construit | run (mutation détectée) |
+| Enregistrement atomique : prospect + faits sourcés + contact + tâche `audit` | Construit | run (mutation détectée) |
+| Idempotence : relancer ne crée rien de plus | Construit | run + script réel |
+| Tâche `discover` traitée par le worker, erreurs classées (nouvel essai / abandon) | Construit | run |
+| Fonctionne avec les seuls privilèges du rôle `app_prospecting` | Construit | run (client à rôle) |
+| Interface de lancement manuel (`/prospector`) | Construit | testée dans un navigateur (Playwright) |
+| Client Google Places (en-têtes, masque de champs, pagination bornée, erreurs, clé jamais divulguée) | Construit | `tests/prospector-google.test.ts` (fetch simulé) |
+| Google Places **réel** | **Non testé** : aucune clé, aucun appel | voir D-013 |
+
+Le Prospector transmet chaque prospect à l'étape `audit`, en file jusqu'à la construction de l'agent 2.
+
 ## Non construit
 
-Provisionnement réel (P3), Supabase distant, Google Places réel, agents 2 à 8.
+Provisionnement réel (P3), Supabase distant, Google Places réel, agents 2 à 8, authentification du tableau de bord.
