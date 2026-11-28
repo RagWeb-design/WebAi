@@ -9,5 +9,5 @@ export const definition: AgentDefinition = {
   autonomy: "A3",
   consumes: ["audit"],
   produces: ["research"],
-  status: "planned",
+  status: "in_progress",
 };

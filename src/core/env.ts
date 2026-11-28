@@ -43,7 +43,15 @@ export function assertNoInfraSecrets(env: Record<string, string | undefined>): v
 
 const emptyToUndefined = (v: unknown) => (v === "" ? undefined : v);
 
+const emptyToFalse = (v: unknown) => (v === "true" || v === true ? true : v === undefined || v === "" || v === "false" || v === false ? false : v);
+
 const prospectingSchema = z.object({
+  // Website Auditor. PageSpeed Insights : désactivé tant que `true` et une clé ne sont pas fournis explicitement.
+  AUDITOR_PSI_ENABLED: z.preprocess(emptyToFalse, z.boolean()),
+  PAGESPEED_API_KEY: z.preprocess(emptyToUndefined, z.string().min(10).optional()),
+  AUDITOR_BROWSER_ENABLED: z.preprocess((v) => (v === "false" || v === false ? false : true), z.boolean()),
+  AUDITOR_MAX_PAGES: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(8).default(4)),
+  AUDITOR_FRESHNESS_HOURS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(0).max(24 * 30).default(24)),
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   GOOGLE_PLACES_API_KEY: z.preprocess(emptyToUndefined, z.string().min(10).optional()),
   PROSPECTOR_PROVIDER: z.preprocess(emptyToUndefined, z.enum(["fixture", "google_places"]).default("fixture")),

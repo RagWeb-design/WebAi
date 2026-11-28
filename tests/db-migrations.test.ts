@@ -15,7 +15,7 @@ afterAll(async () => {
 describe("migrations", () => {
   it("sont ordonnées et nommées avec un horodatage", () => {
     const names = listMigrations().map((m) => m.name);
-    expect(names.length).toBe(7);
+    expect(names.length).toBe(8);
     expect([...names].sort()).toEqual(names);
   });
 

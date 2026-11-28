@@ -76,7 +76,7 @@ export async function processNextJob(opts: WorkerOptions): Promise<JobReport | n
     }
     // Suites : mises en file de façon idempotente, avant de marquer la tâche terminée.
     for (const next of outcome.next) {
-      const input = { from: job.id, payload: next.payload ?? {} };
+      const input = next.idempotencyInput ?? { from: job.id, payload: next.payload ?? {} };
       await opts.db.query("select agency.enqueue_job($1, $2::uuid, $3::uuid, $4::jsonb, $5, $6, $7)", [
         next.step, next.leadId ?? job.leadId, next.runId ?? job.runId, JSON.stringify(next.payload ?? {}),
         idempotencyKey({ leadId: next.leadId ?? job.leadId, step: next.step, input, version: "1" }), hashInput(input), next.maxAttempts ?? 3,

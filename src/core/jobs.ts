@@ -62,6 +62,11 @@ export interface NewJob {
   runId?: string | undefined;
   payload?: Record<string, unknown> | undefined;
   maxAttempts?: number | undefined;
+  /**
+   * Entrée servant à calculer la clé d'idempotence. Par défaut elle dépend de la tâche parente : fournir une entrée
+   * stable (ex. identifiant du prospect) empêche qu'un même travail soit mis en file deux fois par deux tâches parentes.
+   */
+  idempotencyInput?: unknown;
 }
 
 /** JSON stable (clés triées) : deux entrées équivalentes donnent la même empreinte. */
