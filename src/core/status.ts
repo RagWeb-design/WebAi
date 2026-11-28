@@ -102,8 +102,8 @@ const RESUMABLE: ReadonlySet<LeadStatus> = new Set<LeadStatus>(["errored", "susp
 /** États depuis lesquels on peut basculer vers un état latéral d'arrêt. */
 const STOPPABLE = new Set<LeadStatus>(PIPELINE);
 
-/** Un prospect refusé ou exclu ne revient jamais dans le pipeline. */
-const TERMINAL: ReadonlySet<LeadStatus> = new Set<LeadStatus>(["refused", "excluded", "demo_expired", "delivered"]);
+/** Un prospect refusé ou exclu ne revient jamais dans le pipeline. `delivered` n'a qu'une suite : la maintenance. */
+const TERMINAL: ReadonlySet<LeadStatus> = new Set<LeadStatus>(["refused", "excluded", "demo_expired"]);
 
 const STOP_TARGETS: ReadonlySet<LeadStatus> = new Set<LeadStatus>([
   "refused",
@@ -141,6 +141,9 @@ export function canTransition(
 ): TransitionResult {
   if (from === to) return { ok: false, reason: "Le statut est déjà celui-là." };
   if (TERMINAL.has(from)) return { ok: false, reason: `${from} est un état final.` };
+  if (from === "delivered") {
+    return to === "maintenance" ? { ok: true } : { ok: false, reason: "Après la livraison, seule la maintenance est possible." };
+  }
 
   if (HUMAN_ONLY.has(to) && actor !== "human") {
     return { ok: false, reason: `Seul un humain peut passer au statut ${to}.` };
@@ -163,9 +166,7 @@ export function canTransition(
   }
 
   if (from === "maintenance") return { ok: false, reason: "La maintenance est gérée hors pipeline." };
-  if (to === "maintenance") {
-    return from === "delivered" ? { ok: true } : { ok: false, reason: "La maintenance suit la livraison." };
-  }
+  if (to === "maintenance") return { ok: false, reason: "La maintenance suit uniquement la livraison." };
 
   if (!(PIPELINE as readonly string[]).includes(from) || !(PIPELINE as readonly string[]).includes(to)) {
     return { ok: false, reason: `Transition ${from} → ${to} inconnue.` };

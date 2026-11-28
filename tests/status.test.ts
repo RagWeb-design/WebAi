@@ -56,6 +56,14 @@ describe("transitions de statut", () => {
     expect(canTransition("errored", "analyzed", "agent").ok).toBe(false);
   });
 
+  it("fait passer un client livré en maintenance, et rien d'autre", () => {
+    expect(canTransition("delivered", "maintenance", "agent").ok).toBe(true);
+    expect(canTransition("delivered", "refused", "human").ok).toBe(false);
+    expect(canTransition("delivered", "live", "human").ok).toBe(false);
+    expect(canTransition("detected", "maintenance", "agent").ok).toBe(false);
+    expect(canTransition("maintenance", "delivered", "human").ok).toBe(false);
+  });
+
   it("ne permet pas de contourner une barrière en passant par une erreur", () => {
     expect(canTransition("errored", "deposit_confirmed", "human", { previous: "package_ready" }).ok).toBe(false);
   });

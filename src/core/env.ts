@@ -17,6 +17,10 @@ export const INFRA_SECRET_PATTERNS: readonly RegExp[] = [
   /^REGISTRAR_.+/,
   /^CLIENT_[A-Z0-9_]*(TOKEN|KEY|SECRET)$/,
   /^STRIPE_.+/,
+  // Identifiants de base qui contourneraient la séparation des rôles : la prospection n'utilise que DATABASE_URL
+  // (rôle app_prospecting). La clé service_role ignore la RLS et tous les privilèges.
+  /^DATABASE_URL_(ADMIN|PRODUCTION)$/,
+  /^SUPABASE_SERVICE_ROLE_KEY$/,
 ];
 
 export class ForbiddenEnvironmentError extends Error {

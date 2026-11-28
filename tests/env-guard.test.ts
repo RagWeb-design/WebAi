@@ -15,7 +15,7 @@ describe("séparation prospection / production (environnement)", () => {
     expect(env.GOOGLE_PLACES_API_KEY).toBeUndefined();
   });
 
-  it.each(["VERCEL_TOKEN", "VERCEL_API_TOKEN", "SUPABASE_ACCESS_TOKEN", "REGISTRAR_API_KEY", "CLIENT_ACME_TOKEN", "STRIPE_SECRET_KEY"])(
+  it.each(["VERCEL_TOKEN", "VERCEL_API_TOKEN", "SUPABASE_ACCESS_TOKEN", "REGISTRAR_API_KEY", "CLIENT_ACME_TOKEN", "STRIPE_SECRET_KEY", "DATABASE_URL_ADMIN", "DATABASE_URL_PRODUCTION", "SUPABASE_SERVICE_ROLE_KEY"])(
     "refuse de démarrer si %s est présente",
     (name) => {
       expect(() => startProspectingRunner({ [name]: "secret-value" })).toThrow(ForbiddenEnvironmentError);

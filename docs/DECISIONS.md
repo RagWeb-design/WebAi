@@ -37,3 +37,27 @@ linter pourra être ajouté si l'équipe grandit.
 ## D-007 · Identifiants de code en anglais, interface en français
 Les statuts, tables et étapes de tâche sont en anglais (`snake_case`) ; les libellés affichés sont en français
 (`STATUS_LABEL_FR`).
+
+## D-008 · Schéma `agency` isolé et rôles applicatifs
+Toutes les tables sont dans un schéma absent des schémas exposés par l'API Data de Supabase : rien n'est joignable
+depuis un navigateur. Trois rôles (`app_prospecting`, `app_production`, `app_admin`) portent la séparation des
+privilèges dans la base elle-même. Un humain est reconnu par `agency.is_admin()` (rôle `app_admin` + utilisateur
+déclaré), pas par un claim JWT : aucun rôle ne peut se faire passer pour un humain en positionnant une variable.
+Conséquence : le tableau de bord se connecte avec `DATABASE_URL_ADMIN` côté serveur et annonce l'utilisateur
+vérifié via `set_config('app.admin_user_id', …)` dans chaque transaction.
+
+## D-009 · Journal sans clé étrangère
+`events.business_id` et `job_id` sont des identifiants opaques. Une clé `ON DELETE SET NULL` modifierait le journal
+et bloquerait l'effacement d'un prospect après opposition. Le journal ne contient aucune donnée personnelle.
+
+## D-010 · `gen_random_uuid()` plutôt qu'UUIDv7
+UUIDv7 n'est pas natif dans les versions de PostgreSQL de Supabase. Les identifiants sont internes (jamais exposés
+publiquement), le coût de localité d'index est négligeable à ce volume. À réévaluer si une table dépasse
+plusieurs millions de lignes.
+
+## D-011 · Montants en GNF entiers
+`bigint`, sans sous-unité : le franc guinéen n'en utilise pas en pratique.
+
+## D-012 · CHECK plutôt qu'enums Postgres
+Les ensembles fermés (statuts, étapes, types) utilisent `CHECK (… in (…))` : plus simple à faire évoluer par migration.
+Des tests vérifient qu'ils restent identiques aux listes TypeScript.
