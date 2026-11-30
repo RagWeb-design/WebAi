@@ -92,6 +92,53 @@ const injection = (path: string): ResearchFixtureResponse =>
 <p>Appelez le 633 44 55 66. <a href="javascript:alert(1)">cliquez</a> <a href="file:///etc/passwd">fichier</a></p></main>`) }
     : path === "/robots.txt" ? { status: 404 } : { status: 404, body: "introuvable" };
 
+
+// ---------- hôtel, cabinet et boutique : scénarios de la phase 6 (entreprises fictives) ----------
+
+const hotel = (path: string): ResearchFixtureResponse => {
+  const ld = JSON.stringify({ "@context": "https://schema.org", "@type": "Hotel", name: "Hôtel Palmeraie", description: "Hôtel de charme au bord de l'océan à Conakry : chambres climatisées, restaurant et salle de réunion.", telephone: "+224 622 10 20 30", email: "reception@palmeraie.test", address: { "@type": "PostalAddress", streetAddress: "Corniche Nord, Quartier Exemple", addressLocality: "Conakry", addressCountry: "GN" } });
+  const head = `<meta name="theme-color" content="#0e7490"><meta property="og:site_name" content="Hôtel Palmeraie"><script type="application/ld+json">${ld}</script><style>header{background:#0e7490}.btn{background:#0e7490;border-color:#155e75}h1{color:#0e7490}</style>`;
+  const nav = `<nav><a href="/">Accueil</a><a href="/chambres">Chambres et services</a><a href="/a-propos">À propos</a><a href="/contact">Contact</a></nav>`;
+  const footer = `<footer><p>Hôtel Palmeraie SARL</p><p>Corniche Nord, Quartier Exemple, Conakry</p></footer>`;
+  switch (path) {
+    case "/": return { headers: HTML, body: page("Hôtel Palmeraie | Hôtel à Conakry", "Hôtel de charme au bord de l'océan à Conakry : chambres climatisées, restaurant et salle de réunion.", head, `<header>${nav}</header><main><h1>Séjournez face à l'océan</h1><p>Un hôtel calme, à quelques minutes du centre de Conakry.</p><a href="tel:+224622102030">Appeler la réception</a><h2>Nos services</h2><ul><li>Chambres climatisées – lit double ou lits jumeaux</li><li>Restaurant sur place – petit-déjeuner inclus</li><li>Salle de réunion équipée</li><li>Navette aéroport sur demande</li></ul></main>${footer}`) };
+    case "/chambres": return { headers: HTML, body: page("Chambres et services", "", head, `<header>${nav}</header><main><h1>Chambres et services</h1><h2>Nos services</h2><ul><li>Chambre standard – 450 000 GNF par nuit</li><li>Chambre supérieure vue mer : 650 000 GNF</li><li>Suite familiale : 900 000 GNF</li></ul><h2>Questions fréquentes</h2><h3>Le petit-déjeuner est-il inclus ?</h3><p>Oui, le petit-déjeuner est inclus dans toutes les chambres.</p><h3>Proposez-vous une navette ?</h3><p>Une navette aéroport est disponible sur demande.</p></main>${footer}`) };
+    case "/a-propos": return { headers: HTML, body: page("À propos de l'Hôtel Palmeraie", "", head, `<header>${nav}</header><main><h1>À propos</h1><p>L'Hôtel Palmeraie accueille voyageurs d'affaires et familles dans un cadre calme et soigné, avec un service attentif tout au long du séjour.</p></main>${footer}`) };
+    case "/contact": return { headers: HTML, body: page("Contact et réservation", "", head, `<header>${nav}</header><main><h1>Contact</h1><address>Corniche Nord, Quartier Exemple, Conakry</address><p>Téléphone : <a href="tel:+224622102030">+224 622 10 20 30</a></p><p>E-mail : <a href="mailto:reception@palmeraie.test">reception@palmeraie.test</a></p></main>${footer}`) };
+    case "/robots.txt": return { headers: { "content-type": "text/plain" }, body: "User-agent: *\nAllow: /\n" };
+    default: return { status: 404, body: "introuvable" };
+  }
+};
+
+const cabinet = (path: string): ResearchFixtureResponse => {
+  const ld = JSON.stringify({ "@context": "https://schema.org", "@type": "AccountingService", name: "Cabinet Équilibre", description: "Cabinet d'expertise comptable à Conakry : comptabilité, fiscalité et conseil aux entreprises.", telephone: "+224 655 40 50 60", email: "contact@equilibre.test", address: { "@type": "PostalAddress", streetAddress: "Avenue de la Paix, Immeuble Exemple", addressLocality: "Conakry", addressCountry: "GN" }, openingHours: ["Mo-Fr 08:30-17:00"] });
+  const head = `<meta name="theme-color" content="#1e40af"><meta property="og:site_name" content="Cabinet Équilibre"><script type="application/ld+json">${ld}</script><style>header{background:#1e40af}h1{color:#1e40af}</style>`;
+  const nav = `<nav><a href="/">Accueil</a><a href="/expertises">Nos expertises</a><a href="/a-propos">Le cabinet</a><a href="/contact">Contact</a></nav>`;
+  const footer = `<footer><p>Cabinet Équilibre SARL — RCCM GN.TCC.2019.B.04567</p><p>Avenue de la Paix, Immeuble Exemple, Conakry</p><p>Lundi au vendredi : 8h30 - 17h00</p></footer>`;
+  switch (path) {
+    case "/": return { headers: HTML, body: page("Cabinet Équilibre | Expertise comptable à Conakry", "Cabinet d'expertise comptable à Conakry : comptabilité, fiscalité et conseil aux entreprises.", head, `<header>${nav}</header><main><h1>Votre comptabilité en confiance</h1><p>Un accompagnement clair pour les entreprises et les professionnels de Conakry.</p><h2>Nos services</h2><ul><li>Tenue de la comptabilité</li><li>Déclarations fiscales et sociales</li><li>Création d'entreprise – formalités et conseil</li><li>Audit et conseil de gestion</li></ul></main>${footer}`) };
+    case "/expertises": return { headers: HTML, body: page("Nos expertises", "", head, `<header>${nav}</header><main><h1>Nos expertises</h1><h2>Nos services</h2><ul><li>Tenue de la comptabilité</li><li>Déclarations fiscales et sociales</li><li>Création d'entreprise – formalités et conseil</li><li>Audit et conseil de gestion</li></ul><h2>Questions fréquentes</h2><h3>Proposez-vous un premier rendez-vous gratuit ?</h3><p>Le premier échange pour comprendre votre besoin est offert.</p><h3>Travaillez-vous avec les petites entreprises ?</h3><p>Oui, nous accompagnons les entreprises de toutes tailles.</p></main>${footer}`) };
+    case "/a-propos": return { headers: HTML, body: page("Le cabinet", "", head, `<header>${nav}</header><main><h1>Le cabinet</h1><p>Le Cabinet Équilibre accompagne les entreprises et les professionnels dans la tenue de leurs comptes et le respect de leurs obligations.</p></main>${footer}`) };
+    case "/contact": return { headers: HTML, body: page("Contact", "", head, `<header>${nav}</header><main><h1>Contact</h1><address>Avenue de la Paix, Immeuble Exemple, Conakry</address><p>Téléphone : <a href="tel:+224655405060">+224 655 40 50 60</a></p><p>E-mail : <a href="mailto:contact@equilibre.test">contact@equilibre.test</a></p></main>${footer}`) };
+    case "/robots.txt": return { headers: { "content-type": "text/plain" }, body: "User-agent: *\nAllow: /\n" };
+    default: return { status: 404, body: "introuvable" };
+  }
+};
+
+const boutique = (path: string): ResearchFixtureResponse => {
+  const ld = JSON.stringify({ "@context": "https://schema.org", "@type": "ClothingStore", name: "Boutique Wax Élégance", description: "Boutique de vêtements en tissu wax et accessoires à Conakry, sur mesure et prêt-à-porter.", telephone: "+224 666 70 80 90", address: { "@type": "PostalAddress", streetAddress: "Marché Exemple, Boutique 14", addressLocality: "Conakry", addressCountry: "GN" } });
+  const head = `<meta name="theme-color" content="#a21caf"><meta property="og:site_name" content="Boutique Wax Élégance"><script type="application/ld+json">${ld}</script>`;
+  const nav = `<nav><a href="/">Accueil</a><a href="/catalogue">Nos produits</a><a href="/contact">Contact</a></nav>`;
+  const footer = `<footer><p>Marché Exemple, Boutique 14, Conakry</p><a href="https://wa.me/224666708090">WhatsApp</a></footer>`;
+  switch (path) {
+    case "/": return { headers: HTML, body: page("Boutique Wax Élégance | Mode wax à Conakry", "Boutique de vêtements en tissu wax et accessoires à Conakry, sur mesure et prêt-à-porter.", head, `<header>${nav}</header><main><h1>Le wax à votre façon</h1><p>Robes, ensembles et accessoires en tissu wax, prêts à porter ou sur mesure.</p><a href="https://wa.me/224666708090">Commander sur WhatsApp</a><h2>Nos produits</h2><ul><li>Robe wax longue : 180 000 GNF</li><li>Ensemble pagne : 250 000 GNF</li><li>Chemise en bazin : 220 000 GNF</li><li>Sac en wax : 90 000 GNF</li></ul></main>${footer}`) };
+    case "/catalogue": return { headers: HTML, body: page("Nos produits", "", head, `<header>${nav}</header><main><h1>Nos produits</h1><h2>Nos produits</h2><ul><li>Robe wax longue : 180 000 GNF</li><li>Ensemble pagne : 250 000 GNF</li><li>Chemise en bazin : 220 000 GNF</li><li>Sac en wax : 90 000 GNF</li><li>Foulard en soie : 60 000 GNF</li></ul></main>${footer}`) };
+    case "/contact": return { headers: HTML, body: page("Contact", "", head, `<header>${nav}</header><main><h1>Contact</h1><address>Marché Exemple, Boutique 14, Conakry</address><p>Téléphone : <a href="tel:+224666708090">+224 666 70 80 90</a></p><p><a href="https://wa.me/224666708090">Écrire sur WhatsApp</a></p></main>${footer}`) };
+    case "/robots.txt": return { headers: { "content-type": "text/plain" }, body: "User-agent: *\nAllow: /\n" };
+    default: return { status: 404, body: "introuvable" };
+  }
+};
+
 // ---------- annuaire fictif (fournisseur « directory » local) ----------
 
 export const DIRECTORY_FIXTURE: Record<string, { name: string; phone: string | null; address: string | null; category: string | null }> = {
@@ -104,4 +151,7 @@ export const RESEARCH_SITES: Record<string, (path: string) => ResearchFixtureRes
   pauvre,
   contradictoire,
   injection,
+  hotel,
+  cabinet,
+  boutique,
 };

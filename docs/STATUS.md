@@ -83,6 +83,26 @@ Le Prospector transmet chaque prospect à l'étape `audit`, en file jusqu'à la 
 | Recherche sur un site réel d'Internet | **Non faite** | aucun trafic externe pendant les tests |
 | Website Builder | **Non construit** | la tâche `build_demo` attend, intacte |
 
+## Phase 6 · Website Builder : fonctionnel sur dossiers fictifs, démonstrations locales
+
+| Élément | État | Vérification |
+|---|---|---|
+| Configuration de site versionnée, validée, avec provenance de chaque texte | Construit | `tests/builder-site.test.ts` |
+| 9 modèles (restaurant, hôtel, cabinet, boutique, produits, services, beauté, entreprise, vitrine) : structure, mise en page et microtexte propres | Construit | idem (cinq entreprises fictives) |
+| Thème : couleurs de marque observées, contrastes AA calculés, positionnement (hypothèse) modulant le style | Construit | idem |
+| Rendu en vrai site statique (HTML/CSS/JS), échappement strict, URL reconstruites, aucune ressource tierce | Construit | idem + `tests/builder-boundaries.test.ts` |
+| Aucun contenu inventé : ancrage + contrôle de véracité ; contradictions non publiées | Construit | idem (mutations détectées) |
+| Dossier incomplet, informations inconnues, images manquantes, données hostiles | Construit | idem |
+| Validation statique (SEO, accessibilité, liens, formulaires, images, poids, sécurité, véracité) | Construit | idem |
+| Validation dans Chromium : 390 / 768 / 1280 px, menu, navigation, clavier, formulaire, console, performance, captures | Construit | `tests/builder-browser.test.ts` (vrai Chromium, défauts détectés) |
+| Agent `build_demo` : idempotence, reprise, nouvelles tentatives bornées, dossier pauvre → humain | Construit | `tests/builder-run.test.ts` |
+| Migration 10 : versions immuables, avis humain, garde « prête », production sans accès | Construite, **locale seulement** | `tests/builder-db.test.ts` |
+| Interface `/builder` et `/builder/[id]` : liste, aperçu isolé 3 formats, captures, rapport, historique, relance, validation humaine | Construit | testée dans un navigateur |
+| Garde-fous vérifiés par mutation (6 mutations détectées) | Fait | |
+| Hébergement, URL publique, domaine, publication, partage externe | **Non construits (interdits à ce stade)** | décision D-033 |
+| Générer avec des images du client (téléversement dans l'interface) | **Non construit** | le moteur les accepte, aucun écran ne les fournit |
+| Site généré à partir d'un dossier réel d'Internet | **Non fait** | aucun trafic externe pendant les tests |
+
 ## Non construit
 
-Provisionnement réel (P3), Supabase distant, Google Places réel, agents 4 à 8, authentification du tableau de bord.
+Provisionnement réel (P3), Supabase distant, Google Places réel, agents 5 à 8 (publication, relance, vente, mise en production), authentification du tableau de bord.

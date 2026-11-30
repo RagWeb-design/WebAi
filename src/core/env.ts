@@ -57,6 +57,10 @@ const prospectingSchema = z.object({
   RESEARCH_MAX_PAGES: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(8).default(5)),
   RESEARCH_FRESHNESS_HOURS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(0).max(24 * 30).default(24)),
   RESEARCH_TIMEOUT_SECONDS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(10).max(300).default(90)),
+  // Website Builder : démonstrations LOCALES (aucun hébergement, aucune clé).
+  BUILDER_DEMO_TTL_DAYS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(90).default(30)),
+  BUILDER_BROWSER_ENABLED: z.preprocess((v) => (v === "false" || v === false ? false : true), z.boolean()),
+  BUILDER_BROWSER_TIMEOUT_SECONDS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(20).max(600).default(120)),
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   GOOGLE_PLACES_API_KEY: z.preprocess(emptyToUndefined, z.string().min(10).optional()),
   PROSPECTOR_PROVIDER: z.preprocess(emptyToUndefined, z.enum(["fixture", "google_places"]).default("fixture")),

@@ -151,3 +151,48 @@ des valeurs réservées du schéma, sans fournisseur réel.
 Le dossier (`schema_version`) et la sortie du futur Website Builder (`builder_output.version`) sont versionnés (semver) et
 validés par zod + cohérence croisée à l'écriture ET à la lecture. Un Builder refuse une version majeure inconnue. Voir
 docs/RESEARCH-DOSSIER.md.
+
+## D-028 · Un vrai site statique, généré depuis une configuration validée
+Une démonstration est un site HTML/CSS/JavaScript (quelques Ko), pas une maquette ni un projet d'hébergement. Le moteur de rendu ne lit
+jamais le dossier brut : il reçoit une configuration structurée et versionnée (`config_version` 1.0.0, schéma zod) où CHAQUE texte porte
+sa provenance (confirmé, déclaré, généré, emplacement, fiche). Choix assumé : pas de build Next.js par prospect (lent, dépendances,
+surface d'attaque) ; le site statique est trivial à publier plus tard chez le client (Vercel statique), sans reconstruire.
+Le Builder est l'agent n° 4 du registre (phase 6 du projet).
+
+## D-029 · Aucun contenu inventé : trois verrous
+(1) le planificateur n'écrit que des faits CONFIRMED (les hypothèses du dossier ne servent qu'à choisir le style) ; (2) `assertGrounded`
+refuse tout texte, prix ou numéro de bouton qui n'est pas contenu dans un fait confirmé cité, AVANT la génération ; (3) la validation
+statique relit les pages générées et refuse tout chiffre, adresse électronique ou affirmation commerciale (« certifié », « depuis »,
+« leader »…) absent de la configuration. Un fait contredit n'est jamais publié (ni l'une ni l'autre valeur) : la version interne les
+montre « À confirmer ». Les textes de gabarit (« Nos services ») sont marqués `generated` et ne peuvent contenir aucun chiffre.
+
+## D-030 · Pas d'image, de logo ni de témoignage de tiers
+Les droits ne sont pas acquis : aucune image, aucun logo (même celui du site de l'entreprise) ni aucun avis client n'est repris. Des
+emplacements « à fournir » apparaissent dans la version interne ; les visuels sont des formes générées (dégradés). Les images du CLIENT
+sont acceptées par un chemin dédié : PNG, JPEG, WebP seulement (signature vérifiée, pas de SVG), taille bornée, texte alternatif obligatoire.
+
+## D-031 · Deux versions de chaque site : interne et partageable
+La version « interne » montre les emplacements « À confirmer » et la provenance (« déclaré par l'entreprise ») ; la version « partageable »
+n'en contient aucun et omet les sections sans donnée. Les deux sont générées et vérifiées. La partageable n'est servie par la prévisualisation
+qu'après validation HUMAINE de la version (403 sinon). Tout porte « Démonstration non officielle », `noindex, nofollow, noarchive`,
+`robots.txt` interdisant tout, et une politique CSP stricte.
+
+## D-032 · Validation en deux temps, dans un vrai navigateur
+Statique (structure, SEO de base, accessibilité, liens, formulaires, images, poids, sécurité, véracité) puis Chromium sur un serveur local
+éphémère, sans accès réseau (tout ce qui n'est pas ce serveur est refusé) : 390, 768 et 1280 px, débordement, menu, navigation, clavier,
+formulaire, erreurs de console, performance mesurée, captures. Découvert à l'usage : des attributs `style` en ligne étaient bloqués par
+la CSP ; ils ont été supprimés et la règle est vérifiée statiquement. Verdicts : réussi, avec avertissements, partiel (navigateur absent),
+échec. Une version « échec » ou « partielle » ne peut pas être validée (contrainte SQL).
+
+## D-033 · Une démonstration reste locale ; la validation est humaine
+Aucune URL publique, aucun déploiement, aucun domaine, aucun projet Vercel ou Supabase : l'agent n'a ni clé ni droit pour cela et ne
+met en file AUCUNE suite (pas de `publish_demo` : l'autorisation de partage externe appartient à un humain, étape ultérieure). L'historique
+des versions est immuable ; seul l'avis humain (validée / à corriger) change, exige `agency.is_admin()` et l'identité de l'humain connecté.
+Seul un humain peut passer la configuration à « prête » (garde SQL). Les règles commerciales existantes (acompte de 50 %, solde avant
+livraison, propriété du client) ne sont pas touchées.
+
+## D-034 · Idempotence : par tâche et par contenu
+Une tâche = une version (`job_id` unique). Même dossier + même configuration (empreinte SHA-256) = pas de nouvelle version ; une relance
+explicite (`force`) en crée une, et la validation précédente ne la couvre pas. Les fichiers vont dans un dossier dérivé du contenu, écrit
+de façon atomique. Un navigateur indisponible est une erreur passagère (nouvelles tentatives) ; à la dernière, la version est enregistrée
+« partielle ». Un dossier sans offre ni contact confirmé demande un humain au lieu de produire un site vide.

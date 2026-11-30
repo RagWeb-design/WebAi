@@ -1,6 +1,9 @@
 import { join } from "node:path";
 import { BusinessResearchAgent } from "@/agents/business-research/agent";
 import { ProspectorAgent, createProvider } from "@/agents/prospector/prospector";
+import { WebsiteBuilderAgent } from "@/agents/website-builder/agent";
+import { DisabledSiteBrowser, PlaywrightSiteBrowser, type SiteBrowser } from "@/agents/website-builder/browser";
+import { LocalDemoStore } from "@/agents/website-builder/store";
 import { WebsiteAuditorAgent } from "@/agents/website-auditor/auditor";
 import { DisabledBrowserAnalyzer, PlaywrightAnalyzer, type BrowserAnalyzer } from "@/agents/website-auditor/browser";
 import { createPsiProvider } from "@/agents/website-auditor/psi";
@@ -20,9 +23,15 @@ export interface HandlerOptions {
   network?: { policy?: NetworkPolicy; resolver?: Resolver };
   browser?: BrowserAnalyzer;
   minDelayMs?: number;
+  /** Dossier des démonstrations générées (développement local). */
+  demoDir?: string;
+  /** Navigateur de validation du Website Builder (tests : remplaçable). */
+  siteBrowser?: SiteBrowser;
 }
 
 export const DEFAULT_SCREENSHOT_DIR = join(process.cwd(), ".data", "screenshots");
+export const DEFAULT_DEMO_DIR = join(process.cwd(), ".data", "demos");
+export const DEFAULT_BUILDER_SHOT_DIR = join(process.cwd(), ".data", "builder-shots");
 
 /**
  * Assemble les agents du runner de prospection. Chaque agent reçoit le MÊME client de base : celui du rôle
@@ -32,6 +41,8 @@ export function buildProspectingHandlers(opts: HandlerOptions): { handlers: Hand
   const { db, env } = opts;
   const browser: BrowserAnalyzer =
     opts.browser ?? (env.AUDITOR_BROWSER_ENABLED ? new PlaywrightAnalyzer({ store: new LocalScreenshotStore(opts.screenshotDir ?? DEFAULT_SCREENSHOT_DIR) }) : new DisabledBrowserAnalyzer());
+  const siteBrowser: SiteBrowser =
+    opts.siteBrowser ?? (env.BUILDER_BROWSER_ENABLED ? new PlaywrightSiteBrowser(new LocalScreenshotStore(DEFAULT_BUILDER_SHOT_DIR)) : new DisabledSiteBrowser());
   const createFetcher = () =>
     new SafeFetcher({
       userAgent: DEFAULT_USER_AGENT,
@@ -65,6 +76,13 @@ export function buildProspectingHandlers(opts: HandlerOptions): { handlers: Hand
       },
       freshnessHours: env.RESEARCH_FRESHNESS_HOURS,
     }),
+    build_demo: new WebsiteBuilderAgent({
+      db,
+      browser: siteBrowser,
+      store: new LocalDemoStore(opts.demoDir ?? DEFAULT_DEMO_DIR),
+      ttlDays: env.BUILDER_DEMO_TTL_DAYS,
+      browserTimeoutMs: env.BUILDER_BROWSER_TIMEOUT_SECONDS * 1000,
+    }),
   };
-  return { handlers, close: () => browser.close() };
+  return { handlers, close: async () => { await browser.close(); await siteBrowser.close(); } };
 }

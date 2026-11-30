@@ -16,6 +16,7 @@ Huit migrations dans `supabase/migrations/`, toutes dans le schéma `agency` (ho
 | 7 | Privilèges et politiques RLS |
 | 8 | Extension de `audits` pour le Website Auditor (classification, priorité, note globale, scores par catégorie, captures, `job_id` unique) |
 | 9 | Business Research : `research_dossiers`, `research_sources`, `research_facts`, `research_evidence` (preuve obligatoire pour un fait confirmé, `google_places` exclu, aucun accès pour la production) |
+| 10 | Website Builder : `site_builds` (historique immuable des versions, rapport de validation, avis humain), modèles publiés, gardes « humain seulement » |
 
 Reportées volontairement (zone production, pas encore nécessaires) : `access_grants`, `domain_orders`,
 `provisioned_resources`, `handover_packages`.

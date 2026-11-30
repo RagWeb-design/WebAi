@@ -18,7 +18,8 @@
     "agent:prospect": "tsx scripts/run-prospector.ts",
     "agent:audit": "tsx scripts/run-auditor.ts",
     "demo:auditor": "tsx scripts/demo-auditor.ts",
-    "demo:research": "tsx scripts/demo-research.ts"
+    "demo:research": "tsx scripts/demo-research.ts",
+    "demo:builder": "tsx scripts/demo-builder.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",

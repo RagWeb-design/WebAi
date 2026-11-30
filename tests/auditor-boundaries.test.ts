@@ -40,7 +40,7 @@ describe("frontières de sécurité de l'auditeur", () => {
   });
 
   it("n'importe Playwright que dans le module navigateur", () => {
-    const offenders = matching([...src, ...scripts], /from\s+["']playwright(-core)?["']|require\(["']playwright/).filter((f) => f !== "src/agents/website-auditor/browser.ts");
+    const offenders = matching([...src, ...scripts], /from\s+["']playwright(-core)?["']|require\(["']playwright/).filter((f) => f !== "src/agents/website-auditor/browser.ts" && f !== "src/agents/website-builder/browser.ts"); // phase 6 : second module navigateur, borné par tests/builder-boundaries.test.ts
     expect(offenders).toEqual([]);
   });
 
