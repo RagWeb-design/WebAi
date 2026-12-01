@@ -14,7 +14,8 @@ export type BlockReason =
   | "blocked_credentials"
   | "blocked_port"
   | "blocked_host"
-  | "blocked_address";
+  | "blocked_address"
+  | "egress_host_not_allowed";
 
 export class UnsafeDestinationError extends Error {
   constructor(
@@ -36,7 +37,27 @@ export class DnsError extends Error {
   }
 }
 
+/**
+ * Mode « sortie par proxy » (OPTIONNEL, désactivé par défaut). Le proxy de sortie résout lui-même les noms de domaine : l'adresse IP
+ * réellement contactée n'est ni visible ni imposable par le client, donc l'épinglage d'IP et la validation DNS locale ne sont pas
+ * applicables. Les protections de remplacement sont : liste FERMÉE de noms d'hôte exacts (vérifiée par le client avant tout contact
+ * avec le proxy, et à chaque redirection), HTTPS seulement, contrôles de forme inchangés, proxy en boucle locale uniquement.
+ * Voir docs/EGRESS-PROXY.md. Jamais défini par les runners ni l'interface : seul scripts/real-test.ts peut l'activer.
+ */
+export interface EgressProxyConfig {
+  /** URL du proxy : `http://127.0.0.1:<port>` ou `http://localhost:<port>` (boucle locale seulement, sans identifiants). */
+  url: string;
+  /** Noms d'hôte EXACTS autorisés (aucun joker, aucune adresse IP). Une liste vide est refusée. */
+  allowedHosts: readonly string[];
+  /** Autorité de certification de confiance (TESTS uniquement). Vide : magasin système et NODE_EXTRA_CA_CERTS. */
+  ca?: string;
+  /** Connexions simultanées au proxy (défaut 4, max 8). */
+  maxConcurrent?: number;
+}
+
 export interface NetworkPolicy {
+  /** Sortie par proxy à liste d'hôtes fermée (voir EgressProxyConfig). Incompatible avec `allowPrivateHosts` et `fixture`. */
+  egressProxy?: EgressProxyConfig;
   /**
    * Noms d'hôte EXACTS autorisés à résoudre vers une adresse privée ou de boucle locale. RÉSERVÉ aux tests et
    * aux sites fictifs locaux : vide en production (vérifié par tests/auditor-boundaries.test.ts). Tout autre

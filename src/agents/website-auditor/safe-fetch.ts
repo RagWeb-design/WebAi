@@ -2,6 +2,8 @@ import { request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { LookupFunction } from "node:net";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
+import type { TLSSocket } from "node:tls";
+import { EgressError, InvalidEgressConfigError, Semaphore, assertHostAllowed, normalizeEgress, openTunnel, type NormalizedEgress } from "./egress-proxy";
 import { DnsError, resolvePublicAddresses, systemResolver, UnsafeDestinationError, validateUrlShape, type NetworkPolicy, type Resolver } from "./ssrf";
 
 /**
@@ -43,6 +45,8 @@ export interface FetchSuccess {
   timings: { ttfbMs: number; totalMs: number };
   bytes: { transferred: number; decoded: number };
   tls?: { protocol: string | null; authorized: boolean; validTo: string | null };
+  /** Réponse obtenue par le mode « sortie par proxy » : IP contactée non validée localement, certificat du site non observable. */
+  egress?: "proxy";
 }
 
 export interface FetchFailure {
@@ -107,6 +111,8 @@ export class SafeFetcher {
   private readonly maxRedirects: number;
   private readonly minDelayMs: number;
   readonly userAgent: string;
+  private readonly egress: NormalizedEgress | null = null;
+  private readonly slots: Semaphore | null = null;
   private lastRequestAt = 0;
   private queue: Promise<void> = Promise.resolve();
   /** Nombre de requêtes émises : plafond de politesse vérifié par l'appelant. */
@@ -120,13 +126,20 @@ export class SafeFetcher {
     this.maxRedirects = opts.maxRedirects ?? 5;
     this.minDelayMs = opts.minDelayMs ?? 300;
     this.userAgent = opts.userAgent;
+    if (this.policy.egressProxy) {
+      // le mode proxy ne se combine jamais avec les exceptions de test (hôtes privés, transport fictif)
+      if ((this.policy.allowPrivateHosts?.length ?? 0) > 0 || this.policy.fixture !== undefined) throw new InvalidEgressConfigError("Le mode proxy est incompatible avec allowPrivateHosts et fixture.");
+      this.egress = normalizeEgress(this.policy.egressProxy);
+      this.slots = new Semaphore(this.egress.maxConcurrent);
+    }
   }
 
   /** Valide une destination sans la contacter (utile pour filtrer les sous-ressources du navigateur). */
   async checkDestination(rawUrl: string): Promise<{ ok: true } | { ok: false; reason: string }> {
     try {
       const url = validateUrlShape(rawUrl, this.policy);
-      await resolvePublicAddresses(url, this.resolver, this.policy);
+      if (this.egress) assertHostAllowed(url, this.egress); // mode proxy : forme + liste d'hôtes, aucune résolution locale
+      else await resolvePublicAddresses(url, this.resolver, this.policy);
       return { ok: true };
     } catch (e) {
       if (e instanceof UnsafeDestinationError) return { ok: false, reason: e.reason };
@@ -170,7 +183,12 @@ export class SafeFetcher {
     let addresses: string[];
     try {
       url = validateUrlShape(rawUrl, this.policy);
-      addresses = await resolvePublicAddresses(url, this.resolver, this.policy);
+      if (this.egress) {
+        assertHostAllowed(url, this.egress); // AVANT tout contact avec le proxy ; revalidé à chaque redirection
+        addresses = [];
+      } else {
+        addresses = await resolvePublicAddresses(url, this.resolver, this.policy);
+      }
     } catch (e) {
       if (e instanceof UnsafeDestinationError) {
         return { ok: false, kind: e.reason === "invalid_url" ? "invalid_url" : "blocked_destination", message: e.message, url: rawUrl, chain, detail: e.reason };
@@ -182,10 +200,46 @@ export class SafeFetcher {
     }
     if (opts.pace !== false) await this.paced();
     this.requestCount++;
+    if (this.egress) return this.sendViaProxy(url, opts, chain);
     return this.send(url, addresses, opts, chain);
   }
 
-  private send(logicalUrl: URL, addresses: string[], opts: FetchOptions, chain: RedirectHop[]): Promise<FetchResult> {
+  /** Mode proxy : tunnel CONNECT + TLS vérifié, puis la MÊME lecture bornée que le mode direct. Un refus du proxy n'est jamais réessayé. */
+  private async sendViaProxy(url: URL, opts: FetchOptions, chain: RedirectHop[]): Promise<FetchResult> {
+    const release = await this.slots!.acquire();
+    try {
+      const timeoutMs = opts.timeoutMs ?? this.timeoutMs;
+      const t0 = Date.now();
+      let tunnel: TLSSocket;
+      try {
+        tunnel = await openTunnel(this.egress!, url.hostname.toLowerCase().replace(/\.$/, ""), timeoutMs);
+      } catch (e) {
+        return this.egressFailure(e, url, chain);
+      }
+      const res = await this.send(url, [], { ...opts, timeoutMs: Math.max(1000, timeoutMs - (Date.now() - t0)) }, chain, tunnel);
+      return res.ok ? { ...res, egress: "proxy" as const } : res;
+    } finally {
+      release();
+    }
+  }
+
+  private egressFailure(e: unknown, url: URL, chain: RedirectHop[]): FetchFailure {
+    const base = { ok: false as const, url: url.toString(), chain };
+    if (e instanceof EgressError) {
+      switch (e.kind) {
+        case "denied": return { ...base, kind: "blocked_destination", message: e.message, detail: "egress_denied" };
+        case "unavailable": return { ...base, kind: "network_error", message: e.message, detail: "egress_unavailable" };
+        case "busy": return { ...base, kind: "network_error", message: e.message, detail: "egress_busy" };
+        case "timeout": return { ...base, kind: "timeout", message: e.message, detail: "egress_timeout" };
+        case "upstream": return { ...base, kind: e.status === 504 ? "timeout" : "network_error", message: e.message, detail: `egress_upstream_${e.status ?? 0}` };
+        default: return { ...base, kind: "network_error", message: e.message, detail: "egress_protocol" };
+      }
+    }
+    const m = mapNetworkError(e);
+    return { ...base, kind: m.kind, message: m.message, detail: m.detail };
+  }
+
+  private send(logicalUrl: URL, addresses: string[], opts: FetchOptions, chain: RedirectHop[], tunnel?: TLSSocket): Promise<FetchResult> {
     const maxBytes = opts.maxBytes ?? this.maxBytes;
     const timeoutMs = opts.timeoutMs ?? this.timeoutMs;
     const started = Date.now();
@@ -208,6 +262,7 @@ export class SafeFetcher {
         if (settled) return;
         settled = true;
         clearTimeout(deadline);
+        tunnel?.destroy(); // le tunnel n'est jamais réutilisé
         resolve(r);
       };
       const fail = (e: unknown) => {
@@ -220,8 +275,8 @@ export class SafeFetcher {
         url,
         {
           method: opts.method ?? "GET",
-          lookup: pinned,
-          agent: false,
+          // direct : connexion forcée vers l'adresse validée ; proxy : tunnel déjà établi et vérifié (aucune résolution locale)
+          ...(tunnel ? { createConnection: (() => tunnel) as never, defaultPort: 443 } : { lookup: pinned, agent: false }),
           // un certificat invalide est un RÉSULTAT d'audit, jamais un obstacle à contourner
           ...(isHttps ? { rejectUnauthorized: true, servername: url.hostname } : {}),
           headers: {
@@ -269,7 +324,8 @@ export class SafeFetcher {
               ...(fixtureHost && logicalHttps
                 ? { tls: { protocol: "TLSv1.3 (fixture)", authorized: true, validTo: null } }
                 : isHttps
-                  ? { tls: { protocol: tlsSocket.getProtocol?.() ?? null, authorized: tlsSocket.authorized === true, validTo: tlsSocket.getPeerCertificate?.().valid_to ?? null } }
+                  // en mode proxy le certificat présenté est celui du proxy (interception) : sa date n'est pas celle du site
+                  ? { tls: { protocol: tlsSocket.getProtocol?.() ?? null, authorized: tlsSocket.authorized === true, validTo: tunnel ? null : (tlsSocket.getPeerCertificate?.().valid_to ?? null) } }
                   : {}),
             });
           };

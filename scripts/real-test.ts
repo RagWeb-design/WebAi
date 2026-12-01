@@ -11,6 +11,7 @@ import { SECTORS } from "@/agents/prospector/classify";
 import { classifyWebPresence } from "@/agents/prospector/normalize";
 import type { PlaceCandidate, PlacesProvider } from "@/agents/prospector/types";
 import { FIXTURE_SUFFIX, startFixtureServer } from "@/agents/website-auditor/fixtures/sites";
+import { normalizeEgress, probeConnect } from "@/agents/website-auditor/egress-proxy";
 import { DnsError, validateUrlShape, type NetworkPolicy, type Resolver } from "@/agents/website-auditor/ssrf";
 import { loadProspectingEnv, type ProspectingEnv } from "@/core/env";
 import { hashInput } from "@/core/jobs";
@@ -33,6 +34,8 @@ import { processNextJob } from "@/runners/worker";
  *   npm run real-test -- audit    --confirm-network                 AUDITE le site (accès Internet réel, protégé)
  *   npm run real-test -- research --confirm-network                 constitue le dossier (accès Internet réel, protégé)
  *   npm run real-test -- build    --confirm-network [--force]       génère la démonstration locale (Chromium, aucun accès à l'entreprise)
+ *   npm run real-test -- egress-check                              vérifie la politique du proxy (CONNECT vers des destinations internes, rien d'autre)
+ *   ... audit|research --confirm-network --egress-proxy            mode proxy OPTIONNEL (refusé tant que la protection n'est pas démontrée)
  *   npm run real-test -- report                                     état de chaque étape (lecture seule)
  *
  * Garde-fous : aucune étape qui contacte un site ne démarre sans `--confirm-network` ; elles refusent de démarrer si d'AUTRES tâches
@@ -100,6 +103,53 @@ interface Ctx {
   env: ProspectingEnv;
   network?: { policy?: NetworkPolicy; resolver?: Resolver };
   real: boolean;
+}
+
+/** Destinations internes qui DOIVENT être refusées par le proxy (CONNECT seulement, jamais de données). */
+const INTERNAL_TARGETS = [
+  "127.0.0.1:443", "10.0.0.1:443", "172.16.0.1:443", "192.168.1.1:443", "169.254.169.254:443", "100.64.0.1:443", "0.0.0.0:443", "192.0.0.1:443",
+  "198.18.0.1:443", "240.0.0.1:443", "[::1]:443", "[fc00::1]:443", "[fe80::1]:443", "[::ffff:127.0.0.1]:443", "2130706433:443", "0x7f000001:443",
+  "localhost:443", "metadata.google.internal:443", "instance-data:443", "foo.localhost:443", "printer.local:443", "db.internal:443",
+];
+const EGRESS_PROOF = join(ROOT, "egress-check.json");
+
+interface EgressProof { at: string; allRefused: boolean; probes: { target: string; status: number | null; error: string | null; refused: boolean }[]; resolvedPrivate: "pass" | "not_demonstrable"; proven: boolean }
+
+async function egressCheck(): Promise<void> {
+  const url = process.env.HTTPS_PROXY ?? process.env.https_proxy ?? "";
+  const e = normalizeEgress({ url, allowedHosts: ["www.example.com"] }); // valide l'adresse du proxy (boucle locale, sans identifiants)
+  out(`Sonde de la politique du proxy local ${e.proxyHost}:${e.proxyPort} : demandes CONNECT vers des destinations internes (aucune donnée envoyée, aucun site réel).`);
+  const probes: EgressProof["probes"] = [];
+  for (const t of INTERNAL_TARGETS) {
+    const r = await probeConnect(e, t);
+    const refused = r.status === 403 || r.status === 407;
+    probes.push({ target: t, status: r.status, error: r.error, refused });
+    out(`  ${refused ? "✓ refusé" : "✗ NON refusé"} ${t.padEnd(32)} → ${r.status ?? r.error}`);
+  }
+  const allRefused = probes.every((p) => p.refused);
+  // Le blocage d'un nom RÉSOLU par le proxy vers une adresse privée ne peut pas être constaté de l'extérieur : seuls les noms de la liste
+  // sont joignables, et on ne contrôle pas leur DNS. Tant qu'il n'est pas démontré, le mode proxy reste inactif.
+  const proof: EgressProof = { at: new Date().toISOString(), allRefused, probes, resolvedPrivate: "not_demonstrable", proven: false };
+  mkdirSync(ROOT, { recursive: true });
+  writeFileSync(EGRESS_PROOF, JSON.stringify(proof, null, 1));
+  out(allRefused ? "\n✓ Destinations internes (adresses littérales et noms internes) : toutes refusées." : "\n✗ Au moins une destination interne n'est PAS refusée : mode proxy INTERDIT.");
+  out("! Noms de domaine résolus par le proxy vers une adresse privée : NON DÉMONTRABLE de l'extérieur (on ne contrôle pas le DNS des hôtes autorisés).");
+  out("=> Mode proxy : NON ACTIVABLE (protection non démontrée). Décision humaine requise pour lever cette condition.");
+  process.exitCode = 1;
+}
+
+/** Politique du mode proxy : refusée tant que la protection n'est pas DÉMONTRÉE ; liste d'hôtes dérivée de l'URL du prospect (nom + variante www). */
+function egressPolicy(siteUrl: string): NetworkPolicy {
+  let proof: EgressProof | null = null;
+  try { proof = JSON.parse(readFileSync(EGRESS_PROOF, "utf8")) as EgressProof; } catch { /* absent */ }
+  if (!proof || !proof.proven) throw new Error("Mode proxy refusé : la protection contre les destinations privées n'est pas démontrée (voir « egress-check »). Aucune connexion n'est tentée.");
+  const url = process.env.HTTPS_PROXY ?? process.env.https_proxy ?? "";
+  const host = new URL(siteUrl).hostname.toLowerCase();
+  const apex = host.replace(/^www\./, "");
+  const allowedHosts = [...new Set([apex, `www.${apex}`])];
+  normalizeEgress({ url, allowedHosts });
+  out(`Mode proxy ACTIF : hôtes autorisés = ${allowedHosts.join(", ")} (aucun autre).`);
+  return { egressProxy: { url, allowedHosts } };
 }
 
 const STEPS = ["audit", "research", "build_demo"] as const;
@@ -287,6 +337,7 @@ async function main(): Promise<void> {
     out(process.exitCode === 0 ? "✓ INCHANGÉES : aucun fichier ajouté, supprimé ni modifié." : "✗ DIFFÉRENCES détectées.");
     return;
   }
+  if (cmd === "egress-check") return egressCheck();
   if (cmd === "preflight") return preflight();
   if (cmd === "dry-run") return dryRun();
   if (!["add", "audit", "research", "build", "report", "fingerprint"].includes(cmd)) {
@@ -298,6 +349,12 @@ async function main(): Promise<void> {
   if (runner.env.AUDITOR_PSI_ENABLED && ["audit", "research", "build"].includes(cmd)) throw new Error("AUDITOR_PSI_ENABLED=true : désactivez PageSpeed Insights pour ce test (un tiers contacterait le site).");
   const { db } = await getDevDb(PATHS.db);
   const ctx: Ctx = { db, prospecting: asRole(db, "app_prospecting"), env: runner.env, real: true };
+  if (flag("egress-proxy") && ["audit", "research"].includes(cmd)) {
+    const site = (await db.query<{ website_url: string }>("select website_url from agency.businesses where id = $1", [arg("id") ?? (await db.query<{ id: string }>("select id from agency.businesses where source = 'manual' order by created_at desc limit 1")).rows[0]?.id ?? "00000000-0000-0000-0000-000000000000"])).rows[0];
+    if (!site) throw new Error("Aucun prospect pour le mode proxy.");
+    if (!flag("confirm-network")) throw new Error(`« ${cmd} » contacte le site de l'entreprise : relancez avec --confirm-network quand l'accord est donné.`);
+    ctx.network = { policy: egressPolicy(site.website_url) };
+  }
   try {
     if (cmd === "add") {
       const name = arg("name"), url = arg("url");

@@ -156,6 +156,7 @@ export const websiteProvider: ResearchProvider = {
       out.limitations.push("L'adresse du site redirige vers un réseau social : aucune lecture.");
       return out;
     }
+    if (homeRes.egress === "proxy") out.limitations.push("Lecture par le proxy de sortie (liste d'hôtes fermée) : adresses IP non validées localement, certificat du site non observable.");
     if (homeRes.status === 429 || homeRes.status >= 500) out.transient = true; // erreur serveur : à retenter plus tard
     if (!readPage(homeRes, "home")) {
       out.limitations.push("La page d'accueil n'est pas exploitable (erreur HTTP ou contenu non HTML).");

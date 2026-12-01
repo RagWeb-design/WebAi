@@ -182,6 +182,9 @@ export async function auditSubject(subject: AuditSubject, deps: EngineDeps): Pro
   }
 
   const homePage = toPage(home, decodeBody(home.body, home.contentType));
+  if (home.egress === "proxy") {
+    limitations.push("Mode proxy : le certificat HTTPS du site n'est pas observable (interception TLS par le proxy de sortie) et les adresses IP contactées ne sont pas validées localement (liste d'hôtes fermée). Aucun constat sur le certificat n'est établi.");
+  }
   if (home.truncated) limitations.push(`Page d'accueil tronquée à ${Math.round(opts.maxHtmlBytes / 1024)} Ko : analyse partielle.`);
 
   // Pages importantes (contact, à propos, services, mentions) : au plus maxPages - 1, robots.txt respecté
@@ -293,6 +296,17 @@ function detectionFindings(d: DetectionResult): Finding[] {
   const url = d.url ?? "";
   const make = (id: string, title: string, evidence: string, recommendation: string, severity: Finding["severity"] = "critical", confidence: Confidence = "high"): Finding[] =>
     [{ id: `detection.${id}`, category: "detection", severity, title, evidence, recommendation, confidence }];
+  // Échec de la SORTIE réseau de l'environnement (proxy) : jamais présenté comme un défaut du site
+  if (d.errorDetail?.startsWith("egress_")) {
+    const denied = d.errorDetail === "egress_denied";
+    return make(
+      denied ? "egress_denied" : "egress_failed", "Analyse impossible depuis cet environnement",
+      denied
+        ? `Le proxy de sortie de l'environnement n'autorise pas l'accès à ${url} (politique réseau) : le site n'a PAS été contacté et n'est pas jugé mauvais.`
+        : `Le proxy de sortie de l'environnement n'a pas pu joindre ${url} (${d.errorDetail}) : ce n'est pas un constat sur le site.`,
+      denied ? "Autoriser explicitement cet hôte dans l'environnement réseau, ou lancer l'analyse depuis un environnement à accès direct." : "Réessayer plus tard.", "info", "high",
+    );
+  }
   switch (d.errorKind) {
     case "dns_not_found": return make("dns_not_found", "Nom de domaine introuvable", `Le domaine de ${url} n'existe plus ou n'est pas configuré (DNS).`, "Reconfigurer ou remplacer le domaine : le site est actuellement invisible.", "critical", "medium");
     case "dns_temporary": return make("dns_temporary", "DNS temporairement indisponible", "La résolution du nom de domaine a échoué temporairement. Le site n'est pas jugé mauvais.", "Réessayer l'analyse plus tard.", "info", "low");

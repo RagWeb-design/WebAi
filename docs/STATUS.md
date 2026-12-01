@@ -103,6 +103,18 @@ Le Prospector transmet chaque prospect à l'étape `audit`, en file jusqu'à la 
 | Générer avec des images du client (téléversement dans l'interface) | **Non construit** | le moteur les accepte, aucun écran ne les fournit |
 | Site généré à partir d'un dossier réel d'Internet | **Non fait** | aucun trafic externe pendant les tests |
 
+## Mode « sortie par proxy » de l'Auditor : implémenté, verrouillé
+
+| Élément | État | Vérification |
+|---|---|---|
+| Transport CONNECT + TLS vérifié, liste d'hôtes exacts, proxy en boucle locale, aucune authentification | Construit, **inactif par défaut** | `tests/egress-proxy.test.ts` (65 cas) |
+| Refus avant contact avec le proxy (hôte hors liste, IP, noms internes, identifiants, ports, HTTP, redirections) | Construit | idem |
+| Proxy hostile (403/407/429/502/504/illisible/muet), TLS hostile, limites de ressources, plafond de connexions | Construit | idem |
+| Audit, recherche et Chromium en mode proxy ; refus classé « analyse impossible depuis cet environnement » | Construit | `tests/egress-integration.test.ts` |
+| Mode normal inchangé (DNS local, validation, épinglage) | Vérifié | suites existantes + mutations |
+| Verrou d'activation (`egress-check`) | Construit | `tests/egress-gate.test.ts` |
+| Protection contre les noms résolus vers une adresse privée | **Non démontrable** : mode NON activable | docs/EGRESS-PROXY.md |
+
 ## Non construit
 
 Provisionnement réel (P3), Supabase distant, Google Places réel, agents 5 à 8 (publication, relance, vente, mise en production), authentification du tableau de bord.

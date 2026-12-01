@@ -196,3 +196,16 @@ Une tâche = une version (`job_id` unique). Même dossier + même configuration 
 explicite (`force`) en crée une, et la validation précédente ne la couvre pas. Les fichiers vont dans un dossier dérivé du contenu, écrit
 de façon atomique. Un navigateur indisponible est une erreur passagère (nouvelles tentatives) ; à la dernière, la version est enregistrée
 « partielle ». Un dossier sans offre ni contact confirmé demande un humain au lieu de produire un site vide.
+
+## D-035 · Sortie par proxy : optionnelle, liste d'hôtes fermée, jamais par défaut
+Pour l'environnement cloud (DNS résolu par le proxy), `NetworkPolicy.egressProxy` ajoute un transport CONNECT + TLS vérifié. Le mode normal est inchangé
+(DNS local, adresses publiques validées, épinglage) ; `HTTPS_PROXY` n'active jamais le mode proxy ; seul `scripts/real-test.ts` peut le fournir. Voir docs/EGRESS-PROXY.md.
+
+## D-036 · L'épinglage d'IP est remplacé, pas simulé
+Sans visibilité sur l'adresse contactée, on ne prétend pas valider d'IP : la protection repose sur des noms d'hôte exacts, vérifiés avant le proxy et à chaque
+redirection, plus les contrôles de forme. Le risque résiduel (DNS d'un hôte autorisé pointé vers l'interne) est documenté et conditionne l'activation (D-037).
+
+## D-037 · Pas d'activation sans démonstration
+Le verrou `egress-check` exige le refus de toutes les destinations internes ET la démonstration du blocage des noms résolus en privé. Cette seconde partie est
+non démontrable de l'extérieur : le mode reste inactif jusqu'à décision humaine explicite. Un refus du proxy n'est jamais réessayé ni contourné ; il est
+rapporté comme une limite de l'environnement, pas comme un défaut du site.
