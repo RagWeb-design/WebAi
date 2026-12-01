@@ -13,7 +13,7 @@ import type { FetchFailure, FetchOptions, FetchResult, SnapshotProvenance } from
  * Une frontière testée (tests/snapshot-boundaries.test.ts) l'impose.
  *
  * Règles d'honnêteté :
- *  - un fichier est capturé par le NAVIGATEUR DE L'UTILISATEUR (et non par le projet) ; sa provenance (URL, date, agent, SHA-256) est conservée ;
+ *  - un fichier est capturé PAR L'UTILISATEUR (navigateur, ou script lancé sur son téléphone) et non par le projet ; sa provenance (URL, date, agent, SHA-256) est conservée ;
  *  - tout fichier dont le SHA-256 ou la taille ne correspond pas est refusé ; tout domaine hors liste est refusé ;
  *  - une ressource NON importée est « non importée » (inconnue) : jamais « absente », « 404 » ni « cassée » ;
  *  - aucun résultat DNS, TLS, délai ou disponibilité n'est fabriqué : ces champs restent nuls ;
@@ -40,6 +40,8 @@ const sha256Hex = (b: Uint8Array) => createHash("sha256").update(b).digest("hex"
 
 // ---------- formats ----------
 
+const CAPTURED_BY = ["user-browser", "user-device-script"] as const;
+
 const itemSchema = z.object({
   requestedUrl: z.string().min(8).max(500),
   finalUrl: z.string().min(8).max(1000),
@@ -51,6 +53,8 @@ const itemSchema = z.object({
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   capturedAt: z.iso.datetime(),
   userAgent: z.string().min(1).max(400),
+  /** Facultatif (format 1 inchangé pour les anciens fichiers) : navigateur de l'utilisateur (défaut) ou script lancé par l'utilisateur sur son téléphone. */
+  capturedBy: z.enum(CAPTURED_BY).optional(),
   encoding: z.literal("gzip+base64"),
   data: z.string().regex(/^[A-Za-z0-9+/]*={0,2}$/).max(Math.ceil(MAX_FILE_BYTES * 1.4)),
 }).strict();
@@ -73,7 +77,7 @@ const entrySchema = z.object({
   bytes: z.number().int().min(0),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   capturedAt: z.string(),
-  capturedBy: z.literal("user-browser"),
+  capturedBy: z.enum(CAPTURED_BY),
   userAgent: z.string(),
   importedAt: z.string(),
   importerVersion: z.string(),
@@ -236,7 +240,7 @@ export function importBundle(dir: string, bundleText: string, opts: { allowedOri
     if (status !== "unchanged") {
       const entry: SnapshotEntry = {
         file: c.file, kind: c.kind, requestedUrl: c.url, finalUrl: item.finalUrl, redirected: item.redirected, status: item.status, contentType: item.contentType,
-        xRobotsTag: item.xRobotsTag, bytes: item.bytes, sha256: item.sha256, capturedAt: item.capturedAt, capturedBy: "user-browser", userAgent: item.userAgent,
+        xRobotsTag: item.xRobotsTag, bytes: item.bytes, sha256: item.sha256, capturedAt: item.capturedAt, capturedBy: item.capturedBy ?? "user-browser", userAgent: item.userAgent,
         importedAt: now.toISOString(), importerVersion: IMPORTER_VERSION, bundle: bundleName,
       };
       manifest.entries = [...manifest.entries.filter((e) => e.file !== c.file), entry];
@@ -357,7 +361,7 @@ export class SnapshotFetcher {
     if (entry.contentType) headers["content-type"] = entry.contentType;
     if (entry.xRobotsTag) headers["x-robots-tag"] = entry.xRobotsTag;
     const snapshot: SnapshotProvenance = {
-      file: `raw/${entry.file}`, sha256: entry.sha256, requestedUrl: entry.requestedUrl, capturedAt: entry.capturedAt, capturedBy: "user-browser", userAgent: entry.userAgent, redirected: entry.redirected,
+      file: `raw/${entry.file}`, sha256: entry.sha256, requestedUrl: entry.requestedUrl, capturedAt: entry.capturedAt, capturedBy: entry.capturedBy, userAgent: entry.userAgent, redirected: entry.redirected,
     };
     return {
       ok: true, url: rawUrl, finalUrl: entry.finalUrl, status: entry.status, headers, body: Buffer.from(body), truncated: raw.length > max,

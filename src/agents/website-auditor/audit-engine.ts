@@ -65,7 +65,7 @@ export interface AuditReport {
 
 /** Limites AFFICHÉES dans tout rapport produit à partir d'un instantané importé (aucune connexion n'a eu lieu). */
 export const SNAPSHOT_LIMITATIONS = [
-  "MODE INSTANTANÉ LOCAL : le contenu analysé a été importé depuis des fichiers capturés par le navigateur de l'utilisateur ; aucune connexion réseau n'a été faite par les agents.",
+  "MODE INSTANTANÉ LOCAL : le contenu analysé a été importé depuis des fichiers capturés par l'utilisateur (navigateur ou script lancé sur son téléphone) ; aucune connexion réseau n'a été faite par les agents.",
   "Non vérifiable dans ce mode : disponibilité du site, DNS, redirections réelles, certificat et HTTPS (SSL/TLS), temps de réponse, compression, mise en cache, poids réel de la page et des ressources, liens cassés, rendu visuel et affichage mobile.",
 ] as const;
 

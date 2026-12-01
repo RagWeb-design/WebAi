@@ -40,8 +40,8 @@ export interface SnapshotProvenance {
   sha256: string;
   requestedUrl: string;
   capturedAt: string;
-  /** Qui a capturé : toujours le navigateur de l'utilisateur, jamais le code du projet. */
-  capturedBy: "user-browser";
+  /** Qui a capturé : toujours l'utilisateur (son navigateur, ou un script qu'il a lancé sur son téléphone), jamais le code du projet. */
+  capturedBy: "user-browser" | "user-device-script";
   userAgent: string;
   redirected: boolean;
 }

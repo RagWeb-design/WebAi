@@ -98,6 +98,15 @@ describe("import : refus (tout ou rien, rien n'est écrit)", () => {
     expect(refused(JSON.stringify({ ...base, format: "autre/9" })).message).toMatch(/Format d'import invalide/);
     expect(noFiles()).toBe(true);
   });
+  it("auteur de la capture : « user-browser » par défaut, « user-device-script » accepté, toute autre valeur refusée", () => {
+    const base = JSON.parse(makeBundle([{ path: "/", body: FAKE_HOME }]));
+    expect(refused(JSON.stringify({ ...base, items: [{ ...base.items[0], capturedBy: "agent-du-projet" }] })).message).toMatch(/Format d'import invalide/);
+    imp(JSON.stringify({ ...base, items: [{ ...base.items[0], capturedBy: "user-device-script" }] }));
+    expect(loadManifest(dir)!.entries[0]!.capturedBy).toBe("user-device-script");
+    rmSync(dir, { recursive: true, force: true });
+    imp(makeBundle([{ path: "/", body: FAKE_HOME }])); // ancien format sans le champ
+    expect(loadManifest(dir)!.entries[0]!.capturedBy).toBe("user-browser");
+  });
   it("bombe de décompression : plafond de taille", () => {
     const huge = Buffer.alloc(3_000_000, 97);
     const base = JSON.parse(makeBundle([{ path: "/", body: "x" }]));

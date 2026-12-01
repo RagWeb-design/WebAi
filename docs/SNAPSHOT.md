@@ -48,11 +48,15 @@ Aucun contrôle de disponibilité, DNS, SSL/TLS, redirections, performance, comp
 JavaScript n'est possible dans ce mode ; le rapport final les liste explicitement. Un HTML rendu par JavaScript apparaît (presque) vide :
 le script de capture lit le HTML brut du serveur, avant exécution du JavaScript.
 
-## Capture depuis un téléphone Android (Chrome, sans application ni ordinateur)
+## Capture depuis un téléphone Android (Termux, gratuit)
 
-`scripts/capture/rfc-capture.js` est un script de capture en une seule ligne (`rfc-capture.bookmarklet.txt`, `javascript:…`) à enregistrer comme
-favori de Chrome. Lancé sur la page `https://www.ratomafriedchicken.com/`, il lit `robots.txt` puis l'accueil (pause de 1,5 s, sans cookie), calcule les
-SHA-256 et affiche un écran avec « Copier TOUT », « Copier seulement … », « Télécharger un fichier .json ». Il refuse toute autre origine. Il n'est
-jamais exécuté par le projet. Testé (`tests/snapshot-capture.test.ts`) dans Chromium en émulation Pixel 7, lancé comme la barre d'adresse, sur un faux
-site HTTPS local : fichier accepté par l'import, octets et SHA-256 identiques, robots.txt avant la page, aucun cookie, aucune autre requête.
-Non testé ici : le comportement réel de la barre d'adresse de Chrome Android (suggestions de favoris), et la politique de sécurité (CSP) du vrai site.
+Le bookmarklet Chrome a été abandonné (Chrome Android encode et tronque les longs `javascript:`). `scripts/capture/rfc-capture.py` (Python standard,
+lancé par l'utilisateur dans Termux, jamais par le projet) lit `robots.txt` puis l'accueil : deux requêtes, 1,5 s de pause, sans cookie, sans proxy,
+uniquement `https://www.ratomafriedchicken.com` (toute redirection vers un autre domaine est refusée). Il écrit un fichier `rfc-snapshot-bundle/1`
+(octets bruts, SHA-256, statut, content-type, x-robots-tag, URL finale, redirection, date, agent) puis sert, sur la boucle locale uniquement,
+`http://127.0.0.1:8765/` : résumé (statuts, tailles, SHA-256), « Télécharger le fichier JSON » et « Copier le fichier JSON ».
+
+Le champ facultatif `capturedBy` (`user-browser` par défaut, `user-device-script`) enregistre qui a capturé : le format 1 reste compatible.
+Testé (`tests/snapshot-device-capture.test.ts`) contre un faux site HTTPS local : fichier accepté par l'import, octets bruts (CRLF, accents, emoji)
+et SHA-256 identiques, robots.txt avant la page, aucun cookie, proxy hostile ignoré, redirection tierce refusée, 404 conservé, page locale ouverte dans
+Chromium émulé Pixel 7 (téléchargement et copie) ; 5 mutations détectées. Non testé ici : Termux et Chrome sur un vrai Android.

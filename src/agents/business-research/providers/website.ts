@@ -122,7 +122,7 @@ export const websiteProvider: ResearchProvider = {
         contentSha256: sha256(res.body), bytes: res.bytes.decoded, reliability: 0.85,
       };
       // Provenance vérifiable : fichier brut importé, SHA-256 du fichier, capture par le navigateur de l'utilisateur (aucune connexion du projet)
-      const snapNote = snap ? `Instantané local : ${snap.file} (SHA-256 ${snap.sha256}), capturé le ${snap.capturedAt} par le navigateur de l'utilisateur.` : null;
+      const snapNote = snap ? `Instantané local : ${snap.file} (SHA-256 ${snap.sha256}), capturé le ${snap.capturedAt} ${snap.capturedBy === "user-browser" ? "par le navigateur de l'utilisateur" : "par un script lancé par l'utilisateur sur son téléphone"}.` : null;
       if (res.status >= 400) {
         out.sources.push({ ...base, status: "error", note: `Réponse HTTP ${res.status}.${snapNote ? ` ${snapNote}` : ""}` });
         return null;

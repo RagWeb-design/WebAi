@@ -246,9 +246,9 @@ async function report(): Promise<void> {
   p(`- Intégrité de l'instantané : ${v.ok ? "✓ tous les SHA-256, tailles et domaines sont corrects" : `✗ ${v.problems.join(" ; ")}`}`);
   p();
   p("## 1. Provenance des fichiers importés");
-  p("| Fichier | URL demandée | Statut | Capturé le (navigateur de l'utilisateur) | Octets | SHA-256 |");
-  p("|---|---|---|---|---|---|");
-  for (const e of manifest?.entries ?? []) p(`| raw/${e.file} | ${e.requestedUrl} | ${e.status} | ${e.capturedAt} | ${e.bytes} | \`${e.sha256}\` |`);
+  p("| Fichier | URL demandée | Statut | Capturé le (par l'utilisateur) | Par | Octets | SHA-256 |");
+  p("|---|---|---|---|---|---|---|");
+  for (const e of manifest?.entries ?? []) p(`| raw/${e.file} | ${e.requestedUrl} | ${e.status} | ${e.capturedAt} | ${e.capturedBy} | ${e.bytes} | \`${e.sha256}\` |`);
   const shaToFile = new Map((manifest?.entries ?? []).map((e) => [e.sha256, `raw/${e.file}`]));
   if (summary && summary.fetchers.missing.length > 0) {
     p();
