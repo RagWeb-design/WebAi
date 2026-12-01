@@ -1,0 +1,281 @@
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { readdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { runDiscovery } from "@/agents/prospector/prospector";
+import { SECTORS } from "@/agents/prospector/classify";
+import { classifyWebPresence } from "@/agents/prospector/normalize";
+import type { PlaceCandidate, PlacesProvider } from "@/agents/prospector/types";
+import { FIXTURE_SUFFIX, startFixtureServer } from "@/agents/website-auditor/fixtures/sites";
+import { DnsError, validateUrlShape, type NetworkPolicy, type Resolver } from "@/agents/website-auditor/ssrf";
+import { loadProspectingEnv, type ProspectingEnv } from "@/core/env";
+import { hashInput } from "@/core/jobs";
+import { applyMigrations } from "@/db/migrations";
+import { getDevDb } from "@/db/dev";
+import { createPgliteClient } from "@/db/pglite";
+import { asRole } from "@/db/role-client";
+import type { SqlClient } from "@/db/sql";
+import { buildProspectingHandlers } from "@/runners/handlers";
+import { startProspectingRunner } from "@/runners/prospecting";
+import { processNextJob } from "@/runners/worker";
+
+/**
+ * Test de bout en bout d'UNE entreprise : Prospector → Website Auditor → Business Research → Website Builder.
+ *
+ *   npm run real-test -- preflight [--url https://exemple.com]      vérifications locales, AUCUN accès Internet
+ *   npm run real-test -- dry-run                                    chaîne complète sur un site FICTIF local (base en mémoire)
+ *   npm run real-test -- add --name "Nom" --url https://exemple.com [--city Conakry] [--sector restaurant] [--phone +224...] [--address "..."]
+ *                                                                   enregistre le prospect (aucun accès Internet)
+ *   npm run real-test -- audit    --confirm-network                 AUDITE le site (accès Internet réel, protégé)
+ *   npm run real-test -- research --confirm-network                 constitue le dossier (accès Internet réel, protégé)
+ *   npm run real-test -- build    --confirm-network [--force]       génère la démonstration locale (Chromium, aucun accès à l'entreprise)
+ *   npm run real-test -- report                                     état de chaque étape (lecture seule)
+ *
+ * Garde-fous : aucune étape qui contacte un site ne démarre sans `--confirm-network` ; elles refusent de démarrer si d'AUTRES tâches
+ * sont en file (aucun autre site n'est contacté) ; aucun paiement, aucune publication, aucun message, aucune migration distante.
+ * La base est la base LOCALE (.data/dev-db) : serveur Next arrêté (PGlite n'accepte qu'un processus à la fois).
+ */
+
+const argv = process.argv.slice(2);
+const cmd = argv[0] ?? "";
+const arg = (name: string): string | undefined => {
+  const i = argv.indexOf(`--${name}`);
+  return i !== -1 && argv[i + 1] && !argv[i + 1]!.startsWith("--") ? argv[i + 1] : undefined;
+};
+const flag = (name: string) => argv.includes(`--${name}`);
+const out = (s = "") => process.stdout.write(`${s}\n`);
+
+/** Source de données « saisie manuelle » : une seule entreprise, fournie par l'utilisateur. Aucun appel Internet, aucune donnée Google Places. */
+class ManualProvider implements PlacesProvider {
+  readonly name = "manual" as const;
+  constructor(private readonly c: PlaceCandidate) {}
+  async search(): Promise<PlaceCandidate[]> {
+    return [this.c];
+  }
+}
+const SECTOR_TYPE: Record<string, string> = {
+  restaurant: "restaurant", health: "doctor", auto: "car_repair", hotel: "hotel", retail: "store", beauty: "beauty_salon",
+  construction: "general_contractor", education: "school", real_estate: "real_estate_agency", professional_services: "accounting",
+};
+
+interface Ctx {
+  db: SqlClient;
+  prospecting: SqlClient;
+  env: ProspectingEnv;
+  network?: { policy?: NetworkPolicy; resolver?: Resolver };
+  real: boolean;
+}
+
+const STEPS = ["audit", "research", "build_demo"] as const;
+
+async function otherJobs(ctx: Ctx, businessId: string): Promise<number> {
+  const r = await ctx.db.query<{ n: string }>(
+    "select count(*) n from agency.jobs where step = any($1::text[]) and status in ('queued', 'running') and business_id is distinct from $2::uuid", [[...STEPS], businessId]);
+  return Number(r.rows[0]!.n);
+}
+
+async function addProspect(ctx: Ctx, a: { name: string; url: string; city: string; sector?: string | undefined; phone?: string | undefined; address?: string | undefined }): Promise<string> {
+  const web = classifyWebPresence(a.url);
+  if (!web.websiteUrl) throw new Error("L'adresse n'est pas celle d'un site Internet exploitable (réseau social, adresse invalide ou interne).");
+  validateUrlShape(web.websiteUrl, ctx.network?.policy); // forme seulement : aucun accès réseau
+  const candidate: PlaceCandidate = {
+    source: "manual", sourceId: `manual-${createHash("sha256").update(web.websiteUrl).digest("hex").slice(0, 16)}`, name: a.name, countryCode: "GN", city: a.city,
+    types: a.sector && SECTOR_TYPE[a.sector] ? [SECTOR_TYPE[a.sector]!] : [], websiteUrl: web.websiteUrl, ...(a.phone ? { phone: a.phone } : {}), ...(a.address ? { address: a.address } : {}),
+  };
+  const r = await runDiscovery({ db: ctx.prospecting, provider: new ManualProvider(candidate), maxResultsCap: 1 }, { sector: a.sector ?? "any", city: a.city, limit: 1, trigger: "manual" });
+  if (r.businessIds[0]) return r.businessIds[0];
+  const existing = await ctx.db.query<{ id: string }>("select id from agency.businesses where source = 'manual' and source_id = $1", [candidate.sourceId]);
+  if (existing.rows[0]) return existing.rows[0].id;
+  throw new Error(`Prospect non enregistré (doublon, exclusion ou donnée invalide) : ${JSON.stringify(r.counters)}`);
+}
+
+async function ensureJob(ctx: Ctx, step: (typeof STEPS)[number], businessId: string, payload: Record<string, unknown>): Promise<void> {
+  const open = await ctx.db.query<{ n: string }>("select count(*) n from agency.jobs where step = $1 and business_id = $2 and status in ('queued', 'running')", [step, businessId]);
+  if (Number(open.rows[0]!.n) > 0) return;
+  const input = { businessId, ...payload, at: Date.now() };
+  await ctx.prospecting.query("select agency.enqueue_job($1, $2::uuid, null, $3::jsonb, $4, $5)", [step, businessId, JSON.stringify({ businessId, ...payload }), `real-test-${step}-${hashInput(input)}`, hashInput(input)]);
+  await ctx.prospecting.query("select agency.log_event('realtest.step_enqueued', $1::uuid, $2::jsonb)", [businessId, JSON.stringify({ step, note: "étape mise en file manuellement pour le test de bout en bout" })]);
+}
+
+async function runStep(ctx: Ctx, step: (typeof STEPS)[number], businessId: string): Promise<void> {
+  const n = await otherJobs(ctx, businessId);
+  if (n > 0) throw new Error(`${n} autre(s) tâche(s) en file pour d'AUTRES prospects : refus de démarrer (aucun autre site ne doit être contacté). Utilisez une base propre (voir « preflight »).`);
+  const { handlers, close } = buildProspectingHandlers({ db: ctx.prospecting, env: ctx.env, ...(ctx.network ? { network: ctx.network } : {}), minDelayMs: ctx.real ? 400 : 0 });
+  try {
+    const r = await processNextJob({ db: ctx.prospecting, handlers: { [step]: handlers[step]! }, allowedSteps: [step], workerId: "real-test" });
+    if (!r) out(`${step} : aucune tâche en file pour ce prospect.`);
+    else out(`${step} : ${r.outcome}${r.error ? ` (${r.error})` : ""}`);
+  } finally {
+    await close();
+  }
+}
+
+async function report(ctx: Ctx, businessId: string): Promise<void> {
+  const q = async <T extends Record<string, unknown>>(sql: string, p: unknown[] = []) => (await ctx.db.query<T>(sql, p)).rows;
+  const b = (await q<{ id: string; name: string; source: string; website_url: string | null; sector: string; sector_confidence: string; status: string; city: string | null }>("select * from agency.businesses where id = $1", [businessId]))[0];
+  if (!b) throw new Error("Prospect introuvable.");
+  out("═══ 1. PROSPECTOR");
+  out(`  ${b.name} (${b.city ?? "ville ?"}) · source : ${b.source} · secteur : ${b.sector} (confiance ${b.sector_confidence}) · statut : ${b.status}`);
+  out(`  site : ${b.website_url ?? "aucun"} · id : ${b.id}`);
+  const jobs = await q<{ step: string; status: string; attempts: number; last_error: string | null }>("select step, status, attempts, last_error from agency.jobs where business_id = $1 order by created_at", [businessId]);
+  out(`  tâches : ${jobs.map((j) => `${j.step}=${j.status}${j.last_error ? ` [${String(j.last_error).slice(0, 90)}]` : ""}`).join(" · ") || "aucune"}`);
+  out("═══ 2. WEBSITE AUDITOR");
+  const a = (await q<{ id: string; classification: string; commercial_priority: string; overall_score: number | null; url: string | null; fetched_at: string; problems: unknown[]; tech: { robots?: unknown; pages?: { url: string; status: number }[]; limitations?: string[]; detection?: { status?: string; errorKind?: string | null } }; category_scores: Record<string, { score: number | null; evaluated: boolean }>; screenshots: unknown[] }>("select * from agency.audits where business_id = $1 and classification is not null order by fetched_at desc limit 1", [businessId]))[0];
+  if (!a) out("  (pas encore d'audit)");
+  else {
+    out(`  ${a.classification} · priorité ${a.commercial_priority} · note ${a.overall_score ?? "non notée"} · ${a.problems.length} constat(s) · ${a.screenshots.length} capture(s)`);
+    out(`  robots.txt : ${JSON.stringify(a.tech.robots)} · détection : ${a.tech.detection?.status}${a.tech.detection?.errorKind ? ` (${a.tech.detection.errorKind})` : ""}`);
+    out(`  pages lues : ${(a.tech.pages ?? []).map((p) => `${p.url} [${p.status}]`).join(" | ") || "aucune"}`);
+    out(`  catégories : ${Object.entries(a.category_scores).map(([k, v]) => `${k}=${v.evaluated ? v.score : "non évaluée"}`).join(", ")}`);
+    for (const l of a.tech.limitations ?? []) out(`  limite : ${l}`);
+  }
+  out("═══ 3. BUSINESS RESEARCH");
+  const d = (await q<{ id: string; status: string; completeness: number; fact_counts: Record<string, number>; restricted_excluded: string[]; dossier: { research: { limitations: string[] }; sources: { ref: string; url: string | null; status: string; note: string | null }[]; builder_output: { readiness: { ready: boolean; blocking: string[] } } } }>("select * from agency.research_dossiers where business_id = $1 order by created_at desc limit 1", [businessId]))[0];
+  if (!d) out("  (pas encore de dossier)");
+  else {
+    out(`  dossier ${d.id} · ${d.status} · complétude ${d.completeness}/100 · ${JSON.stringify(d.fact_counts)} · exclus : ${d.restricted_excluded.join(",") || "aucun"}`);
+    for (const s of d.dossier.sources) out(`  source ${s.ref} : ${s.url ?? "fiche interne"} [${s.status}]${s.note ? ` ${s.note}` : ""}`);
+    for (const l of d.dossier.research.limitations) out(`  limite : ${l}`);
+    out(`  prêt pour le Builder : ${d.dossier.builder_output.readiness.ready ? "oui" : `non (${d.dossier.builder_output.readiness.blocking.join(", ")})`}`);
+  }
+  out("═══ 4. WEBSITE BUILDER");
+  const s = await q<{ id: string; version: number; template_slug: string; verdict: string; partial: boolean; review_status: string; preview_key: string; validation: { errors: string[]; warnings: string[]; summary: Record<string, number>; browser: { ok: boolean; reason: string | null } } }>("select id, version, template_slug, verdict, partial, review_status, preview_key, validation from agency.site_builds where business_id = $1 order by version desc", [businessId]);
+  if (s.length === 0) out("  (pas encore de démonstration)");
+  for (const x of s) {
+    out(`  v${x.version} · ${x.template_slug} · ${x.verdict}${x.partial ? " · dossier incomplet" : ""} · avis : ${x.review_status} · ${JSON.stringify(x.validation.summary)} · navigateur : ${x.validation.browser.ok ? "ok" : x.validation.browser.reason}`);
+    out(`  aperçu : /builder/${x.id}   fichiers : .data/demos/${x.preview_key}/review/index.html`);
+    for (const e of x.validation.errors.slice(0, 5)) out(`  erreur : ${e}`);
+    for (const w of x.validation.warnings.slice(0, 5)) out(`  avertissement : ${w}`);
+  }
+  const ev = await q<{ n: string }>("select count(*) n from agency.events where business_id = $1", [businessId]);
+  const side = await q<{ n: string }>("select (select count(*) from agency.deployments) + (select count(*) from agency.messages) + (select count(*) from agency.payments) + (select count(*) from agency.deals) n");
+  out(`═══ CONTRÔLES : ${ev[0]!.n} événement(s) journalisé(s) · déploiements + messages + paiements + accords créés : ${side[0]!.n} (doit rester 0)`);
+}
+
+async function preflight(): Promise<void> {
+  const ok = (m: string) => out(`  ✓ ${m}`);
+  const warn = (m: string) => out(`  ! ${m}`);
+  let blockers = 0;
+  const bad = (m: string) => { blockers++; out(`  ✗ ${m}`); };
+  out("Vérifications LOCALES (aucun accès Internet)");
+  Number(process.versions.node.split(".")[0]) >= 22 ? ok(`Node ${process.versions.node}`) : bad(`Node ${process.versions.node} : version 22 ou plus requise`);
+  let env: ProspectingEnv | null = null;
+  try {
+    env = startProspectingRunner(process.env).env;
+    ok("environnement valide : aucune clé d'infrastructure (Vercel, Supabase, paiement) dans le runner de prospection");
+  } catch (e) {
+    bad((e as Error).message);
+  }
+  if (env) {
+    env.PROSPECTOR_PROVIDER === "fixture" ? ok("PROSPECTOR_PROVIDER=fixture (aucun appel Google Places ; l'entreprise est saisie à la main)") : warn(`PROSPECTOR_PROVIDER=${env.PROSPECTOR_PROVIDER} : inutile pour ce test et soumis à D-013`);
+    ok(`Auditor : navigateur ${env.AUDITOR_BROWSER_ENABLED ? "activé" : "désactivé"}, ${env.AUDITOR_MAX_PAGES} page(s) max, PageSpeed ${env.AUDITOR_PSI_ENABLED ? "ACTIVÉ (Google contacte le site)" : "désactivé"}`);
+    ok(`Research : fournisseurs « ${env.RESEARCH_PROVIDERS} », ${env.RESEARCH_MAX_PAGES} page(s) max`);
+    ok(`Builder : navigateur ${env.BUILDER_BROWSER_ENABLED ? "activé" : "désactivé (versions « partielles »)"}, démonstration expirant à ${env.BUILDER_DEMO_TTL_DAYS} jours`);
+    if (env.AUDITOR_PSI_ENABLED) warn("AUDITOR_PSI_ENABLED=true : désactivez-le pour ce test (aucun tiers ne doit contacter le site)");
+  }
+  // Chromium (Playwright) : recherche du dossier d'installation sans importer Playwright (réservé aux modules navigateur)
+  const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, "/opt/pw-browsers", join(homedir(), ".cache", "ms-playwright"), process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "ms-playwright") : undefined, join(homedir(), "Library", "Caches", "ms-playwright")].filter((x): x is string => !!x);
+  const found = roots.flatMap((r) => { try { return readdirSync(r).filter((n) => /^chromium(_headless_shell)?-\d+/.test(n)).map((n) => join(r, n)); } catch { return []; } });
+  found.length > 0 ? ok(`Chromium présent (${found[0]})`) : bad("Chromium introuvable : exécutez « npx playwright-core install chromium »");
+  const dir = `${process.cwd()}/.data/dev-db`;
+  if (!existsSync(dir)) ok("base locale absente : elle sera créée vide (rien à préserver)");
+  else {
+    const { db } = await getDevDb();
+    const c = (await db.query<{ b: string; j: string; a: string; d: string; s: string; m: string }>(
+      "select (select count(*) from agency.businesses) b, (select count(*) from agency.jobs where status in ('queued','running')) j, (select count(*) from agency.audits) a, (select count(*) from agency.research_dossiers) d, (select count(*) from agency.site_builds) s, (select count(*) from public._agency_migrations) m")).rows[0]!;
+    Number(c.m) === 10 ? ok(`base locale : ${c.m} migrations appliquées (locales, PGlite ; aucune base distante)`) : bad(`${c.m} migrations appliquées sur 10`);
+    Number(c.b) === 0 ? ok("base locale vide") : warn(`base locale NON vide : ${c.b} prospect(s), ${c.j} tâche(s) en file, ${c.a} audit(s), ${c.d} dossier(s), ${c.s} démonstration(s) (données de démonstration fictives ?). Les étapes réelles refuseront de démarrer si des tâches d'autres prospects sont en file. Pour repartir de zéro : « npm run db:local:reset » (supprime seulement .data/dev-db).`);
+    await db.close();
+  }
+  if (process.env.HTTPS_PROXY || process.env.https_proxy) warn("HTTPS_PROXY est défini : le client réseau de l'Auditor (SafeFetcher) se connecte DIRECTEMENT et n'utilise pas ce proxy. Derrière un pare-feu ou un proxy d'entreprise, l'accès direct peut échouer (erreurs « connexion » ou « délai »).");
+  const url = arg("url");
+  if (url) {
+    try {
+      const u = validateUrlShape(classifyWebPresence(url).websiteUrl ?? url);
+      ok(`URL acceptée par la protection SSRF (forme) : ${u.origin} — pages qui seront demandées : /robots.txt puis l'accueil et jusqu'à ${env?.AUDITOR_MAX_PAGES ?? 4} pages clés`);
+    } catch (e) {
+      bad(`URL refusée : ${(e as Error).message}`);
+    }
+  }
+  out(blockers === 0 ? "\nPrêt pour l'étape « add » (hors ligne)." : `\n${blockers} point(s) bloquant(s).`);
+  process.exitCode = blockers === 0 ? 0 : 1;
+}
+
+async function dryRun(): Promise<void> {
+  out("Essai À BLANC : base en mémoire, entreprise FICTIVE servie en local, aucun accès Internet, base de développement intacte.");
+  const db = await createPgliteClient();
+  await applyMigrations(db);
+  const fx = await startFixtureServer();
+  const env = loadProspectingEnv({ ...process.env, AUDITOR_BROWSER_ENABLED: "true", BUILDER_BROWSER_ENABLED: "true" });
+  const ctx: Ctx = {
+    db, prospecting: asRole(db, "app_prospecting"), env, real: false,
+    network: { policy: fx.policy, resolver: async (h) => { if (h.endsWith(FIXTURE_SUFFIX)) return ["127.0.0.1"]; throw new DnsError("not_found", h); } },
+  };
+  try {
+    const id = await addProspect(ctx, { name: "Chez Soleil", url: `https://vitrine${FIXTURE_SUFFIX}/`, city: "Conakry", sector: "restaurant" });
+    out(`prospect enregistré : ${id}`);
+    await runStep(ctx, "audit", id);
+    await ensureJob(ctx, "research", id, {});
+    await runStep(ctx, "research", id);
+    const dossier = (await db.query<{ id: string }>("select id from agency.research_dossiers where business_id = $1 order by created_at desc limit 1", [id])).rows[0];
+    if (!dossier) throw new Error("Aucun dossier produit.");
+    await db.query("delete from agency.jobs where step = 'build_demo' and status = 'queued'"); // l'étape précédente a pu en créer une : on repart d'une seule tâche maîtrisée
+    await ensureJob(ctx, "build_demo", id, { dossierId: dossier.id });
+    await runStep(ctx, "build_demo", id);
+    out();
+    await report(ctx, id);
+  } finally {
+    await fx.close();
+    await db.close();
+  }
+}
+
+async function main(): Promise<void> {
+  if (cmd === "preflight") return preflight();
+  if (cmd === "dry-run") return dryRun();
+  if (!["add", "audit", "research", "build", "report"].includes(cmd)) {
+    out("Commandes : preflight | dry-run | add | audit | research | build | report (voir l'en-tête de scripts/real-test.ts)");
+    process.exitCode = 1;
+    return;
+  }
+  const runner = startProspectingRunner(process.env);
+  if (runner.env.AUDITOR_PSI_ENABLED && ["audit", "research", "build"].includes(cmd)) throw new Error("AUDITOR_PSI_ENABLED=true : désactivez PageSpeed Insights pour ce test (un tiers contacterait le site).");
+  const { db } = await getDevDb();
+  const ctx: Ctx = { db, prospecting: asRole(db, "app_prospecting"), env: runner.env, real: true };
+  try {
+    if (cmd === "add") {
+      const name = arg("name"), url = arg("url");
+      if (!name || !url) throw new Error('Usage : add --name "Nom" --url https://exemple.com [--city Conakry] [--sector restaurant] [--phone +224…] [--address "…"]');
+      const sector = arg("sector");
+      if (sector && !(SECTORS as readonly string[]).includes(sector)) throw new Error(`Secteur inconnu : ${sector} (${SECTORS.join(", ")})`);
+      const id = await addProspect(ctx, { name, url, city: arg("city") ?? "Conakry", sector, phone: arg("phone"), address: arg("address") });
+      out(`Prospect enregistré (aucun accès Internet) : ${id}`);
+      out("Étape suivante : npm run real-test -- audit --confirm-network");
+      return;
+    }
+    const id = arg("id") ?? (await db.query<{ id: string }>("select id from agency.businesses where source = 'manual' order by created_at desc limit 1")).rows[0]?.id;
+    if (!id) throw new Error("Aucun prospect saisi à la main : lancez d'abord « add ».");
+    if (cmd === "report") return report(ctx, id);
+    if (!flag("confirm-network")) throw new Error(`« ${cmd} » contacte le site de l'entreprise : relancez avec --confirm-network quand l'accord est donné.`);
+    if (cmd === "audit") await runStep(ctx, "audit", id);
+    else if (cmd === "research") {
+      await ensureJob(ctx, "research", id, {});
+      await runStep(ctx, "research", id);
+    } else {
+      const d = (await db.query<{ id: string }>("select id from agency.research_dossiers where business_id = $1 order by created_at desc limit 1", [id])).rows[0];
+      if (!d) throw new Error("Aucun dossier de recherche : lancez d'abord « research ».");
+      await ensureJob(ctx, "build_demo", id, { dossierId: d.id, ...(flag("force") ? { force: true } : {}) });
+      await runStep(ctx, "build_demo", id);
+    }
+    out("\nÉtat :");
+    await report(ctx, id);
+  } finally {
+    await db.close();
+  }
+}
+
+main().catch((e) => {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+});
