@@ -47,3 +47,12 @@ npm run rfc-snapshot -- fingerprint --out f.json       # puis --check f.json : d
 Aucun contrôle de disponibilité, DNS, SSL/TLS, redirections, performance, compression, cache, poids, liens cassés, rendu, mobile ni
 JavaScript n'est possible dans ce mode ; le rapport final les liste explicitement. Un HTML rendu par JavaScript apparaît (presque) vide :
 le script de capture lit le HTML brut du serveur, avant exécution du JavaScript.
+
+## Capture depuis un téléphone Android (Chrome, sans application ni ordinateur)
+
+`scripts/capture/rfc-capture.js` est un script de capture en une seule ligne (`rfc-capture.bookmarklet.txt`, `javascript:…`) à enregistrer comme
+favori de Chrome. Lancé sur la page `https://www.ratomafriedchicken.com/`, il lit `robots.txt` puis l'accueil (pause de 1,5 s, sans cookie), calcule les
+SHA-256 et affiche un écran avec « Copier TOUT », « Copier seulement … », « Télécharger un fichier .json ». Il refuse toute autre origine. Il n'est
+jamais exécuté par le projet. Testé (`tests/snapshot-capture.test.ts`) dans Chromium en émulation Pixel 7, lancé comme la barre d'adresse, sur un faux
+site HTTPS local : fichier accepté par l'import, octets et SHA-256 identiques, robots.txt avant la page, aucun cookie, aucune autre requête.
+Non testé ici : le comportement réel de la barre d'adresse de Chrome Android (suggestions de favoris), et la politique de sécurité (CSP) du vrai site.
