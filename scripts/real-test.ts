@@ -1,8 +1,11 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
+import { PlaywrightSiteBrowser } from "@/agents/website-builder/browser";
+import { DisabledSiteBrowser } from "@/agents/website-builder/browser";
+import { LocalScreenshotStore } from "@/agents/website-auditor/screenshots";
 import { runDiscovery } from "@/agents/prospector/prospector";
 import { SECTORS } from "@/agents/prospector/classify";
 import { classifyWebPresence } from "@/agents/prospector/normalize";
@@ -34,7 +37,8 @@ import { processNextJob } from "@/runners/worker";
  *
  * Garde-fous : aucune étape qui contacte un site ne démarre sans `--confirm-network` ; elles refusent de démarrer si d'AUTRES tâches
  * sont en file (aucun autre site n'est contacté) ; aucun paiement, aucune publication, aucun message, aucune migration distante.
- * La base est la base LOCALE (.data/dev-db) : serveur Next arrêté (PGlite n'accepte qu'un processus à la fois).
+ * ISOLATION : base et sorties sous .data/real-test/ ; la base fictive (.data/dev-db) n'est jamais ouverte (preuve : `fingerprint`).
+ * Serveur Next arrêté (PGlite n'accepte qu'un processus à la fois).
  */
 
 const argv = process.argv.slice(2);
@@ -45,6 +49,35 @@ const arg = (name: string): string | undefined => {
 };
 const flag = (name: string) => argv.includes(`--${name}`);
 const out = (s = "") => process.stdout.write(`${s}\n`);
+
+/**
+ * ISOLATION : le test écrit UNIQUEMENT sous `.data/real-test/` (base PGlite, captures d'audit, démonstrations, captures du Builder).
+ * Il n'ouvre jamais `.data/dev-db` (base fictive de développement) et refuse tout chemin qui y mène ou qui la contient.
+ */
+const DEV_DATA = resolve(process.cwd(), ".data");
+const ROOT = resolve(process.env.REAL_TEST_DIR ?? join(DEV_DATA, "real-test"));
+const PROTECTED = ["dev-db", "demos", "builder-shots", "screenshots"].map((n) => join(DEV_DATA, n));
+const within = (a: string, b: string) => a === b || a.startsWith(b + sep);
+if (PROTECTED.some((p) => within(ROOT, p) || within(p, ROOT))) {
+  console.error(`Isolation refusée : ${ROOT} recouvre un dossier de données de développement protégé.`);
+  process.exit(1);
+}
+const PATHS = { db: join(ROOT, "db"), audits: join(ROOT, "audit-shots"), demos: join(ROOT, "demos"), builderShots: join(ROOT, "builder-shots") };
+
+/** Empreinte (chemin, taille, SHA-256) d'un ensemble de dossiers : preuve qu'ils n'ont pas changé. */
+function fingerprint(dirs: string[]): Record<string, { size: number; sha256: string }> {
+  const res: Record<string, { size: number; sha256: string }> = {};
+  const walk = (d: string) => {
+    for (const n of readdirSync(d)) {
+      const f = join(d, n);
+      const st = statSync(f);
+      if (st.isDirectory()) walk(f);
+      else res[f.slice(DEV_DATA.length + 1)] = { size: st.size, sha256: createHash("sha256").update(readFileSync(f)).digest("hex") };
+    }
+  };
+  for (const d of dirs) { try { walk(d); } catch { /* dossier absent */ } }
+  return res;
+}
 
 /** Source de données « saisie manuelle » : une seule entreprise, fournie par l'utilisateur. Aucun appel Internet, aucune donnée Google Places. */
 class ManualProvider implements PlacesProvider {
@@ -61,6 +94,8 @@ const SECTOR_TYPE: Record<string, string> = {
 
 interface Ctx {
   db: SqlClient;
+  /** Dossiers de sortie du test (jamais ceux de développement). */
+  dirs?: { audits: string; demos: string; builderShots: string };
   prospecting: SqlClient;
   env: ProspectingEnv;
   network?: { policy?: NetworkPolicy; resolver?: Resolver };
@@ -101,7 +136,12 @@ async function ensureJob(ctx: Ctx, step: (typeof STEPS)[number], businessId: str
 async function runStep(ctx: Ctx, step: (typeof STEPS)[number], businessId: string): Promise<void> {
   const n = await otherJobs(ctx, businessId);
   if (n > 0) throw new Error(`${n} autre(s) tâche(s) en file pour d'AUTRES prospects : refus de démarrer (aucun autre site ne doit être contacté). Utilisez une base propre (voir « preflight »).`);
-  const { handlers, close } = buildProspectingHandlers({ db: ctx.prospecting, env: ctx.env, ...(ctx.network ? { network: ctx.network } : {}), minDelayMs: ctx.real ? 400 : 0 });
+  const dirs = ctx.dirs ?? PATHS;
+  const { handlers, close } = buildProspectingHandlers({
+    db: ctx.prospecting, env: ctx.env, ...(ctx.network ? { network: ctx.network } : {}), minDelayMs: ctx.real ? 400 : 0,
+    screenshotDir: dirs.audits, demoDir: dirs.demos,
+    siteBrowser: ctx.env.BUILDER_BROWSER_ENABLED ? new PlaywrightSiteBrowser(new LocalScreenshotStore(dirs.builderShots)) : new DisabledSiteBrowser(),
+  });
   try {
     const r = await processNextJob({ db: ctx.prospecting, handlers: { [step]: handlers[step]! }, allowedSteps: [step], workerId: "real-test" });
     if (!r) out(`${step} : aucune tâche en file pour ce prospect.`);
@@ -144,7 +184,7 @@ async function report(ctx: Ctx, businessId: string): Promise<void> {
   if (s.length === 0) out("  (pas encore de démonstration)");
   for (const x of s) {
     out(`  v${x.version} · ${x.template_slug} · ${x.verdict}${x.partial ? " · dossier incomplet" : ""} · avis : ${x.review_status} · ${JSON.stringify(x.validation.summary)} · navigateur : ${x.validation.browser.ok ? "ok" : x.validation.browser.reason}`);
-    out(`  aperçu : /builder/${x.id}   fichiers : .data/demos/${x.preview_key}/review/index.html`);
+    out(`  aperçu : /builder/${x.id}   fichiers : ${(ctx.dirs ?? PATHS).demos.replace(process.cwd() + sep, "")}/${x.preview_key}/review/index.html`);
     for (const e of x.validation.errors.slice(0, 5)) out(`  erreur : ${e}`);
     for (const w of x.validation.warnings.slice(0, 5)) out(`  avertissement : ${w}`);
   }
@@ -178,16 +218,12 @@ async function preflight(): Promise<void> {
   const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, "/opt/pw-browsers", join(homedir(), ".cache", "ms-playwright"), process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "ms-playwright") : undefined, join(homedir(), "Library", "Caches", "ms-playwright")].filter((x): x is string => !!x);
   const found = roots.flatMap((r) => { try { return readdirSync(r).filter((n) => /^chromium(_headless_shell)?-\d+/.test(n)).map((n) => join(r, n)); } catch { return []; } });
   found.length > 0 ? ok(`Chromium présent (${found[0]})`) : bad("Chromium introuvable : exécutez « npx playwright-core install chromium »");
-  const dir = `${process.cwd()}/.data/dev-db`;
-  if (!existsSync(dir)) ok("base locale absente : elle sera créée vide (rien à préserver)");
-  else {
-    const { db } = await getDevDb();
-    const c = (await db.query<{ b: string; j: string; a: string; d: string; s: string; m: string }>(
-      "select (select count(*) from agency.businesses) b, (select count(*) from agency.jobs where status in ('queued','running')) j, (select count(*) from agency.audits) a, (select count(*) from agency.research_dossiers) d, (select count(*) from agency.site_builds) s, (select count(*) from public._agency_migrations) m")).rows[0]!;
-    Number(c.m) === 10 ? ok(`base locale : ${c.m} migrations appliquées (locales, PGlite ; aucune base distante)`) : bad(`${c.m} migrations appliquées sur 10`);
-    Number(c.b) === 0 ? ok("base locale vide") : warn(`base locale NON vide : ${c.b} prospect(s), ${c.j} tâche(s) en file, ${c.a} audit(s), ${c.d} dossier(s), ${c.s} démonstration(s) (données de démonstration fictives ?). Les étapes réelles refuseront de démarrer si des tâches d'autres prospects sont en file. Pour repartir de zéro : « npm run db:local:reset » (supprime seulement .data/dev-db).`);
-    await db.close();
-  }
+  ok(`isolation : toutes les sorties sous ${ROOT.replace(process.cwd() + sep, "")}/ ; la base fictive (.data/dev-db) n'est JAMAIS ouverte`);
+  const { db } = await getDevDb(PATHS.db);
+  const c = (await db.query<{ b: string; j: string; m: string }>("select (select count(*) from agency.businesses) b, (select count(*) from agency.jobs where status in ('queued','running')) j, (select count(*) from public._agency_migrations) m")).rows[0]!;
+  Number(c.m) === 10 ? ok(`base d'essai : ${c.m} migrations appliquées (locales, PGlite ; aucune base distante)`) : bad(`${c.m} migrations appliquées sur 10`);
+  Number(c.b) === 0 && Number(c.j) === 0 ? ok("base d'essai vide : aucune autre tâche ne peut déclencher de requête réseau") : warn(`base d'essai NON vide : ${c.b} prospect(s), ${c.j} tâche(s) en file`);
+  await db.close();
   if (process.env.HTTPS_PROXY || process.env.https_proxy) warn("HTTPS_PROXY est défini : le client réseau de l'Auditor (SafeFetcher) se connecte DIRECTEMENT et n'utilise pas ce proxy. Derrière un pare-feu ou un proxy d'entreprise, l'accès direct peut échouer (erreurs « connexion » ou « délai »).");
   const url = arg("url");
   if (url) {
@@ -210,6 +246,7 @@ async function dryRun(): Promise<void> {
   const env = loadProspectingEnv({ ...process.env, AUDITOR_BROWSER_ENABLED: "true", BUILDER_BROWSER_ENABLED: "true" });
   const ctx: Ctx = {
     db, prospecting: asRole(db, "app_prospecting"), env, real: false,
+    dirs: { audits: join(ROOT, "dry-run", "audit-shots"), demos: join(ROOT, "dry-run", "demos"), builderShots: join(ROOT, "dry-run", "builder-shots") },
     network: { policy: fx.policy, resolver: async (h) => { if (h.endsWith(FIXTURE_SUFFIX)) return ["127.0.0.1"]; throw new DnsError("not_found", h); } },
   };
   try {
@@ -232,16 +269,34 @@ async function dryRun(): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  if (cmd === "fingerprint") {
+    const file = arg("out") ?? arg("check");
+    if (!file) throw new Error("Usage : fingerprint --out <fichier> | --check <fichier>");
+    const now = fingerprint(PROTECTED);
+    if (arg("out")) {
+      mkdirSync(join(file, ".."), { recursive: true });
+      writeFileSync(file, JSON.stringify(now));
+      out(`Empreinte enregistrée : ${Object.keys(now).length} fichier(s), ${Object.values(now).reduce((a, f) => a + f.size, 0)} octets.`);
+      return;
+    }
+    const before = JSON.parse(readFileSync(file, "utf8")) as typeof now;
+    const added = Object.keys(now).filter((k) => !(k in before)), removed = Object.keys(before).filter((k) => !(k in now)), changed = Object.keys(now).filter((k) => k in before && before[k]!.sha256 !== now[k]!.sha256);
+    out(`Données de développement : ${Object.keys(before).length} fichier(s) avant, ${Object.keys(now).length} après · ajoutés ${added.length} · supprimés ${removed.length} · modifiés ${changed.length}`);
+    for (const k of [...added, ...removed, ...changed].slice(0, 10)) out(`  différence : ${k}`);
+    process.exitCode = added.length + removed.length + changed.length === 0 ? 0 : 1;
+    out(process.exitCode === 0 ? "✓ INCHANGÉES : aucun fichier ajouté, supprimé ni modifié." : "✗ DIFFÉRENCES détectées.");
+    return;
+  }
   if (cmd === "preflight") return preflight();
   if (cmd === "dry-run") return dryRun();
-  if (!["add", "audit", "research", "build", "report"].includes(cmd)) {
+  if (!["add", "audit", "research", "build", "report", "fingerprint"].includes(cmd)) {
     out("Commandes : preflight | dry-run | add | audit | research | build | report (voir l'en-tête de scripts/real-test.ts)");
     process.exitCode = 1;
     return;
   }
   const runner = startProspectingRunner(process.env);
   if (runner.env.AUDITOR_PSI_ENABLED && ["audit", "research", "build"].includes(cmd)) throw new Error("AUDITOR_PSI_ENABLED=true : désactivez PageSpeed Insights pour ce test (un tiers contacterait le site).");
-  const { db } = await getDevDb();
+  const { db } = await getDevDb(PATHS.db);
   const ctx: Ctx = { db, prospecting: asRole(db, "app_prospecting"), env: runner.env, real: true };
   try {
     if (cmd === "add") {
