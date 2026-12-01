@@ -59,6 +59,8 @@ export function mobileChecks(c: SiteCapture): CheckOutcome[] {
   // Interface responsive : règles @media dans les feuilles de style lisibles
   if (c.stylesheets.checked === 0 && f.inlineStyleBlocks.length === 0) add({ id: "mobile.responsive_css", weight: 5, status: "unknown" });
   else if (c.stylesheets.mediaQueries > 0) add({ id: "mobile.responsive_css", weight: 5, status: "pass" });
+  // Instantané local : les feuilles de style externes ne sont pas importées → l'absence de règles @media n'y est PAS prouvée
+  else if (c.snapshot && f.stylesheets.length > 0) add({ id: "mobile.responsive_css", weight: 5, status: "unknown" });
   else add({ id: "mobile.responsive_css", weight: 5, status: "partial", finding: { severity: "minor", title: "Aucune règle responsive détectée", confidence: "low",
     evidence: `${c.stylesheets.checked} feuille(s) de style lue(s) : aucune règle @media de largeur.`, recommendation: "Ajouter des règles @media pour adapter la mise en page aux petits écrans." } });
 

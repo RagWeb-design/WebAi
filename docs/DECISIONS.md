@@ -209,3 +209,10 @@ redirection, plus les contrôles de forme. Le risque résiduel (DNS d'un hôte a
 Le verrou `egress-check` exige le refus de toutes les destinations internes ET la démonstration du blocage des noms résolus en privé. Cette seconde partie est
 non démontrable de l'extérieur : le mode reste inactif jusqu'à décision humaine explicite. Un refus du proxy n'est jamais réessayé ni contourné ; il est
 rapporté comme une limite de l'environnement, pas comme un défaut du site.
+
+## D-038 · Mode instantané local : importer, ne jamais se connecter
+Pour tester une entreprise réelle quand le réseau de l'environnement ne peut pas être démontré sûr (D-037), le contenu est capturé par le navigateur de
+l'utilisateur et importé (SHA-256 vérifié, domaine exact, 8 pages au plus). Un client sans réseau (`SnapshotFetcher`) remplace le client sécurisé pour
+l'Auditor et Research ; il n'a aucun moyen d'accès réseau (imports testés), l'exécution a lieu dans un espace réseau vide dont l'absence de réseau est
+PROUVÉE avant toute étape. Ce qui n'est pas importé reste inconnu ; aucun résultat DNS, TLS, délai ou disponibilité n'est fabriqué ; aucun verdict positif
+n'est attribué. Aucun verrou SSRF ni le mode proxy n'est touché. Voir docs/SNAPSHOT.md.

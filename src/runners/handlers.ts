@@ -5,6 +5,7 @@ import { WebsiteBuilderAgent } from "@/agents/website-builder/agent";
 import { DisabledSiteBrowser, PlaywrightSiteBrowser, type SiteBrowser } from "@/agents/website-builder/browser";
 import { LocalDemoStore } from "@/agents/website-builder/store";
 import { WebsiteAuditorAgent } from "@/agents/website-auditor/auditor";
+import type { FetcherLike } from "@/agents/website-auditor/audit-engine";
 import { DisabledBrowserAnalyzer, PlaywrightAnalyzer, type BrowserAnalyzer } from "@/agents/website-auditor/browser";
 import { createPsiProvider } from "@/agents/website-auditor/psi";
 import { DEFAULT_USER_AGENT, SafeFetcher } from "@/agents/website-auditor/safe-fetch";
@@ -21,6 +22,11 @@ export interface HandlerOptions {
   screenshotDir?: string;
   /** Tests et démonstration hors ligne uniquement : jamais fourni en production. */
   network?: { policy?: NetworkPolicy; resolver?: Resolver };
+  /**
+   * Remplace le client réseau de l'Auditor ET de Business Research (ex. client « instantané local » qui ne lit que des fichiers importés).
+   * Jamais fourni en production. N'affaiblit aucune protection : le client sécurisé n'est simplement pas utilisé.
+   */
+  fetcherFactory?: () => FetcherLike;
   browser?: BrowserAnalyzer;
   minDelayMs?: number;
   /** Dossier des démonstrations générées (développement local). */
@@ -43,8 +49,8 @@ export function buildProspectingHandlers(opts: HandlerOptions): { handlers: Hand
     opts.browser ?? (env.AUDITOR_BROWSER_ENABLED ? new PlaywrightAnalyzer({ store: new LocalScreenshotStore(opts.screenshotDir ?? DEFAULT_SCREENSHOT_DIR) }) : new DisabledBrowserAnalyzer());
   const siteBrowser: SiteBrowser =
     opts.siteBrowser ?? (env.BUILDER_BROWSER_ENABLED ? new PlaywrightSiteBrowser(new LocalScreenshotStore(DEFAULT_BUILDER_SHOT_DIR)) : new DisabledSiteBrowser());
-  const createFetcher = () =>
-    new SafeFetcher({
+  const createFetcher = (): FetcherLike =>
+    opts.fetcherFactory?.() ?? new SafeFetcher({
       userAgent: DEFAULT_USER_AGENT,
       minDelayMs: opts.minDelayMs ?? 300,
       ...(opts.network?.policy ? { policy: opts.network.policy } : {}),
@@ -58,13 +64,7 @@ export function buildProspectingHandlers(opts: HandlerOptions): { handlers: Hand
       psi: createPsiProvider(env),
       options: { maxPages: env.AUDITOR_MAX_PAGES },
       freshnessHours: env.AUDITOR_FRESHNESS_HOURS,
-      createFetcher: () =>
-        new SafeFetcher({
-          userAgent: DEFAULT_USER_AGENT,
-          minDelayMs: opts.minDelayMs ?? 300,
-          ...(opts.network?.policy ? { policy: opts.network.policy } : {}),
-          ...(opts.network?.resolver ? { resolver: opts.network.resolver } : {}),
-        }),
+      createFetcher,
     }),
     research: new BusinessResearchAgent({
       db,

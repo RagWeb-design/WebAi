@@ -115,6 +115,17 @@ Le Prospector transmet chaque prospect à l'étape `audit`, en file jusqu'à la 
 | Verrou d'activation (`egress-check`) | Construit | `tests/egress-gate.test.ts` |
 | Protection contre les noms résolus vers une adresse privée | **Non démontrable** : mode NON activable | docs/EGRESS-PROXY.md |
 
+## Mode instantané local (test d'une entreprise réelle sans connexion) : construit, en attente des fichiers
+
+| Élément | État | Vérification |
+|---|---|---|
+| Import de fichiers capturés par le navigateur (SHA-256, domaine exact, 8 pages, tout ou rien, conservation des octets bruts et des versions remplacées) | Construit | `tests/snapshot-import.test.ts` |
+| Client sans réseau, « non importé » = inconnu, aucun résultat DNS/TLS/délai fabriqué, provenance par fichier et SHA-256 | Construit | `tests/snapshot-agents.test.ts` |
+| Garde-fou réseau (échec fermé) et preuve d'absence de réseau avant exécution (espace réseau vide) | Construit | `tests/snapshot-network.test.ts`, répétition sur site fictif |
+| Pipeline Prospector → Auditor → Research → Builder sur contenu importé, 0 tentative réseau | Vérifié sur un site **fictif** | `tests/snapshot-network.test.ts` + `npm run rfc-snapshot:isolated` |
+| Aucun verrou modifié (empreintes de `ssrf.ts` et `egress-proxy.ts`), mode proxy non réactivé | Vérifié | `tests/snapshot-boundaries.test.ts` |
+| Fichiers réels de RFC | **Non fournis** : le pipeline n'a pas été exécuté sur RFC | docs/SNAPSHOT.md |
+
 ## Non construit
 
 Provisionnement réel (P3), Supabase distant, Google Places réel, agents 5 à 8 (publication, relance, vente, mise en production), authentification du tableau de bord.

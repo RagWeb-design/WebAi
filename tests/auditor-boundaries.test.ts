@@ -62,7 +62,9 @@ describe("frontières de sécurité de l'auditeur", () => {
 
   it("n'émet aucune requête réseau en dehors du client sécurisé (sauf PageSpeed Insights, facultatif)", () => {
     const offenders = matching(auditor, /(^|[^.\w])fetch\s*\(|undici|node-fetch|axios|http\.get\(|https\.get\(/m).filter((f) => f !== "src/agents/website-auditor/safe-fetch.ts");
-    expect(offenders).toEqual([]);
+    // exception : le client « instantané local » définit une MÉTHODE nommée `fetch` (interface FetcherLike) mais ne lit que des fichiers ;
+    // son absence de moyen réseau est imposée par tests/snapshot-boundaries.test.ts (imports, `fetch(` interdit hors définition)
+    expect(offenders).toEqual(["src/agents/website-auditor/snapshot.ts"]);
     // seul safe-fetch.ts ouvre des connexions HTTP
     expect(matching(auditor, /from\s+["']node:https?["']/)).toEqual(["src/agents/website-auditor/safe-fetch.ts"]);
   });

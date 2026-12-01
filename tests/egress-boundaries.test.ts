@@ -72,7 +72,13 @@ describe("frontières du mode proxy", () => {
     expect(matching(prod.filter((f) => rel(f) !== "scripts/real-test.ts"), /allowedHosts\s*[:=]\s*\[\s*["'`]/)).toEqual([]);
     // dans le script, la seule liste littérale est le nom factice servant à valider l'adresse du proxy (jamais utilisée pour contacter un site)
     expect([...src(join(ROOT, "scripts/real-test.ts")).matchAll(/allowedHosts:\s*\[\s*"([^"]+)"/g)].map((m) => m[1])).toEqual(["www.example.com"]);
-    expect(matching(prod, /ratomafriedchicken/i)).toEqual([]);
+    // seule exception : la liste blanche d'IMPORT du mode instantané local (scripts/rfc-snapshot.ts) — un domaine autorisé pour des fichiers, jamais
+    // pour une connexion : ce script n'a aucun moyen d'accès réseau (voir tests/snapshot-boundaries.test.ts)
+    expect(matching(prod, /ratomafriedchicken/i)).toEqual(["scripts/rfc-snapshot.ts"]);
+    expect([...src(join(ROOT, "scripts/rfc-snapshot.ts")).matchAll(/.*ratomafriedchicken.*/gi)].map((m) => m[0].trim())).toEqual([
+      'const ORIGIN = REHEARSAL ? (process.env["RFC_SNAPSHOT_REHEARSAL_ORIGIN"] ?? "") : "https://www.ratomafriedchicken.com";',
+      'const PROSPECT = REHEARSAL ? { name: "Chez Fictif (répétition)", city: "Conakry", sector: "restaurant" } as const : { name: "Ratoma Fried Chicken", city: "Conakry", sector: "restaurant" } as const;',
+    ].filter((l) => /ratomafriedchicken/i.test(l)));
     const script = src(join(ROOT, "scripts/real-test.ts"));
     expect(script).toMatch(/const allowedHosts = \[\.\.\.new Set\(\[apex, `www\.\$\{apex\}`\]\)\]/);
     expect(script).toMatch(/if \(!proof \|\| !proof\.proven\) throw new Error\("Mode proxy refusé/);

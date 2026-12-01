@@ -4,6 +4,7 @@ import { resolveWebUrl } from "../../website-auditor/html";
 import { keyPageKind } from "../../website-auditor/keypages";
 import { EMPTY_ROBOTS, isAllowed, parseRobots, type RobotsPolicy } from "../../website-auditor/robots";
 import type { FetchFailure, FetchSuccess } from "../../website-auditor/safe-fetch";
+import { SNAPSHOT_LIMITATIONS } from "../../website-auditor/audit-engine";
 import { countColors, countFonts, extractPage, type PageRole } from "../extract";
 import type { SourceRecord, SourceStatus } from "../types";
 import { emptyOutput, type ProviderContext, type ProviderOutput, type ResearchProvider } from "./types";
@@ -33,6 +34,7 @@ const FAILURE_LABEL: Record<string, string> = {
   dns_not_found: "domaine introuvable", dns_temporary: "résolution DNS temporairement indisponible", ssl_error: "erreur de certificat de sécurité",
   connection_refused: "connexion refusée", connection_reset: "connexion interrompue", timeout: "délai dépassé", too_many_redirects: "trop de redirections",
   network_error: "erreur réseau", invalid_url: "adresse invalide", blocked_destination: "destination refusée par la protection réseau",
+  not_imported: "ressource non importée dans l'instantané local (état inconnu)",
 };
 
 const sameSite = (a: URL, b: URL) => a.hostname.replace(/^www\./, "").toLowerCase() === b.hostname.replace(/^www\./, "").toLowerCase();
@@ -42,7 +44,7 @@ function failureSource(ctx: ProviderContext, ref: string, url: string, f: FetchF
   const blocked = f.kind === "blocked_destination" || f.kind === "invalid_url";
   return {
     ref, provider: "website", kind: "official_website", url: /^https?:\/\//.test(url) ? url : null, title: null, fetchedAt: ctx.now().toISOString(), httpStatus: null,
-    contentSha256: null, bytes: null, status: blocked ? "blocked_destination" : "error", note: `${f.message}${f.detail ? ` (${f.detail})` : ""}${extra}`, reliability: 0.85,
+    contentSha256: null, bytes: null, status: f.kind === "not_imported" ? "skipped" : blocked ? "blocked_destination" : "error", note: `${f.message}${f.detail ? ` (${f.detail})` : ""}${extra}`, reliability: 0.85,
   };
 }
 
@@ -93,6 +95,8 @@ export const websiteProvider: ResearchProvider = {
     const rb = await fetcher.fetch(new URL("/robots.txt", home).toString(), { maxBytes: 200_000, accept: "text/plain,*/*;q=0.5" });
     if (rb.ok) {
       if (rb.status === 200 && !rb.contentType.includes("html")) robots = parseRobots(decodeBody(rb.body, rb.contentType));
+    } else if (rb.kind === "not_imported") {
+      out.limitations.push("robots.txt non importé : les règles d'exploration du site sont INCONNUES (importer robots.txt avant toute analyse).");
     } else if (rb.kind === "blocked_destination" || rb.kind === "invalid_url") {
       out.sources.push(failureSource(ctx, ctx.allocRef(), home.toString(), rb));
       out.limitations.push("Destination refusée par la protection réseau : le site n'est pas contacté.");
@@ -112,22 +116,25 @@ export const websiteProvider: ResearchProvider = {
     const readPage = (res: FetchSuccess, role: PageRole): SourceRecord | null => {
       const ref = ctx.allocRef();
       const finalUrl = res.finalUrl;
+      const snap = res.snapshot;
       const base: Omit<SourceRecord, "status" | "note"> = {
-        ref, provider: "website", kind: "official_website", url: finalUrl, title: null, fetchedAt: ctx.now().toISOString(), httpStatus: res.status,
+        ref, provider: "website", kind: "official_website", url: finalUrl, title: null, fetchedAt: snap ? snap.capturedAt : ctx.now().toISOString(), httpStatus: res.status,
         contentSha256: sha256(res.body), bytes: res.bytes.decoded, reliability: 0.85,
       };
+      // Provenance vérifiable : fichier brut importé, SHA-256 du fichier, capture par le navigateur de l'utilisateur (aucune connexion du projet)
+      const snapNote = snap ? `Instantané local : ${snap.file} (SHA-256 ${snap.sha256}), capturé le ${snap.capturedAt} par le navigateur de l'utilisateur.` : null;
       if (res.status >= 400) {
-        out.sources.push({ ...base, status: "error", note: `Réponse HTTP ${res.status}.` });
+        out.sources.push({ ...base, status: "error", note: `Réponse HTTP ${res.status}.${snapNote ? ` ${snapNote}` : ""}` });
         return null;
       }
       if (res.contentType !== "" && !/html|xhtml/.test(res.contentType)) {
-        out.sources.push({ ...base, status: "not_html", note: `Contenu de type « ${res.contentType} » : ignoré.` });
+        out.sources.push({ ...base, status: "not_html", note: `Contenu de type « ${res.contentType} » : ignoré.${snapNote ? ` ${snapNote}` : ""}` });
         return null;
       }
       const html = decodeBody(res.body, res.contentType);
       const page = extractPage(html, { pageUrl: finalUrl, role, knownName: known.name, knownCity: known.city, now: ctx.now() });
       const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.replace(/\s+/g, " ").trim() ?? null;
-      out.sources.push({ ...base, title: title ? title.slice(0, 200) : null, status: "ok", note: res.truncated ? "Page tronquée à la taille maximale : lecture partielle." : null });
+      out.sources.push({ ...base, title: title ? title.slice(0, 200) : null, status: "ok", note: [snapNote, res.truncated ? "Page tronquée à la taille maximale : lecture partielle." : null].filter((x) => x).join(" ") || null });
       if (res.truncated) out.limitations.push(`Page tronquée (${finalUrl}) : l'absence d'information dans la partie non lue n'est pas prouvée.`);
       for (const o of page.observations) out.observations.push({ ...o, sourceRef: ref });
       out.texts.push(page.text);
@@ -156,6 +163,8 @@ export const websiteProvider: ResearchProvider = {
       out.limitations.push("L'adresse du site redirige vers un réseau social : aucune lecture.");
       return out;
     }
+    const snapshotMode = homeRes.egress === "snapshot";
+    if (snapshotMode) out.limitations.push(SNAPSHOT_LIMITATIONS[0], "Mode instantané local : seules les pages importées sont lues ; tout le reste (autres pages, feuilles de style, images, polices) est INCONNU.");
     if (homeRes.egress === "proxy") out.limitations.push("Lecture par le proxy de sortie (liste d'hôtes fermée) : adresses IP non validées localement, certificat du site non observable.");
     if (homeRes.status === 429 || homeRes.status >= 500) out.transient = true; // erreur serveur : à retenter plus tard
     if (!readPage(homeRes, "home")) {
@@ -186,11 +195,16 @@ export const websiteProvider: ResearchProvider = {
         read++;
       } else if (c.kind !== "legal") out.unexplored.push(c.url.toString());
     }
-    if (out.unexplored.length > 0) out.limitations.push(`${out.unexplored.length} page(s) importante(s) non lue(s) (limite de pages, accès refusé ou erreur) : l'absence d'information n'y est pas prouvée.`);
+    if (out.unexplored.length > 0) {
+      out.limitations.push(snapshotMode
+        ? `${out.unexplored.length} page(s) importante(s) repérée(s) mais NON importée(s) : leur contenu est inconnu, l'absence d'information n'y est pas prouvée.`
+        : `${out.unexplored.length} page(s) importante(s) non lue(s) (limite de pages, accès refusé ou erreur) : l'absence d'information n'y est pas prouvée.`);
+    }
 
     // --- feuilles de style : couleurs et polices (même client sécurisé, sans pause de politesse) ---
     const homeRef = out.sources.find((s) => s.status === "ok")?.ref;
-    const sheetUrls = [...new Set(allStyles)].filter((u) => sameSite(new URL(u), finalHome)).slice(0, ctx.limits.maxStylesheets);
+    const sheetUrls = snapshotMode ? [] : [...new Set(allStyles)].filter((u) => sameSite(new URL(u), finalHome)).slice(0, ctx.limits.maxStylesheets);
+    if (snapshotMode && allStyles.length > 0) out.limitations.push("Feuilles de style externes non importées : les couleurs et polices de marque ne sont observées que dans le HTML importé (le reste est inconnu).");
     const sheetColors: Record<string, number> = { ...out.colorCounts };
     const sheetOf: Record<string, string> = {};
     for (const u of sheetUrls) {

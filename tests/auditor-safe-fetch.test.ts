@@ -93,7 +93,7 @@ describe("SafeFetcher : réponses normales", () => {
     expect(r.status).toBe(200);
     expect(r.body.toString()).toContain("Bonjour");
     expect(r.contentType).toContain("text/html");
-    expect(r.timings.totalMs).toBeGreaterThanOrEqual(r.timings.ttfbMs);
+    expect(r.timings!.totalMs).toBeGreaterThanOrEqual(r.timings!.ttfbMs);
     expect(r.headers["x-seen-ua"]).toBe(DEFAULT_USER_AGENT);
     expect(r.truncated).toBe(false);
   });

@@ -7,7 +7,7 @@ import { parseHtml, resolveWebUrl } from "./html";
 import { keyPageKind } from "./keypages";
 import type { PsiProvider } from "./psi";
 import { EMPTY_ROBOTS, blocksEntireSite, isAllowed, parseRobots, type RobotsPolicy } from "./robots";
-import type { FetchFailure, FetchResult, SafeFetcher } from "./safe-fetch";
+import type { FetchFailure, FetchResult, SafeFetcher, SnapshotProvenance } from "./safe-fetch";
 import {
   PRIORITY_FORMULA_VERSION, RUBRIC_VERSION, classify, commercialPriority, overallScore, scoreCategories, sortFindings,
   type OverallScore,
@@ -63,6 +63,12 @@ export interface AuditReport {
   durationMs: number;
 }
 
+/** Limites AFFICHÉES dans tout rapport produit à partir d'un instantané importé (aucune connexion n'a eu lieu). */
+export const SNAPSHOT_LIMITATIONS = [
+  "MODE INSTANTANÉ LOCAL : le contenu analysé a été importé depuis des fichiers capturés par le navigateur de l'utilisateur ; aucune connexion réseau n'a été faite par les agents.",
+  "Non vérifiable dans ce mode : disponibilité du site, DNS, redirections réelles, certificat et HTTPS (SSL/TLS), temps de réponse, compression, mise en cache, poids réel de la page et des ressources, liens cassés, rendu visuel et affichage mobile.",
+] as const;
+
 const TRANSIENT_KINDS = new Set<DetectionErrorKind>(["dns_temporary", "timeout", "connection_reset", "network_error"]);
 
 const emptyDetection = (over: Partial<DetectionResult>): DetectionResult => ({
@@ -83,6 +89,10 @@ function decodeBody(body: Buffer, contentType: string): string {
 const sameSite = (a: URL, b: URL) => a.hostname.replace(/^www\./, "") === b.hostname.replace(/^www\./, "");
 
 function failureDetection(url: string, f: FetchFailure): DetectionResult {
+  // Mode instantané local : une ressource non importée est INCONNUE. Jamais « introuvable », « injoignable » ni « cassée ».
+  if (f.kind === "not_imported") {
+    return emptyDetection({ status: "blocked_destination", url, finalUrl: f.url, errorKind: "not_imported", errorDetail: "snapshot_not_imported", transient: false });
+  }
   const blocked = f.kind === "blocked_destination" || f.kind === "invalid_url";
   const kind: DetectionErrorKind = blocked ? (f.kind === "invalid_url" ? "invalid_url" : "blocked_destination") : (f.kind as DetectionErrorKind);
   return emptyDetection({
@@ -132,8 +142,13 @@ export async function auditSubject(subject: AuditSubject, deps: EngineDeps): Pro
     return finish(emptyCapture(detection), started, now, detectionFindings(detection), {});
   }
   let robots: SiteCapture["robots"] = { fetched: false, status: null, policy: EMPTY_ROBOTS };
+  const snapshotFiles: NonNullable<SiteCapture["snapshot"]>["files"] = [];
+  const noteSnapshot = (url: string, p: SnapshotProvenance | undefined) => {
+    if (p) snapshotFiles.push({ url, file: p.file, sha256: p.sha256, capturedAt: p.capturedAt });
+  };
   const rb = await fetcher.fetch(robotsUrl.toString(), { maxBytes: 200_000, accept: "text/plain,*/*;q=0.5" });
   if (rb.ok) {
+    noteSnapshot(rb.finalUrl, rb.snapshot);
     robots = { fetched: true, status: rb.status, policy: rb.status === 200 && !rb.contentType.includes("html") ? parseRobots(decodeBody(rb.body, rb.contentType)) : EMPTY_ROBOTS };
   } else if (rb.kind === "blocked_destination" || rb.kind === "invalid_url") {
     const detection = failureDetection(url, rb);
@@ -157,9 +172,12 @@ export async function auditSubject(subject: AuditSubject, deps: EngineDeps): Pro
   }
   const finalUrl = new URL(home.finalUrl);
   const presence = classifyWebPresence(home.finalUrl);
+  const snapshotMode = home.egress === "snapshot";
+  noteSnapshot(home.finalUrl, home.snapshot);
+  // En mode instantané : ni HTTPS, ni TLS, ni délai, ni chaîne de redirections n'ont été OBSERVÉS (l'URL d'un fichier importé ne prouve rien du transport).
   const baseDetection: DetectionResult = {
-    status: "reachable", url, finalUrl: home.finalUrl, httpStatus: home.status, redirectChain: home.chain, errorKind: null, errorDetail: null,
-    https: finalUrl.protocol === "https:", tls: home.tls ?? null, timings: home.timings, transient: false,
+    status: "reachable", url, finalUrl: home.finalUrl, httpStatus: home.status, redirectChain: snapshotMode ? [] : home.chain, errorKind: null, errorDetail: null,
+    https: snapshotMode ? null : finalUrl.protocol === "https:", tls: snapshotMode ? null : (home.tls ?? null), timings: snapshotMode ? null : home.timings, transient: false,
   };
   if (presence.websiteUrl === null) {
     // le domaine renvoie vers une page de réseau social : pas de site propre
@@ -182,6 +200,7 @@ export async function auditSubject(subject: AuditSubject, deps: EngineDeps): Pro
   }
 
   const homePage = toPage(home, decodeBody(home.body, home.contentType));
+  if (snapshotMode) limitations.push(...SNAPSHOT_LIMITATIONS);
   if (home.egress === "proxy") {
     limitations.push("Mode proxy : le certificat HTTPS du site n'est pas observable (interception TLS par le proxy de sortie) et les adresses IP contactées ne sont pas validées localement (liste d'hôtes fermée). Aucun constat sur le certificat n'est établi.");
   }
@@ -198,20 +217,29 @@ export async function auditSubject(subject: AuditSubject, deps: EngineDeps): Pro
       continue;
     }
     const r = await fetcher.fetch(c.url, { maxBytes: 1_500_000 });
-    if (r.ok && r.status < 400 && /html/.test(r.contentType)) pages.push(toPage(r, decodeBody(r.body, r.contentType)));
-    else if (important) unexploredKeyPages.push(c.url);
+    if (r.ok && r.status < 400 && /html/.test(r.contentType)) {
+      pages.push(toPage(r, decodeBody(r.body, r.contentType)));
+      noteSnapshot(r.finalUrl, r.snapshot);
+    } else if (important) unexploredKeyPages.push(c.url);
   }
-  if (unexploredKeyPages.length > 0) limitations.push(`${unexploredKeyPages.length} page(s) importante(s) non explorée(s) (limite de ${opts.maxPages} pages ou accès refusé) : l'absence d'informations n'y est pas prouvée.`);
+  if (unexploredKeyPages.length > 0) {
+    limitations.push(snapshotMode
+      ? `${unexploredKeyPages.length} page(s) importante(s) repérée(s) mais NON importée(s) (${unexploredKeyPages.join(", ")}) : leur contenu est inconnu, l'absence d'informations n'y est pas prouvée.`
+      : `${unexploredKeyPages.length} page(s) importante(s) non explorée(s) (limite de ${opts.maxPages} pages ou accès refusé) : l'absence d'informations n'y est pas prouvée.`);
+  }
 
   // Sitemap, liens, feuilles de style
-  const sitemap = await checkSitemap(fetcher, robots.policy, finalUrl, timeLeft() > 15_000);
-  const linkCheck = timeLeft() > 20_000 ? await checkLinks(fetcher, robots.policy, [homePage, ...pages], finalUrl, opts.maxLinkChecks) : skippedLinks("budget de temps épuisé");
+  const sitemap = await checkSitemap(fetcher, robots.policy, finalUrl, timeLeft() > 15_000, noteSnapshot);
+  // Mode instantané : aucun lien n'est vérifié (il faudrait contacter le site) et une page non importée n'est jamais « cassée ».
+  const linkCheck = snapshotMode ? skippedLinks("mode instantané local : aucune connexion, l'état des liens est inconnu")
+    : timeLeft() > 20_000 ? await checkLinks(fetcher, robots.policy, [homePage, ...pages], finalUrl, opts.maxLinkChecks) : skippedLinks("budget de temps épuisé");
   if (linkCheck.skippedReason) limitations.push(`Liens non vérifiés : ${linkCheck.skippedReason}.`);
-  const stylesheets = timeLeft() > 15_000 ? await checkStylesheets(fetcher, homePage, finalUrl, opts.maxStylesheets) : { checked: 0, mediaQueries: 0 };
+  const stylesheets = snapshotMode ? inlineStylesOnly(homePage) : timeLeft() > 15_000 ? await checkStylesheets(fetcher, homePage, finalUrl, opts.maxStylesheets) : { checked: 0, mediaQueries: 0 };
 
   // Rendu navigateur (JavaScript désactivé, requêtes servies par le client sécurisé)
   let browser: BrowserOutcome;
-  if (timeLeft() < 10_000) browser = { ok: false, reason: "skipped", message: "Budget de temps épuisé." };
+  if (snapshotMode) browser = { ok: false, reason: "disabled", message: "mode instantané local : aucun rendu navigateur (aucune feuille de style ni image importée)" };
+  else if (timeLeft() < 10_000) browser = { ok: false, reason: "skipped", message: "Budget de temps épuisé." };
   else {
     const scriptUrls = homePage.facts.scripts.flatMap((s) => (s.src ? [resolveWebUrl(s.src, home.finalUrl)?.toString() ?? ""] : [])).filter((u) => u !== "");
     browser = await withTimeout(
@@ -224,7 +252,7 @@ export async function auditSubject(subject: AuditSubject, deps: EngineDeps): Pro
 
   // PageSpeed Insights : facultatif
   let psi: PsiResult | null = null;
-  if (deps.psi && timeLeft() > 5_000) {
+  if (deps.psi && !snapshotMode && timeLeft() > 5_000) {
     try {
       psi = await deps.psi.run(home.finalUrl);
     } catch {
@@ -232,7 +260,7 @@ export async function auditSubject(subject: AuditSubject, deps: EngineDeps): Pro
     }
   }
 
-  const capture: SiteCapture = { subject, detection: baseDetection, home: homePage, pages, robots, sitemap, linkCheck, stylesheets, browser, psi, limitations, unexploredKeyPages };
+  const capture: SiteCapture = { subject, detection: baseDetection, home: homePage, pages, robots, sitemap, linkCheck, stylesheets, browser, psi, limitations, unexploredKeyPages, ...(snapshotMode ? { snapshot: { files: snapshotFiles } } : {}) };
   const extra: Finding[] = [];
   if (baseDetection.redirectChain.length > 0 && !baseDetection.https && url.startsWith("https:")) {
     extra.push({ id: "detection.https_downgrade", category: "detection", severity: "major", confidence: "high", title: "Redirection vers une version non sécurisée",
@@ -255,6 +283,13 @@ function finish(capture: SiteCapture, started: number, now: () => number, extraF
   const overall = overallScore(categories);
   // Une page rendue par JavaScript n'est pas vérifiable sans l'exécuter (ce que l'auditeur ne fait jamais) : confiance faible.
   if (capture.home?.facts.looksLikeJsApp && overall.confidence !== "low") overall.confidence = "low";
+  // Mode instantané : le transport (HTTPS, délais, disponibilité) n'est pas observé, la confiance ne peut pas être « élevée ».
+  if (capture.snapshot && overall.confidence === "high") overall.confidence = "medium";
+  // ... et un verdict POSITIF ne peut pas être attribué : HTTPS, performance, mobile et disponibilité ne sont pas vérifiables.
+  if (capture.snapshot && overall.score !== null && overall.score >= 70 && overall.confidence !== "low") {
+    overall.confidence = "low";
+    capture.limitations.push("Mode instantané local : verdict positif non attribué (HTTPS, performance, affichage mobile et disponibilité ne peuvent pas être vérifiés sans connexion).");
+  }
   if (overall.score !== null && overall.confidence === "low" && overall.score >= 70) {
     capture.limitations.push("Trop peu de critères vérifiables pour confirmer que ce site est bon : verdict positif non attribué (analyse jugée impossible).");
   }
@@ -274,13 +309,14 @@ function finish(capture: SiteCapture, started: number, now: () => number, extraF
     sitemap: capture.sitemap,
     linkCheck: { checked: capture.linkCheck.checked, broken: capture.linkCheck.broken, skippedReason: capture.linkCheck.skippedReason },
     stylesheets: capture.stylesheets,
-    pages: capture.home ? [capture.home, ...capture.pages].map((p) => ({ url: p.finalUrl, status: p.status, words: p.facts.wordCount, htmlBytes: p.htmlBytes.decoded, ttfbMs: p.timings.ttfbMs })) : [],
+    pages: capture.home ? [capture.home, ...capture.pages].map((p) => ({ url: p.finalUrl, status: p.status, words: p.facts.wordCount, htmlBytes: p.htmlBytes.decoded, ttfbMs: p.timings?.ttfbMs ?? null })) : [],
     browser: b.ok
       ? { ok: true, loadMs: b.result.loadMs, resourceCount: b.result.resources.length, totalBytes: b.result.resources.reduce((a, r) => a + r.bytes, 0), blockedRequests: b.result.blockedRequests,
           viewports: b.result.viewports.map((v) => ({ label: v.label, width: v.width, scrollWidth: v.scrollWidth, horizontalOverflow: v.horizontalOverflow })) }
       : { ok: false, reason: b.reason, message: b.message },
     psi: capture.psi,
     javascriptExecuted: false,
+    ...(capture.snapshot ? { snapshot: { mode: "local_snapshot", files: capture.snapshot.files } } : {}),
     limitations: capture.limitations,
     ...(withheldScore !== null ? { withheldScore } : {}),
     ...technicalExtra,
@@ -296,6 +332,9 @@ function detectionFindings(d: DetectionResult): Finding[] {
   const url = d.url ?? "";
   const make = (id: string, title: string, evidence: string, recommendation: string, severity: Finding["severity"] = "critical", confidence: Confidence = "high"): Finding[] =>
     [{ id: `detection.${id}`, category: "detection", severity, title, evidence, recommendation, confidence }];
+  if (d.errorDetail === "snapshot_not_imported") {
+    return make("snapshot_not_imported", "Page non importée dans l'instantané local", `${url} n'a pas été importée : son contenu est INCONNU (ce n'est pas un constat sur le site, qui n'a pas été contacté).`, "Importer la ressource manquante depuis le navigateur, puis relancer l'analyse.", "info", "high");
+  }
   // Échec de la SORTIE réseau de l'environnement (proxy) : jamais présenté comme un défaut du site
   if (d.errorDetail?.startsWith("egress_")) {
     const denied = d.errorDetail === "egress_denied";
@@ -326,7 +365,7 @@ function detectionFindings(d: DetectionResult): Finding[] {
 // ---------- étapes d'observation ----------
 
 function toPage(r: Extract<FetchResult, { ok: true }>, html: string): CrawledPage {
-  return { url: r.url, finalUrl: r.finalUrl, status: r.status, facts: parseHtml(html), headers: r.headers, truncated: r.truncated, htmlBytes: r.bytes, timings: r.timings };
+  return { url: r.url, finalUrl: r.finalUrl, status: r.status, facts: parseHtml(html), headers: r.headers, truncated: r.truncated, htmlBytes: r.bytes, timings: r.timings, ...(r.snapshot ? { snapshot: r.snapshot } : {}) };
 }
 
 function pickKeyPages(home: CrawledPage, base: URL): { kind: NonNullable<ReturnType<typeof keyPageKind>>; url: string }[] {
@@ -344,12 +383,13 @@ function pickKeyPages(home: CrawledPage, base: URL): { kind: NonNullable<ReturnT
   return order.flatMap((k) => (byKind.has(k) ? [{ kind: k, url: byKind.get(k)! }] : []));
 }
 
-async function checkSitemap(fetcher: FetcherLike, robots: RobotsPolicy, site: URL, enabled: boolean): Promise<SiteCapture["sitemap"]> {
+async function checkSitemap(fetcher: FetcherLike, robots: RobotsPolicy, site: URL, enabled: boolean, note: (url: string, p: SnapshotProvenance | undefined) => void): Promise<SiteCapture["sitemap"]> {
   if (!enabled) return { checked: false, exists: null };
   const declared = robots.sitemaps.map((s) => resolveWebUrl(s, site.toString())).find((u): u is URL => u !== null && sameSite(u, site));
   const target = declared ?? new URL("/sitemap.xml", site);
   const r = await fetcher.fetch(target.toString(), { maxBytes: 300_000, accept: "application/xml,text/xml,*/*;q=0.5" });
-  if (!r.ok) return r.kind === "blocked_destination" ? { checked: true, exists: false } : { checked: false, exists: null };
+  if (!r.ok) return r.kind === "blocked_destination" ? { checked: true, exists: false } : { checked: false, exists: null }; // « non importé » : inconnu, jamais « absent »
+  note(r.finalUrl, r.snapshot);
   return { checked: true, exists: r.status === 200 && /<(urlset|sitemapindex)[\s>]/i.test(r.body.toString("utf8", 0, 4000)) };
 }
 
@@ -385,6 +425,12 @@ async function checkLinks(fetcher: FetcherLike, robots: RobotsPolicy, pages: Cra
     }
   }
   return { checked, broken, skippedReason: targets.length > max ? `${targets.length - max} lien(s) non vérifié(s) (limite de ${max})` : null };
+}
+
+/** Mode instantané : seules les feuilles de style INLINE (présentes dans le HTML importé) sont lues ; les feuilles externes ne sont pas importées. */
+function inlineStylesOnly(page: CrawledPage): SiteCapture["stylesheets"] {
+  const media = page.facts.inlineStyleBlocks.reduce((a, b) => a + (b.match(/@media[^{]*\(\s*(?:min|max)-width/gi) ?? []).length, 0);
+  return { checked: page.facts.inlineStyleBlocks.length > 0 ? 1 : 0, mediaQueries: media };
 }
 
 async function checkStylesheets(fetcher: FetcherLike, page: CrawledPage, site: URL, max: number): Promise<SiteCapture["stylesheets"]> {

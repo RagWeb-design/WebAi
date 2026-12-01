@@ -1,5 +1,5 @@
 import type { DocFacts } from "./html";
-import type { RedirectHop } from "./safe-fetch";
+import type { RedirectHop, SnapshotProvenance } from "./safe-fetch";
 import type { RobotsPolicy } from "./robots";
 import type { AuditSubject, ScreenshotRef } from "./types";
 
@@ -17,7 +17,7 @@ export type DetectionStatus =
 
 export type DetectionErrorKind =
   | "dns_not_found" | "dns_temporary" | "ssl_error" | "connection_refused" | "connection_reset" | "timeout"
-  | "too_many_redirects" | "network_error" | "invalid_url" | "blocked_destination" | "http_4xx" | "http_5xx" | "robots_disallow" | "not_html";
+  | "too_many_redirects" | "network_error" | "invalid_url" | "blocked_destination" | "http_4xx" | "http_5xx" | "robots_disallow" | "not_html" | "not_imported";
 
 export interface DetectionResult {
   status: DetectionStatus;
@@ -43,7 +43,10 @@ export interface CrawledPage {
   headers: Record<string, string>;
   truncated: boolean;
   htmlBytes: { transferred: number; decoded: number };
-  timings: { ttfbMs: number; totalMs: number };
+  /** Null en mode instantané local (aucune mesure réseau). */
+  timings: { ttfbMs: number; totalMs: number } | null;
+  /** Provenance du fichier importé (mode instantané local uniquement). */
+  snapshot?: SnapshotProvenance;
 }
 
 export interface ViewportMetrics {
@@ -99,8 +102,16 @@ export interface LinkCheckResult {
   skippedReason: string | null;
 }
 
+/** Mode instantané local : le contenu vient de fichiers importés, jamais du réseau. Les contrôles réseau/TLS/performance sont alors « inconnus ». */
+export interface SnapshotInfo {
+  /** Fichiers importés ayant servi à l'analyse (provenance vérifiable). */
+  files: { url: string; file: string; sha256: string; capturedAt: string }[];
+}
+
 export interface SiteCapture {
   subject: AuditSubject;
+  /** Présent uniquement en mode instantané local. */
+  snapshot?: SnapshotInfo;
   detection: DetectionResult;
   home: CrawledPage | null;
   pages: CrawledPage[]; // pages supplémentaires explorées (hors accueil)

@@ -18,14 +18,17 @@ export function performanceChecks(c: SiteCapture): CheckOutcome[] {
   const res: ResourceEntry[] | null = c.browser.ok ? c.browser.result.resources : null;
 
   // Temps de réponse du serveur
-  const ttfb = home.timings.ttfbMs;
-  if (ttfb <= 800) add({ id: "perf.ttfb", weight: 15, status: "pass" });
+  const ttfb = home.timings?.ttfbMs ?? null;
+  // Mode instantané local : ni délai ni en-têtes de transport n'ont été observés → INCONNU (jamais « pass » ni « fail »)
+  if (c.snapshot || ttfb === null) add({ id: "perf.ttfb", weight: 15, status: "unknown" });
+  else if (ttfb <= 800) add({ id: "perf.ttfb", weight: 15, status: "pass" });
   else add({ id: "perf.ttfb", weight: 15, status: ttfb <= 1800 ? "partial" : "fail", finding: { severity: ttfb > 1800 ? "major" : "minor", title: "Serveur lent à répondre", confidence: "medium",
     evidence: `Le serveur met ${ttfb} ms à répondre (mesuré depuis notre serveur ; objectif : moins de 800 ms).`, recommendation: "Changer d'hébergement ou activer un cache : un site lent fait fuir les visiteurs." } });
 
   // Compression du HTML
   const enc = (home.headers["content-encoding"] ?? "").toLowerCase();
-  if (/gzip|br|deflate/.test(enc) || home.htmlBytes.decoded < 15_000) add({ id: "perf.compression", weight: 8, status: "pass" });
+  if (c.snapshot) add({ id: "perf.compression", weight: 8, status: "unknown" });
+  else if (/gzip|br|deflate/.test(enc) || home.htmlBytes.decoded < 15_000) add({ id: "perf.compression", weight: 8, status: "pass" });
   else add({ id: "perf.compression", weight: 8, status: "fail", finding: { severity: "minor", title: "Page non compressée", confidence: "high",
     evidence: `La page de ${kb(home.htmlBytes.decoded)} Ko est envoyée sans compression (gzip ou brotli).`, recommendation: "Activer la compression sur le serveur : jusqu'à 70 % de données en moins." } });
 

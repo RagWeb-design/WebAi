@@ -24,11 +24,26 @@ export type FetchErrorKind =
   | "connection_reset"
   | "timeout"
   | "too_many_redirects"
-  | "network_error";
+  | "network_error"
+  /** Mode instantané local uniquement : la ressource n'a pas été importée. État INCONNU (jamais « absent », « cassé » ou « 404 »). */
+  | "not_imported";
 
 export interface RedirectHop {
   url: string;
   status: number;
+}
+
+/** D'où vient un contenu importé : tout fait dérivé d'une page importée peut citer ces champs. */
+export interface SnapshotProvenance {
+  /** Chemin relatif sous le dossier de l'instantané (ex. `raw/home.html`). */
+  file: string;
+  sha256: string;
+  requestedUrl: string;
+  capturedAt: string;
+  /** Qui a capturé : toujours le navigateur de l'utilisateur, jamais le code du projet. */
+  capturedBy: "user-browser";
+  userAgent: string;
+  redirected: boolean;
 }
 
 export interface FetchSuccess {
@@ -42,11 +57,18 @@ export interface FetchSuccess {
   truncated: boolean;
   contentType: string;
   chain: RedirectHop[];
-  timings: { ttfbMs: number; totalMs: number };
+  /** Null en mode instantané local : aucun délai n'a été mesuré (ne jamais en fabriquer). */
+  timings: { ttfbMs: number; totalMs: number } | null;
+  /** `transferred` vaut 0 quand il n'est pas connu (convention existante : le consommateur retombe sur `decoded`). */
   bytes: { transferred: number; decoded: number };
   tls?: { protocol: string | null; authorized: boolean; validTo: string | null };
-  /** Réponse obtenue par le mode « sortie par proxy » : IP contactée non validée localement, certificat du site non observable. */
-  egress?: "proxy";
+  /**
+   * `proxy` : réponse obtenue par le mode « sortie par proxy » (IP contactée non validée localement, certificat non observable).
+   * `snapshot` : contenu relu depuis un instantané importé (aucune connexion) ; voir `snapshot` pour la provenance.
+   */
+  egress?: "proxy" | "snapshot";
+  /** Provenance du contenu en mode instantané local : fichier brut, empreinte et capture par le navigateur de l'utilisateur. */
+  snapshot?: SnapshotProvenance;
 }
 
 export interface FetchFailure {
