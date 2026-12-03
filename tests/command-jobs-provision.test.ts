@@ -45,13 +45,13 @@ describe("Command Center : un humain n'atteint jamais `provision`", () => {
   it("un humain ne modifie, n'annule, ne suspend, ne réclame ni ne termine une tâche `provision`", async () => {
     const id = await provisionJob();
     for (const sql of [
-      "update agency.jobs set status = 'cancelled' where id = $1",
-      "update agency.jobs set status = 'done' where id = $1",
-      "update agency.jobs set payload = '{\"cible\":\"autre\"}'::jsonb where id = $1",
-      "update agency.jobs set available_at = 'infinity' where id = $1",
+      "update agency.jobs set status = 'cancelled' where id = $1 returning id",
+      "update agency.jobs set status = 'done' where id = $1 returning id",
+      "update agency.jobs set payload = '{\"cible\":\"autre\"}'::jsonb where id = $1 returning id",
+      "update agency.jobs set available_at = 'infinity' where id = $1 returning id",
     ]) {
-      const r = await admin().query(sql, [id]);          // la RLS filtre la ligne : 0 ligne modifiée, aucune erreur
-      expect(r.rowCount ?? r.rows.length, sql).toBe(0);
+      const r = await admin().query(sql, [id]);          // la RLS filtre la ligne : aucune ligne renvoyée (donc modifiée), aucune erreur
+      expect(r.rows, sql).toHaveLength(0);
     }
     expect((await admin().query("select * from agency.claim_job(array['provision'], 'humain')")).rows).toHaveLength(0);
     const after = (await production().query<{ status: string; payload: unknown }>("select status, payload from agency.jobs where id = $1", [id])).rows[0]!;
