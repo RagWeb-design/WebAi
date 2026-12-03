@@ -174,6 +174,25 @@ Le Prospector transmet chaque prospect à l'étape `audit`, en file jusqu'à la 
 
 Limites : voir `docs/SALES-MANAGER.md` (pas d'authentification du tableau de bord, pas de remboursement, pas de signature électronique, recette sur Postgres réel à faire).
 
+## Phase 10 · Client Onboarding & Deployment : gestion du projet client construite, aucune infrastructure réelle
+
+| Élément | État | Vérification |
+|---|---|---|
+| Conditions d'entrée (devis accepté, accord, acompte ≥ 50 % confirmé par un humain, dossier complet, devis inchangé) en SQL et TypeScript, revérifiées à chaque étape | Construit | `tests/onboarding-rules.test.ts`, `tests/onboarding-db.test.ts` (migration 14) |
+| Projet client isolé (17 tables `onb_*`, RLS, historique en ajout seul), cycle de vie à 10 statuts contrôlé par la base | Construit | `tests/onboarding-db.test.ts`, `tests/onboarding-flow.test.ts` |
+| Collecte (4 statuts, rien d'inventé), documents sécurisés, cahier versionné lié à l'empreinte du devis, validation humaine avant développement | Construit | `tests/onboarding-db.test.ts`, `tests/onboarding-rules.test.ts` |
+| Périmètre : hors périmètre détecté et transmis au Sales Manager, jamais « inclus » par l'agent | Construit | `tests/onboarding-agent.test.ts`, `tests/onboarding-rules.test.ts` |
+| Plan, tâches, dépendances, blocages, jalons ; réalisation terminée avant les tests | Construit | `tests/onboarding-db.test.ts` |
+| Validations du client explicites, sourcées ; le silence n'est jamais une validation | Construit | `tests/onboarding-db.test.ts` |
+| Contrats d'infrastructure (comptes du client, aucun secret, passerelle désactivée) | Construit (contrats seulement) | `tests/onboarding-rules.test.ts`, `tests/onboarding-boundaries.test.ts` |
+| Tests avant livraison, livraison, procès-verbal ; livraison refusée sans solde confirmé | Construit | `tests/onboarding-flow.test.ts`, `tests/onboarding-db.test.ts` |
+| Idempotence, reprise sur incident, aucun appel externe, `provision` jamais réclamée | Vérifié | `tests/onboarding-agent.test.ts` |
+| Frontières du code source et de la migration | Vérifié | `tests/onboarding-boundaries.test.ts` |
+| Interface `/onboarding`, `/onboarding/[id]`, téléchargement d'un document | Construite, parcourue dans un navigateur (ordinateur et téléphone) | copie isolée, base fictive, `npm run demo:onboarding` |
+| Migration 14 | Locale seulement | jamais appliquée à distance |
+
+Limites et intégrations à activer : voir `docs/CLIENT-ONBOARDING.md` (comptes, domaine, déploiement, vérifications réelles non activés ; tests consignés et non exécutés ; avenants par nouveau dossier de transfert).
+
 ## Non construit
 
-Provisionnement réel (P3), Supabase distant, Google Places réel, agent 8 (Client Onboarding & Deployment : mise en production), authentification du tableau de bord.
+Provisionnement réel (P3, tâche `provision`), création réelle de comptes Vercel / Supabase, achat de domaine, déploiement, Supabase distant, Google Places réel, authentification du tableau de bord.

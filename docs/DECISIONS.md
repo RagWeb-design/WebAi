@@ -272,3 +272,41 @@ droit sur les tables commerciales. Les gardes existantes (tâche `provision`, pr
 ## D-052 · Le transfert est un dossier validé, pas une création
 Le dossier `onboarding-handoff/1.0` est préparé après acompte confirmé, validé par un humain (points bloquants levés, sept informations confirmées), puis immuable. Il ne crée ni compte, ni projet, ni
 déploiement : le futur agent Client Onboarding le consommera. Le paiement complet reçu avant le transfert n'avance le statut qu'après la validation du transfert.
+
+## D-053 · L'onboarding prépare ; chaque acte engageant est humain
+L'agent 8 accueille le dossier, collecte, génère un cahier en brouillon, un plan, des brouillons de configuration, une liste de tests et un dossier de livraison. Vérifier une information, valider un cahier,
+enregistrer une décision du client, passer une étape, consigner un test, signer la livraison : actes humains, imposés par la base (identité déclarée), pas seulement par le code. L'agent ne confirme aucun paiement.
+
+## D-054 · Les conditions d'entrée sont écrites dans la base et revérifiées
+`onb_entry_problems` (SQL) et `eligibility.ts` (TypeScript) refusent le projet si le devis n'est pas accepté, si l'accord n'est pas enregistré, si l'acompte confirmé est inférieur à 50 %, si un paiement
+n'est pas confirmé par un humain, si le dossier est incomplet ou si le devis ne correspond plus à la version enregistrée (empreinte). Revérifiées à chaque étape et à chaque passage de l'agent : un contrat dégradé
+bloque le projet (blocage levable par un humain seulement), il n'est jamais corrigé en silence. Les refus sont consignés une fois et passent en fin de file.
+
+## D-055 · Lancement = acompte confirmé ; livraison = solde confirmé
+Le cahier des charges de la phase exige : lancement avec accord et acompte ≥ 50 % confirmé, livraison finale avec solde intégral confirmé. La barrière historique de `production_projects` (migration 6) exige
+le paiement complet dès `live` : elle reste inchangée (la zone production n'est pas activée) et n'est pas dupliquée ; l'onboarding n'ajoute que des gardes plus strictes pour la livraison. À reconsidérer
+avant d'activer la mise en production réelle.
+
+## D-056 · Contrats et journaux uniquement : aucun appel externe
+Aucun compte, projet Vercel ou Supabase, domaine, déploiement ni migration distante. La passerelle d'infrastructure est désactivée (`ExternalCallsDisabledError`), l'agent n'importe aucun réseau ni client de
+fournisseur (test de frontières). Les comptes appartiennent au client ; l'agence est collaborateur limité, temporaire (≤ 90 jours) et révocable ; jamais de mot de passe ; aucun secret dans une configuration
+(refusé par la base) ; les références protégées (HEALTH PLATFORM) sont refusées.
+
+## D-057 · Le périmètre vendu est protégé
+Le cahier est lié à l'empreinte du devis accepté et ne contient que les services vendus ; une fonctionnalité hors périmètre interdit la validation. L'agent ne conclut jamais « inclus » : il reconnaît le
+clairement hors périmètre et le transmet au Sales Manager (note sans prix) ; seul un humain, citant la ligne du devis, classe « dans le périmètre ». Un avenant passe par un nouveau devis, puis un nouveau dossier de transfert.
+
+## D-058 · Le silence du client n'est jamais une validation
+Une validation est une décision explicite, attribuée à une personne nommée, avec canal, preuve, date et version exacte, enregistrée par un humain, en ajout seul. Pas de validation tacite ni par délai.
+
+## D-059 · Aucune information client n'est inventée
+Quatre statuts (vérifié, à vérifier, manquant, non applicable avec motif) ; une information reçue exige une source ; seul un humain la vérifie ; modifier une information vérifiée la remet « à vérifier ».
+Seul ce qu'exige le projet vendu est obligatoire. Documents : types et taille contrôlés, immuables, jamais interprétés, isolés par projet.
+
+## D-060 · Les tests sont consignés, pas exécutés sur un site réel
+Liste de 15 contrôles ; les contrôles de protection (secrets, données de démonstration, HTTPS) sont toujours bloquants ; l'agent ne consigne que des résultats automatiques sur des artefacts fournis ;
+un rapport figé est immuable. L'exécution sur un site déployé viendra avec l'activation de l'infrastructure.
+
+## D-061 · La réalisation est terminée avant les tests
+Passer en « Tests » exige un plan, aucune tâche bloquée et toutes les tâches de réalisation (préparation à contenus) terminées ou annulées ; les tâches de tests, validation, corrections et livraison viennent après.
+

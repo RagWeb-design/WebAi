@@ -25,7 +25,8 @@
     "rfc-snapshot:isolated": "unshare -rn python3 scripts/netns-run.py tsx scripts/rfc-snapshot.ts",
     "demo:publisher": "tsx scripts/demo-publisher.ts",
     "demo:outreach": "tsx scripts/demo-outreach.ts",
-    "demo:sales": "tsx scripts/demo-sales.ts"
+    "demo:sales": "tsx scripts/demo-sales.ts",
+    "demo:onboarding": "tsx scripts/demo-onboarding.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",

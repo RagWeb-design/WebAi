@@ -23,7 +23,7 @@ Résumé de l'architecture validée. Le code fait foi : `src/core/status.ts`, `s
 | 5 | Demo Publisher | prospection | A3 | `publish_demo`, `purge_demo` → `draft_outreach` |
 | 6 | Outreach | prospection | A1 | `draft_outreach` (validation humaine) |
 | 7 | Sales Manager | prospection | A1 | `follow_up` (prépare ; les actes engageants sont humains) |
-| 8 | Client Onboarding & Deployment | préparation, production | A1 | `prepare_package`, `provision` |
+| 8 | Client Onboarding & Deployment | préparation (`prepare_package`), production (`provision`, non activée) | A1 | `prepare_package` (prépare ; les actes engageants sont humains) ; `provision` inchangée |
 
 Autonomie : A1 propose et l'humain valide, A2 agit et l'humain contrôle, A3 autonome dans des plafonds.
 
@@ -61,3 +61,10 @@ Le client est propriétaire de son domaine, de son compte Vercel et de son proje
 ses fonctionnalités l'exigent : réservations, commandes, catalogue éditable, espace utilisateur). L'agence
 est invitée avec un accès temporaire à portée limitée, retiré à la livraison. Les démonstrations utilisent
 une infrastructure mutualisée et expirent automatiquement.
+
+## Client Onboarding (phase 10)
+
+Le dossier de transfert validé (`onboarding-handoff/1.0`) ouvre un **projet client** (`onb_projects`, 17 tables `onb_*`, migration 14 locale) à condition que le devis soit accepté et que l'acompte
+d'au moins 50 % soit **confirmé par un humain** : conditions écrites en SQL (`onb_entry_problems`) et reprises en TypeScript, revérifiées à chaque étape. Le cycle de vie (accueil, collecte, cahier validé,
+développement, tests, validation client, lancement, livraison) est contrôlé par la base ; l'agent prépare, un humain valide. Les configurations d'infrastructure sont des **contrats** (comptes du client,
+aucun secret, passerelle désactivée) : rien n'est créé ni déployé. Voir `docs/CLIENT-ONBOARDING.md`.

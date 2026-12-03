@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { BusinessResearchAgent } from "@/agents/business-research/agent";
 import { ProspectorAgent, createProvider } from "@/agents/prospector/prospector";
 import { DemoPublisherAgent } from "@/agents/demo-publisher/agent";
+import { ClientOnboardingAgent } from "@/agents/client-onboarding/agent";
 import { OutreachAgent } from "@/agents/outreach/agent";
 import { SalesManagerAgent } from "@/agents/sales-manager/agent";
 import { WebsiteBuilderAgent } from "@/agents/website-builder/agent";
@@ -87,6 +88,7 @@ export function buildProspectingHandlers(opts: HandlerOptions): { handlers: Hand
     }),
     draft_outreach: new OutreachAgent({ db, sender: { agencyName: env.OUTREACH_AGENCY_NAME ?? null, senderName: env.OUTREACH_SENDER_NAME ?? null } }),
     follow_up: new SalesManagerAgent({ db }),
+    prepare_package: new ClientOnboardingAgent({ db }), // zone préparation : aucun identifiant d'infrastructure ; `provision` reste hors de ce runner
     publish_demo: publisher,
     purge_demo: publisher,
     build_demo: new WebsiteBuilderAgent({
