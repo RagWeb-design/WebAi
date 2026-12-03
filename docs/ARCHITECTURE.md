@@ -22,7 +22,7 @@ Résumé de l'architecture validée. Le code fait foi : `src/core/status.ts`, `s
 | 4 | Website Builder | prospection, préparation | A2 | `build_demo` → `publish_demo` |
 | 5 | Demo Publisher | prospection | A3 | `publish_demo`, `purge_demo` → `draft_outreach` |
 | 6 | Outreach | prospection | A1 | `draft_outreach` (validation humaine) |
-| 7 | Sales Manager | prospection | A2 | `follow_up` |
+| 7 | Sales Manager | prospection | A1 | `follow_up` (prépare ; les actes engageants sont humains) |
 | 8 | Client Onboarding & Deployment | préparation, production | A1 | `prepare_package`, `provision` |
 
 Autonomie : A1 propose et l'humain valide, A2 agit et l'humain contrôle, A3 autonome dans des plafonds.

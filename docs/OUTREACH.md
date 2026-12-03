@@ -107,4 +107,4 @@ npm run dev             # puis http://localhost:3000/outreach
 - Les réponses des prospects sont saisies à la main (aucune boîte de réception connectée) ; aucune détection automatique d'une demande « STOP ».
 - Pas d'authentification du tableau de bord : l'identité « humaine » est celle déclarée dans la base locale.
 - `draft_outreach` est déclenché par un humain (ou le détecteur de relances) : le Demo Publisher ne met aucune suite en file (décision D-033/D-039).
-- Testé sur des entreprises fictives seulement ; l'étape « Sales Manager » (agent 7) n'est pas construite.
+- Testé sur des entreprises fictives seulement ; la suite (agent 7, Sales Manager) est décrite dans docs/SALES-MANAGER.md.

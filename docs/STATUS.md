@@ -156,6 +156,24 @@ Le Prospector transmet chaque prospect à l'étape `audit`, en file jusqu'à la 
 | Modèle de langage | **Non branché** (aucune clé, aucun service payant) | `prompts.ts` prépare un rédacteur futur |
 | Migration 12 | Locale seulement | jamais appliquée à distance |
 
+## Phase 9 · Sales Manager : gestion commerciale construite, aucun paiement réel
+
+| Élément | État | Vérification |
+|---|---|---|
+| Pipeline de 16 statuts, transitions identiques en SQL et en TypeScript (512 combinaisons), conditions d'entrée vérifiées par la base | Construit | `tests/sales-rules.test.ts`, `tests/sales-db.test.ts` (migration 13) |
+| Qualification confirmé / déduit / inconnu (l'agent n'écrit jamais « confirmé ») | Construit | `tests/sales-db.test.ts`, `tests/sales-agent.test.ts` |
+| Catalogue et tarifs configurables (GNF, USD, EUR, sans taux de change), remises autorisées, prix jamais inventés | Construit | `tests/sales-rules.test.ts`, `tests/sales-db.test.ts` |
+| Devis numérotés et versionnés, validation humaine, contenu figé par empreinte, PDF et impression | Construit | `tests/sales-db.test.ts`, `tests/sales-rules.test.ts` |
+| Acompte ≥ 50 % confirmé par un humain, solde, historique des paiements, preuve ≠ confirmation | Construit | `tests/sales-payments.test.ts` |
+| Barrières : pas de `provision` sans acompte confirmé, pas de livraison sans solde confirmé | Construit (fonctions de la migration 6 étendues) | `tests/sales-payments.test.ts` |
+| Dossier de transfert `onboarding-handoff/1.0` (aucune infrastructure créée) | Construit | `tests/sales-payments.test.ts`, `tests/sales-agent.test.ts` |
+| Idempotence, reprise après panne, historique en ajout seul | Vérifié | `tests/sales-agent.test.ts`, `tests/sales-payments.test.ts` |
+| Aucun réseau, aucun fournisseur de paiement, aucune écriture hors tables commerciales | Vérifié | `tests/sales-boundaries.test.ts` |
+| Interface `/sales`, `/sales/[id]`, `/sales/pricing`, devis imprimable et PDF | Construite, parcourue dans un navigateur (ordinateur et téléphone) | copie isolée, base fictive, `npm run demo:sales` |
+| Migration 13 | Locale seulement | jamais appliquée à distance |
+
+Limites : voir `docs/SALES-MANAGER.md` (pas d'authentification du tableau de bord, pas de remboursement, pas de signature électronique, recette sur Postgres réel à faire).
+
 ## Non construit
 
-Provisionnement réel (P3), Supabase distant, Google Places réel, agents 5 à 8 (publication, relance, vente, mise en production), authentification du tableau de bord.
+Provisionnement réel (P3), Supabase distant, Google Places réel, agent 8 (Client Onboarding & Deployment : mise en production), authentification du tableau de bord.

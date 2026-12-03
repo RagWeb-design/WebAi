@@ -4,10 +4,10 @@ export const definition: AgentDefinition = {
   id: "sales-manager",
   number: 7,
   name: "Sales Manager",
-  summary: "Suit prospects, paiements et échéances, propose les relances et les statistiques.",
+  summary: "Transforme les prospects intéressés en opportunités : qualification, devis versionnés, suivi des acomptes confirmés par un humain, dossier de transfert (aucun paiement, aucune infrastructure).",
   zones: ["prospecting"],
-  autonomy: "A2",
+  autonomy: "A1",
   consumes: ["follow_up"],
   produces: [],
-  status: "planned",
+  status: "in_progress",
 };

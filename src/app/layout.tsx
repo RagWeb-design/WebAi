@@ -12,7 +12,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr">
       <body className="min-h-screen font-sans antialiased">
-        <header className="border-b" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+        <header className="border-b print:hidden" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
           <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm">
             <Link href="/" className="font-semibold">
               AI Web Agency
@@ -34,6 +34,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <Link href="/outreach" style={{ color: "var(--muted)" }}>
               Outreach
+            </Link>
+            <Link href="/sales" style={{ color: "var(--muted)" }}>
+              Ventes
             </Link>
           </nav>
         </header>

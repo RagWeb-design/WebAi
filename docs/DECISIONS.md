@@ -243,3 +243,32 @@ L'Outreach a ses propres tables (`outreach_*`, migration 12) : l'ancienne `agenc
 ## D-045 · Rien n'est affirmé qui ne soit établi
 Chaque phrase sur le prospect vient d'un constat vérifié ou d'un fait CONFIRMÉ sans contradiction, rattaché à sa preuve (ancrage affiché) ; les affirmations sur l'agence viennent d'une liste fermée ; nombres, liens, noms
 ne s'inventent pas ; une identité d'expéditeur absente devient un emplacement qui bloque la validation. Les mêmes règles s'appliquent à tout texte, y compris celui d'un futur modèle de langage (aucun n'est appelé aujourd'hui).
+
+## D-046 · Le Sales Manager prépare ; chaque acte engageant est humain
+Autonomie A1 (et non A2 : l'agent propose, l'humain valide). Qualification, brouillon de devis, dossier de transfert et alertes d'échéance sont préparés par l'agent ; valider ou envoyer un devis,
+enregistrer l'accord du client, déclarer et confirmer un paiement, valider un transfert, fixer un tarif sont des actes humains. Imposé par les privilèges SQL, la RLS et des gardes de déclencheurs
+(identité humaine déclarée), pas seulement par le code. Aucune suite n'est mise en file par l'agent.
+
+## D-047 · Montants entiers en unités mineures, sans taux de change
+Tous les montants sont des entiers (GNF sans décimale, USD et EUR 2). Chaque devise a ses propres tarifs ; rien n'est converti, rien n'est additionné entre devises (les indicateurs sont par devise).
+Une prestation sans tarif dans la devise du devis n'est pas proposée.
+
+## D-048 · Les prix ne viennent que du catalogue humain
+Catalogue vide à l'installation. L'agent copie le prix du catalogue (la base refuse un autre prix pour une ligne d'agent) ; fonctionnalité inconnue = point bloquant « à chiffrer » qui empêche la
+validation. Remises : catalogue seulement, plafond de l'agent à 0 % par défaut ; dérogations humaines justifiées et consignées ; chaque modification de tarif journalisée.
+
+## D-049 · Version validée = contenu figé et empreinte
+Valider un devis enregistre une empreinte SHA-256 du contenu exact lu en base ; texte, lignes, prix et totaux deviennent immuables (déclencheurs). Toute modification crée une nouvelle version ; l'accord
+du client est lié à l'empreinte de la version exacte. Une altération directe est détectée par `verifyIntegrity`.
+
+## D-050 · Un paiement ne compte que confirmé par un humain
+Déclaré ≠ confirmé. La confirmation exige un humain, une méthode de vérification et un montant vérifié (qui peut différer du déclaré) ; confirmé ou rejeté, le paiement est immuable. Une preuve du client est
+une pièce jointe, jamais une confirmation bancaire. Acompte minimal 50 % : plancher inscrit en contraintes, non réductible, arrondi à l'avantage de l'agence. Aucun argent n'est transféré ni prélevé.
+
+## D-051 · Les barrières de production sont étendues, pas dupliquées
+`deposit_paid`, `fully_paid` et `has_accepted_deal` (migration 6) considèrent aussi les ventes du Sales Manager, via des fonctions `security definer` en lecture seule : le rôle de production n'obtient aucun
+droit sur les tables commerciales. Les gardes existantes (tâche `provision`, projets, déploiements) s'appliquent sans changement.
+
+## D-052 · Le transfert est un dossier validé, pas une création
+Le dossier `onboarding-handoff/1.0` est préparé après acompte confirmé, validé par un humain (points bloquants levés, sept informations confirmées), puis immuable. Il ne crée ni compte, ni projet, ni
+déploiement : le futur agent Client Onboarding le consommera. Le paiement complet reçu avant le transfert n'avance le statut qu'après la validation du transfert.
