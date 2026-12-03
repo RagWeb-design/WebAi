@@ -29,6 +29,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/builder" style={{ color: "var(--muted)" }}>
               Builder
             </Link>
+            <Link href="/publisher" style={{ color: "var(--muted)" }}>
+              Publisher
+            </Link>
           </nav>
         </header>
         <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>

@@ -216,3 +216,18 @@ l'utilisateur et importé (SHA-256 vérifié, domaine exact, 8 pages au plus). U
 l'Auditor et Research ; il n'a aucun moyen d'accès réseau (imports testés), l'exécution a lieu dans un espace réseau vide dont l'absence de réseau est
 PROUVÉE avant toute étape. Ce qui n'est pas importé reste inconnu ; aucun résultat DNS, TLS, délai ou disponibilité n'est fabriqué ; aucun verdict positif
 n'est attribué. Aucun verrou SSRF ni le mode proxy n'est touché. Voir docs/SNAPSHOT.md.
+
+## D-039 · Validation humaine et autorisation de partage : deux décisions
+La validation d'une version (Builder, migration 10) dit « cette version est bonne » ; l'autorisation de partage (Publisher, migration 11) dit « on peut la montrer à l'extérieur, jusqu'à telle date ». Deux
+tables, deux actes humains, révocable et expirante. La seconde exige la première (version validée, dernière, vérifiée) mais ne la remplace jamais ; la base l'impose, l'agent le revérifie.
+
+## D-040 · Export ZIP d'abord ; hébergement préparé mais désactivé
+Aucun fournisseur n'est choisi : le registre d'hébergement est vide et figé, l'interrupteur éteint. Une page hébergée exigerait une décision humaine (conditions commerciales), un fournisseur ajouté
+au code, une autorisation de périmètre distinct, HTTPS et une expiration. Aucun domaine, projet Vercel/Supabase ni paiement n'est créé par cet agent.
+
+## D-041 · Un export est reconstruit, jamais stocké
+Le ZIP est déterministe et reconstruit à chaque téléchargement depuis la version partageable du Builder, puis comparé à l'empreinte enregistrée : une altération, une révocation, une expiration ou une
+version obsolète bloquent immédiatement. Seule la version partageable est exportée ; secrets et fichiers interdits sont refusés par liste fermée et par motif.
+
+## D-042 · Désactiver = révoquer
+Désactiver une démonstration désactive ses exports et révoque ses autorisations : revenir en arrière exige une nouvelle autorisation explicite. L'historique est en ajout seul (SQL).

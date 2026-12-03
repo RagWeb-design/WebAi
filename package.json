@@ -22,7 +22,8 @@
     "demo:builder": "tsx scripts/demo-builder.ts",
     "real-test": "tsx scripts/real-test.ts",
     "rfc-snapshot": "tsx scripts/rfc-snapshot.ts",
-    "rfc-snapshot:isolated": "unshare -rn python3 scripts/netns-run.py tsx scripts/rfc-snapshot.ts"
+    "rfc-snapshot:isolated": "unshare -rn python3 scripts/netns-run.py tsx scripts/rfc-snapshot.ts",
+    "demo:publisher": "tsx scripts/demo-publisher.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",

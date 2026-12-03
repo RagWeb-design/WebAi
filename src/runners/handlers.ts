@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { BusinessResearchAgent } from "@/agents/business-research/agent";
 import { ProspectorAgent, createProvider } from "@/agents/prospector/prospector";
+import { DemoPublisherAgent } from "@/agents/demo-publisher/agent";
 import { WebsiteBuilderAgent } from "@/agents/website-builder/agent";
 import { DisabledSiteBrowser, PlaywrightSiteBrowser, type SiteBrowser } from "@/agents/website-builder/browser";
 import { LocalDemoStore } from "@/agents/website-builder/store";
@@ -56,6 +57,12 @@ export function buildProspectingHandlers(opts: HandlerOptions): { handlers: Hand
       ...(opts.network?.policy ? { policy: opts.network.policy } : {}),
       ...(opts.network?.resolver ? { resolver: opts.network.resolver } : {}),
     });
+  const publisher = new DemoPublisherAgent({
+    db,
+    store: new LocalDemoStore(opts.demoDir ?? DEFAULT_DEMO_DIR),
+    exportTtlDays: env.PUBLISHER_EXPORT_TTL_DAYS,
+    hosting: { settings: { enabled: env.PUBLISHER_HOSTING_ENABLED, providerId: env.PUBLISHER_HOSTING_PROVIDER ?? null } }, // aucun fournisseur n'existe : refusé
+  });
   const handlers: Handlers = {
     discover: new ProspectorAgent({ db, provider: createProvider(env), maxResultsCap: env.PROSPECTOR_MAX_RESULTS_PER_RUN }),
     audit: new WebsiteAuditorAgent({
@@ -76,6 +83,8 @@ export function buildProspectingHandlers(opts: HandlerOptions): { handlers: Hand
       },
       freshnessHours: env.RESEARCH_FRESHNESS_HOURS,
     }),
+    publish_demo: publisher,
+    purge_demo: publisher,
     build_demo: new WebsiteBuilderAgent({
       db,
       browser: siteBrowser,

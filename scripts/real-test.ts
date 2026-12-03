@@ -15,7 +15,7 @@ import { normalizeEgress, probeConnect } from "@/agents/website-auditor/egress-p
 import { DnsError, validateUrlShape, type NetworkPolicy, type Resolver } from "@/agents/website-auditor/ssrf";
 import { loadProspectingEnv, type ProspectingEnv } from "@/core/env";
 import { hashInput } from "@/core/jobs";
-import { applyMigrations } from "@/db/migrations";
+import { applyMigrations, listMigrations } from "@/db/migrations";
 import { getDevDb } from "@/db/dev";
 import { createPgliteClient } from "@/db/pglite";
 import { asRole } from "@/db/role-client";
@@ -271,7 +271,7 @@ async function preflight(): Promise<void> {
   ok(`isolation : toutes les sorties sous ${ROOT.replace(process.cwd() + sep, "")}/ ; la base fictive (.data/dev-db) n'est JAMAIS ouverte`);
   const { db } = await getDevDb(PATHS.db);
   const c = (await db.query<{ b: string; j: string; m: string }>("select (select count(*) from agency.businesses) b, (select count(*) from agency.jobs where status in ('queued','running')) j, (select count(*) from public._agency_migrations) m")).rows[0]!;
-  Number(c.m) === 10 ? ok(`base d'essai : ${c.m} migrations appliquées (locales, PGlite ; aucune base distante)`) : bad(`${c.m} migrations appliquées sur 10`);
+  Number(c.m) === listMigrations().length ? ok(`base d'essai : ${c.m} migrations appliquées (locales, PGlite ; aucune base distante)`) : bad(`${c.m} migrations appliquées sur ${listMigrations().length}`);
   Number(c.b) === 0 && Number(c.j) === 0 ? ok("base d'essai vide : aucune autre tâche ne peut déclencher de requête réseau") : warn(`base d'essai NON vide : ${c.b} prospect(s), ${c.j} tâche(s) en file`);
   await db.close();
   if (process.env.HTTPS_PROXY || process.env.https_proxy) warn("HTTPS_PROXY est défini : le client réseau de l'Auditor (SafeFetcher) se connecte DIRECTEMENT et n'utilise pas ce proxy. Derrière un pare-feu ou un proxy d'entreprise, l'accès direct peut échouer (erreurs « connexion » ou « délai »).");

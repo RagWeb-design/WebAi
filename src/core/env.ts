@@ -61,6 +61,11 @@ const prospectingSchema = z.object({
   BUILDER_DEMO_TTL_DAYS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(90).default(30)),
   BUILDER_BROWSER_ENABLED: z.preprocess((v) => (v === "false" || v === false ? false : true), z.boolean()),
   BUILDER_BROWSER_TIMEOUT_SECONDS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(20).max(600).default(120)),
+  // Demo Publisher : export ZIP LOCAL. L'hébergement distant est DÉSACTIVÉ par défaut et aucun fournisseur n'existe : activer l'interrupteur ne suffit pas.
+  PUBLISHER_EXPORT_TTL_DAYS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(30).default(14)),
+  PUBLISHER_SHARE_DAYS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(30).default(14)),
+  PUBLISHER_HOSTING_ENABLED: z.preprocess(emptyToFalse, z.boolean()),
+  PUBLISHER_HOSTING_PROVIDER: z.preprocess(emptyToUndefined, z.string().regex(/^[a-z0-9-]{1,40}$/).optional()),
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   GOOGLE_PLACES_API_KEY: z.preprocess(emptyToUndefined, z.string().min(10).optional()),
   PROSPECTOR_PROVIDER: z.preprocess(emptyToUndefined, z.enum(["fixture", "google_places"]).default("fixture")),

@@ -126,6 +126,22 @@ Le Prospector transmet chaque prospect à l'étape `audit`, en file jusqu'à la 
 | Aucun verrou modifié (empreintes de `ssrf.ts` et `egress-proxy.ts`), mode proxy non réactivé | Vérifié | `tests/snapshot-boundaries.test.ts` |
 | Fichiers réels de RFC | **Non fournis** : le pipeline n'a pas été exécuté sur RFC | docs/SNAPSHOT.md |
 
+## Phase 7 · Demo Publisher : export ZIP local construit, hébergement préparé et désactivé
+
+| Élément | État | Vérification |
+|---|---|---|
+| Validation humaine et autorisation de partage : deux actes distincts, expirants, révocables ; refus sans l'un ou l'autre | Construit | `tests/publisher-agent.test.ts` (règles + déclencheurs SQL) |
+| Refus si Builder non terminé, version non validée, partage non autorisé, erreurs bloquantes, version partageable absente, version obsolète, démonstration expirée, prospect arrêté | Construit | idem |
+| Export ZIP : pages, CSS, JS, ressources, README, métadonnées, sommes de contrôle ; déterministe ; version partageable seulement | Construit | `tests/publisher-package.test.ts` |
+| ZIP sans dépendance : Zip Slip, liens, doublons, bombes, CRC ; extraction sûre ; interopérable (Python, unzip) | Construit | `tests/publisher-zip.test.ts` (38 cas) |
+| Aucun secret, fichier d'environnement, base de données ni version interne dans un export | Construit | `tests/publisher-package.test.ts` |
+| Le site fonctionne après extraction (file:// et serveur local, mobile et ordinateur, formulaire sans réseau) | Vérifié dans Chromium | `tests/publisher-extract.test.ts` |
+| Téléchargement revérifié à chaque fois ; expiration ; désactivation ; historique en ajout seul | Construit | `tests/publisher-download.test.ts` |
+| Aucune infrastructure, aucun paiement, aucun réseau pendant le cycle complet | Vérifié | `tests/publisher-boundaries.test.ts`, garde-fou réseau |
+| Interface `/publisher`, `/publisher/[id]`, téléchargement | Construit, parcourue dans un navigateur | copie isolée du projet, base fictive |
+| Hébergement distant (interface prête, aucun fournisseur, désactivé) | **Non construit volontairement** | décision D-040 |
+| Migration 11 | Locale seulement | jamais appliquée à distance |
+
 ## Non construit
 
 Provisionnement réel (P3), Supabase distant, Google Places réel, agents 5 à 8 (publication, relance, vente, mise en production), authentification du tableau de bord.
