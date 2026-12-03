@@ -75,7 +75,7 @@ DATABASE_URL='postgresql://app_web.<réf>:…@<pooler>:6543/postgres' AUDITOR_BR
 
 Réalisée avec des rôles non superutilisateur imitant Supabase, des données de fixture et un Chromium local en lieu et place du worker.
 
-- Migrations 1 → 16 : appliquées ; `app_web` sans accès direct aux tables, peut endosser `app_prospecting` et `app_admin`, ne peut pas endosser `app_production`.
+- Migrations 1 → 17 : appliquées ; `app_web` sans accès direct aux tables, peut endosser `app_prospecting` et `app_admin`, ne peut pas endosser `app_production`.
 - Accès : 401 sans identifiants ou avec un en-tête forgé ; 200 avec identifiants ; 21 pages en 200.
 - Parcours : initialisation du Centre de contrôle ; prospection (12 prospects) ; 12 audits ; 10 recherches ; 1 démonstration générée avec 6 captures stockées en base ; aperçu et captures servis depuis PostgreSQL ; traversée de chemin refusée ; version partageable refusée (403) avant validation humaine, servie après ; autorisation de partage ; préparation de l'export ZIP (9 fichiers) et téléchargement ; réglages de tarifs ; balayages ventes, relances, onboarding ; demande de tâche puis passe de l'orchestrateur qui la dépose dans `agency.jobs` ; worker externe (3 recherches traitées).
 - Journal du serveur : aucune erreur ni refus de permission.
