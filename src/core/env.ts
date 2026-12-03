@@ -66,6 +66,9 @@ const prospectingSchema = z.object({
   PUBLISHER_SHARE_DAYS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(30).default(14)),
   PUBLISHER_HOSTING_ENABLED: z.preprocess(emptyToFalse, z.boolean()),
   PUBLISHER_HOSTING_PROVIDER: z.preprocess(emptyToUndefined, z.string().regex(/^[a-z0-9-]{1,40}$/).optional()),
+  // Outreach : identité de l'expéditeur des brouillons (jamais inventée : absente = emplacement à compléter par un humain). Aucun envoi, aucun compte externe.
+  OUTREACH_AGENCY_NAME: z.preprocess(emptyToUndefined, z.string().max(80).optional()),
+  OUTREACH_SENDER_NAME: z.preprocess(emptyToUndefined, z.string().max(80).optional()),
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   GOOGLE_PLACES_API_KEY: z.preprocess(emptyToUndefined, z.string().min(10).optional()),
   PROSPECTOR_PROVIDER: z.preprocess(emptyToUndefined, z.enum(["fixture", "google_places"]).default("fixture")),

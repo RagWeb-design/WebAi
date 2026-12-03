@@ -142,6 +142,20 @@ Le Prospector transmet chaque prospect à l'étape `audit`, en file jusqu'à la 
 | Hébergement distant (interface prête, aucun fournisseur, désactivé) | **Non construit volontairement** | décision D-040 |
 | Migration 11 | Locale seulement | jamais appliquée à distance |
 
+## Phase 8 · Outreach : préparation et validation humaine construites, aucun envoi
+
+| Élément | État | Vérification |
+|---|---|---|
+| Messages personnalisés par canal (WhatsApp, e-mail, SMS, message personnalisé), plusieurs variantes, ancrage de chaque affirmation | Construit | `tests/outreach-generator.test.ts` |
+| Règles de validation : contact antérieur, usurpation, garanties, pression, nombres/liens inventés, hypothèses et contradictions, désinscription | Construit | idem (balayage exhaustif des messages générés) |
+| Validation humaine obligatoire, liée à l'empreinte du texte ; historiques en ajout seul | Construit | `tests/outreach-db.test.ts` (migration 12) |
+| Liste de suppression, refus, opposition, converti : appliqués par la base | Construit | idem + `tests/outreach-agent.test.ts` |
+| Relances : délais configurables, validation humaine, jamais après refus/réponse/opposition ; idempotence et reprise | Construit | `tests/outreach-agent.test.ts` |
+| Aucun envoi, aucun compte, aucun réseau, aucun paiement | Vérifié | `tests/outreach-boundaries.test.ts`, garde-fou réseau |
+| Interface `/outreach`, `/outreach/[id]` | Construite, parcourue dans un navigateur | copie isolée du projet, base fictive |
+| Modèle de langage | **Non branché** (aucune clé, aucun service payant) | `prompts.ts` prépare un rédacteur futur |
+| Migration 12 | Locale seulement | jamais appliquée à distance |
+
 ## Non construit
 
 Provisionnement réel (P3), Supabase distant, Google Places réel, agents 5 à 8 (publication, relance, vente, mise en production), authentification du tableau de bord.

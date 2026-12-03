@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { BusinessResearchAgent } from "@/agents/business-research/agent";
 import { ProspectorAgent, createProvider } from "@/agents/prospector/prospector";
 import { DemoPublisherAgent } from "@/agents/demo-publisher/agent";
+import { OutreachAgent } from "@/agents/outreach/agent";
 import { WebsiteBuilderAgent } from "@/agents/website-builder/agent";
 import { DisabledSiteBrowser, PlaywrightSiteBrowser, type SiteBrowser } from "@/agents/website-builder/browser";
 import { LocalDemoStore } from "@/agents/website-builder/store";
@@ -83,6 +84,7 @@ export function buildProspectingHandlers(opts: HandlerOptions): { handlers: Hand
       },
       freshnessHours: env.RESEARCH_FRESHNESS_HOURS,
     }),
+    draft_outreach: new OutreachAgent({ db, sender: { agencyName: env.OUTREACH_AGENCY_NAME ?? null, senderName: env.OUTREACH_SENDER_NAME ?? null } }),
     publish_demo: publisher,
     purge_demo: publisher,
     build_demo: new WebsiteBuilderAgent({

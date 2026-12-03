@@ -32,6 +32,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/publisher" style={{ color: "var(--muted)" }}>
               Publisher
             </Link>
+            <Link href="/outreach" style={{ color: "var(--muted)" }}>
+              Outreach
+            </Link>
           </nav>
         </header>
         <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>

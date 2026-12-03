@@ -231,3 +231,15 @@ version obsolète bloquent immédiatement. Seule la version partageable est expo
 
 ## D-042 · Désactiver = révoquer
 Désactiver une démonstration désactive ses exports et révoque ses autorisations : revenir en arrière exige une nouvelle autorisation explicite. L'historique est en ajout seul (SQL).
+
+## D-043 · L'Outreach prépare, un humain envoie
+Aucun envoi, aucun compte connecté (contrainte SQL `account_connected = false`), aucun réseau dans le module. « Envoyé manuellement » est la déclaration d'un humain qui a envoyé lui-même le message validé.
+La validation est liée à l'empreinte du texte exact ; toute modification la retire. L'agent n'a ni l'identité d'un humain ni le droit SQL de valider, rejeter, modifier un texte, déclarer un envoi, enregistrer un refus ou une opposition.
+
+## D-044 · Tables dédiées, ancienne table des messages intacte
+L'Outreach a ses propres tables (`outreach_*`, migration 12) : l'ancienne `agency.messages` (migration 3) reste réservée aux agents suivants. Suppression, refus, opposition et plafond de relances sont appliqués par la base
+(`outreach_contact_blocked`) à l'insertion, à la validation et à l'envoi : le code seul n'est jamais la dernière ligne de défense.
+
+## D-045 · Rien n'est affirmé qui ne soit établi
+Chaque phrase sur le prospect vient d'un constat vérifié ou d'un fait CONFIRMÉ sans contradiction, rattaché à sa preuve (ancrage affiché) ; les affirmations sur l'agence viennent d'une liste fermée ; nombres, liens, noms
+ne s'inventent pas ; une identité d'expéditeur absente devient un emplacement qui bloque la validation. Les mêmes règles s'appliquent à tout texte, y compris celui d'un futur modèle de langage (aucun n'est appelé aujourd'hui).

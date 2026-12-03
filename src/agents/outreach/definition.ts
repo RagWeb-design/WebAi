@@ -4,10 +4,10 @@ export const definition: AgentDefinition = {
   id: "outreach",
   number: 6,
   name: "Outreach",
-  summary: "Rédige des brouillons transparents ; l'envoi reste toujours humain.",
+  summary: "Prépare des messages commerciaux personnalisés et les relances ; un humain valide chaque message et l'envoie lui-même (aucun envoi, aucun compte connecté).",
   zones: ["prospecting"],
   autonomy: "A1",
   consumes: ["draft_outreach"],
   produces: [],
-  status: "planned",
+  status: "in_progress",
 };
