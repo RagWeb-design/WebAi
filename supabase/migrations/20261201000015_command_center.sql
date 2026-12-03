@@ -712,6 +712,11 @@ grant insert on agency.cmd_notification_reads to app_admin;
 create policy admin_insert on agency.cmd_notification_reads for insert to app_admin with check (agency.is_admin());
 
 -- Un humain agit sur les tâches existantes (annuler, suspendre, reprendre) : jamais sur `provision`, jamais en réécrivant la tâche (déclencheur cmd_jobs_human_guard).
+-- La migration 7 donnait au rôle d'administration une politique « admin_all » (FOR ALL) sur toutes les tables, `agency.jobs` comprise : les politiques sont
+-- permissives (cumulées par OU), donc une restriction `step <> 'provision'` ajoutée à côté ne restreignait RIEN. On remplace donc `admin_all` sur cette seule table
+-- (aucune donnée touchée) : l'humain ne voit ni ne modifie `provision`, et ne CRÉE plus aucune tâche (la création passe par agency.enqueue_job, rôle de prospection ou de production).
+drop policy admin_all on agency.jobs;
+revoke insert on agency.jobs from app_admin;
 grant select, update on agency.jobs to app_admin;
 create policy admin_jobs_select on agency.jobs for select to app_admin using (agency.is_admin() and step <> 'provision');
 create policy admin_jobs_update on agency.jobs for update to app_admin using (agency.is_admin() and step <> 'provision') with check (agency.is_admin() and step <> 'provision');
