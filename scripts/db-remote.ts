@@ -50,6 +50,16 @@ async function main(): Promise<void> {
     const pending = listMigrations().map((m) => m.name).filter((n) => !applied.includes(n));
     out(`Schémas étrangers : ${strangers.length ? strangers.join(", ") : "aucun"} · tables publiques étrangères : ${strangerTables.length ? strangerTables.join(", ") : "aucune"}`);
     out(`Migrations : ${applied.length} appliquée(s), ${pending.length} à appliquer.`);
+    // Inspection en lecture seule (aucun secret n'est affiché) : version, extensions, rôles non système, tables par schéma applicatif.
+    const version = (await db.query<{ v: string }>("select split_part(version(), ' on ', 1) v")).rows[0]!.v;
+    const extensions = (await db.query<{ e: string }>("select extname || ' ' || extversion e from pg_extension order by 1")).rows.map((r) => r.e);
+    const roles = (await db.query<{ r: string }>("select rolname r from pg_roles where rolname !~ '^(pg_|supabase_|pgbouncer|dashboard_user|authenticator|anon$|authenticated$|service_role$|postgres$|cli_login|pgsodium|supabase)' order by 1")).rows.map((r) => r.r);
+    const perSchema = (await db.query<{ s: string; n: number }>("select schemaname s, count(*)::int n from pg_tables where schemaname not in ('pg_catalog','information_schema') group by 1 order by 1")).rows;
+    out(`Serveur : ${version}`);
+    out(`Extensions : ${extensions.join(", ") || "aucune"}`);
+    out(`Rôles non Supabase présents : ${roles.length ? roles.join(", ") : "aucun"} (attendus après installation : app_prospecting, app_production, app_admin, app_web)`);
+    out(`Tables par schéma : ${perSchema.map((r) => `${r.s}=${r.n}`).join(", ") || "aucune"}`);
+    if (t.host !== "localhost" && t.host !== "127.0.0.1") out(`Région (déduite de l'hôte, à comparer à eu-central-1) : ${/aws-\d+-([a-z0-9-]+)\.pooler\.supabase\.com$/.exec(t.host)?.[1] ?? "non déductible d'une connexion directe : vérifiez dans le tableau de bord"}`);
     const fresh = strangers.length === 0 && strangerTables.length === 0;
     if (cmd === "check") { out(fresh ? "La base paraît NEUVE." : "ATTENTION : la base n'est pas neuve (schémas ou tables étrangers)."); return; }
     if (!fresh) { out("REFUS : la base contient des objets étrangers au projet ; ce n'est pas un projet neuf dédié à l'agence. Aucune modification."); process.exit(3); }
