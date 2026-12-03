@@ -37,6 +37,20 @@ export async function applyMigrations(db: SqlClient, dir: string = MIGRATIONS_DI
       checksum text not null,
       applied_at timestamptz not null default now()
     )`);
+  // Sur Supabase, `public` est exposé par l'API et les privilèges par défaut y donnent tout à anon / authenticated / service_role :
+  // le registre est donc fermé (RLS sans politique) et retiré à ces rôles. Sans effet sur une base locale qui n'a pas ces rôles.
+  await db.exec(`
+    alter table public._agency_migrations enable row level security;
+    revoke all on table public._agency_migrations from public;
+    do $$
+    declare r text;
+    begin
+      foreach r in array array['anon', 'authenticated', 'service_role'] loop
+        if exists (select 1 from pg_roles where rolname = r) then
+          execute format('revoke all on table public._agency_migrations from %I', r);
+        end if;
+      end loop;
+    end $$`);
   const done = new Map(
     (await db.query<{ name: string; checksum: string }>("select name, checksum from public._agency_migrations")).rows.map(
       (r) => [r.name, r.checksum] as const,

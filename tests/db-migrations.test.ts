@@ -96,3 +96,21 @@ describe("migrations", () => {
     expect(bad).toMatch(/check/i);
   });
 });
+
+describe("registre des migrations sur une base de type Supabase", () => {
+  it("est fermé à anon, authenticated et service_role (public est exposé par l'API)", async () => {
+    const { PGlite } = await import("@electric-sql/pglite");
+    const raw = new PGlite();
+    const client = { query: async (sql: string, p?: unknown[]) => ({ rows: (await raw.query(sql, p as never)).rows as never[] }), exec: async (sql: string) => void (await raw.exec(sql)), transaction: async () => { throw new Error("inutilisé"); }, close: async () => raw.close() };
+    await raw.exec("create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;");
+    await raw.exec("alter default privileges in schema public grant all on tables to anon, authenticated, service_role;");
+    await applyMigrations(client as never);
+    const acl = await raw.query<{ r: string; sel: boolean; ins: boolean }>(
+      "select r, has_table_privilege(r, 'public._agency_migrations', 'select') sel, has_table_privilege(r, 'public._agency_migrations', 'insert') ins from unnest(array['anon','authenticated','service_role']) r",
+    );
+    expect(acl.rows.every((x) => !x.sel && !x.ins)).toBe(true);
+    const rls = await raw.query<{ relrowsecurity: boolean }>("select relrowsecurity from pg_class where oid = 'public._agency_migrations'::regclass");
+    expect(rls.rows[0]!.relrowsecurity).toBe(true);
+    await raw.close();
+  }, 120_000);
+});
