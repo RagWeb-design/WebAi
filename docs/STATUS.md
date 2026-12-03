@@ -193,6 +193,23 @@ Limites : voir `docs/SALES-MANAGER.md` (pas d'authentification du tableau de bor
 
 Limites et intégrations à activer : voir `docs/CLIENT-ONBOARDING.md` (comptes, domaine, déploiement, vérifications réelles non activés ; tests consignés et non exécutés ; avenants par nouveau dossier de transfert).
 
+## Phase 11 · Agency Command Center : supervision et coordination construites, aucune exécution externe
+
+| Élément | État | Vérification |
+|---|---|---|
+| Orchestrateur (verrou, reprise, observation, chaînes du contrat, dépôt priorisé) sur la file unique `agency.jobs` ; n'est pas un agent | Construit | `tests/command-orchestrator.test.ts`, `tests/command-boundaries.test.ts` |
+| Journal des tentatives (durées, résultats), suspension, annulation, relance bornée (3), `provision` jamais planifiable | Construit | `tests/command-db.test.ts`, `tests/command-orchestrator.test.ts` |
+| Incidents (gravité, filtres, assignation, commentaires, résolution, réouverture), jamais masqués par un succès | Construit | `tests/command-orchestrator.test.ts` |
+| Validations humaines dérivées des modules, liées à la version exacte, exécutées dans le module d'origine, sans envoi | Construit | `tests/command-approvals.test.ts` |
+| Six rôles, 21 droits (SQL = TypeScript), refus côté serveur, tentative consignée | Construit | `tests/command-db.test.ts`, `tests/command-rules.test.ts`, navigateur (observateur) |
+| Analyses par période, sans double comptage, finances = paiements confirmés par devise, export CSV neutralisé | Construit | `tests/command-analytics.test.ts` |
+| Interface `/command-center` (tableau de bord, agents, flux, validations, incidents, tâches, projets, analyses, équipe, notifications, recherche) | Construite, parcourue dans Chromium à 1280 et 390 px | `tests/command-browser.test.ts` (base fictive isolée) |
+| Frontières du code source et de la migration | Vérifié | `tests/command-boundaries.test.ts` |
+| Migration 15 | Locale seulement | jamais appliquée à distance |
+
+Limites : pas d'authentification (identité déclarée) ; la priorité ordonne le dépôt, pas la réclamation (FIFO) ; une tâche en cours n'est pas interruptible ; une passe de l'orchestrateur se lance à la main.
+Détails : `docs/AGENCY-COMMAND-CENTER.md`.
+
 ## Non construit
 
-Provisionnement réel (P3, tâche `provision`), création réelle de comptes Vercel / Supabase, achat de domaine, déploiement, Supabase distant, Google Places réel, authentification du tableau de bord.
+Provisionnement réel (P3, tâche `provision`), création réelle de comptes Vercel / Supabase, achat de domaine, déploiement, Supabase distant, Google Places réel, authentification du tableau de bord (les rôles du centre de contrôle la préparent mais ne la remplacent pas), planification automatique des passes de l'orchestrateur.

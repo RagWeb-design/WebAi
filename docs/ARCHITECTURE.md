@@ -68,3 +68,10 @@ Le dossier de transfert validé (`onboarding-handoff/1.0`) ouvre un **projet cli
 d'au moins 50 % soit **confirmé par un humain** : conditions écrites en SQL (`onb_entry_problems`) et reprises en TypeScript, revérifiées à chaque étape. Le cycle de vie (accueil, collecte, cahier validé,
 développement, tests, validation client, lancement, livraison) est contrôlé par la base ; l'agent prépare, un humain valide. Les configurations d'infrastructure sont des **contrats** (comptes du client,
 aucun secret, passerelle désactivée) : rien n'est créé ni déployé. Voir `docs/CLIENT-ONBOARDING.md`.
+
+## Agency Command Center (phase 11)
+
+Couche de **supervision et de coordination** au-dessus des huit agents (`src/agents/agency-orchestrator/`, interface `/command-center`, 12 tables `cmd_*`, migration 15 locale). L'orchestrateur n'est pas un
+agent : il ne figure pas dans le registre, n'exécute rien, n'envoie rien. Il garde **une seule file** (`agency.jobs`) : ses demandes (`cmd_dispatches`) ne passent que par `agency.enqueue_job`. Les dépendances
+automatiques sont dérivées des contrats d'agents ; les relais humains (publication → message, réponse → opportunité, devis accepté → projet) restent humains. Les validations sont une file **dérivée** des
+modules, liées à la version exacte vue ; les finances ne lisent que les paiements confirmés. Rôles à droits précis (base = source de vérité), identité **déclarée, non authentifiée**. Voir `docs/AGENCY-COMMAND-CENTER.md`.

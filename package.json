@@ -26,7 +26,8 @@
     "demo:publisher": "tsx scripts/demo-publisher.ts",
     "demo:outreach": "tsx scripts/demo-outreach.ts",
     "demo:sales": "tsx scripts/demo-sales.ts",
-    "demo:onboarding": "tsx scripts/demo-onboarding.ts"
+    "demo:onboarding": "tsx scripts/demo-onboarding.ts",
+    "demo:command-center": "tsx scripts/demo-command-center.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",

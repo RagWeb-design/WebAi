@@ -18,7 +18,8 @@ export interface DevDb {
   adminUserId: string;
 }
 
-export function getDevDb(dataDir: string = join(process.cwd(), ".data", "dev-db")): Promise<DevDb> {
+/** `AGENCY_DEV_DB_DIR` isole une base de démonstration ou de test navigateur (jamais lue en production) ; par défaut `.data/dev-db`. */
+export function getDevDb(dataDir: string = process.env.AGENCY_DEV_DB_DIR ?? join(process.cwd(), ".data", "dev-db")): Promise<DevDb> {
   if (process.env.NODE_ENV === "production") {
     throw new Error("La base de développement locale n'est pas disponible en production.");
   }

@@ -310,3 +310,42 @@ un rapport figé est immuable. L'exécution sur un site déployé viendra avec l
 ## D-061 · La réalisation est terminée avant les tests
 Passer en « Tests » exige un plan, aucune tâche bloquée et toutes les tâches de réalisation (préparation à contenus) terminées ou annulées ; les tâches de tests, validation, corrections et livraison viennent après.
 
+## D-062 · L'orchestrateur coordonne, il n'exécute pas
+Le centre de contrôle n'est pas un agent (absent du registre, sans contrat ni zone). Il ne contacte personne, ne confirme aucun paiement, ne crée aucune infrastructure et n'appelle aucun runner : seuls les runners
+existants exécutent. `provision` est interdite à toutes les couches (TypeScript, `CHECK`, politiques SQL). Un agent de préparation n'est jamais transformé en exécutant externe.
+
+## D-063 · Une seule file : les demandes passent par `enqueue_job`
+`agency.jobs` reste la file unique. `cmd_dispatches` est une table de demandes (priorité, dépendance, motif) que seul l'orchestrateur transmet à `agency.enqueue_job`, avec la clé d'idempotence du contrat.
+Conséquence assumée : la priorité ordonne le dépôt, pas la réclamation (les runners restent FIFO). Alternative écartée : modifier `claim_job` (changerait le comportement des dix phases précédentes).
+
+## D-064 · Dépendances dérivées des contrats, relais humains étiquetés
+Les liens automatiques viennent des `produces`/`consumes` des agents (audit, research, build_demo, publish_demo) ; une chaîne cassée est réparée avec la clé exacte de l'agent (aucun doublon). Les relais vers
+Outreach, Sales Manager et Onboarding sont humains, affichés comme tels, jamais déclenchés automatiquement.
+
+## D-065 · Un incident n'est jamais masqué ni résolu par le système
+Le système ne peut que créer un incident, compter ses occurrences et augmenter sa gravité. Prise en compte, assignation, résolution (note ≥ 5 caractères) et réouverture sont humaines. Une récidive après
+résolution ouvre un nouvel incident. Journal en ajout seul, aucune suppression. Un succès ultérieur n'efface rien.
+
+## D-066 · États opérationnel et de santé distincts
+« Opérationnel » (en cours, en attente, disponible, non branché) décrit l'activité ; « santé » (sain, dégradé, en échec, inconnu) décrit la fiabilité mesurée (fenêtre 24 h, échantillon minimal de 3). Un agent peut
+être occupé et en échec, ou disponible et sain. Sans assez de mesures : « inconnu », jamais « sain » par défaut.
+
+## D-067 · Validations dérivées, liées à la version exacte
+La file des validations est recalculée depuis les modules (pas de copie stockée). Chaque décision enregistre l'empreinte vue ; si l'objet change, la décision reste en historique marquée « plus valide » et l'objet
+revient dans la file. La décision s'exécute dans le module d'origine avec ses règles ; paiements, livraison et partage ne se décident pas ici.
+
+## D-068 · Finance : paiements confirmés uniquement, par devise
+Les indicateurs financiers lisent exclusivement `sales_payments` confirmés, par devise, réservés au droit `finance.view`. Aucune statistique fictive en production : une valeur vide s'affiche 0 ; les données
+fictives ne vivent que dans `npm run demo:command-center` (base isolée).
+
+## D-069 · Rôles prêts, authentification absente (limite déclarée)
+Six rôles, 21 droits, matrice en SQL (source de vérité) et en TypeScript (test d'égalité). L'identité reste celle **déclarée** dans la base : ce n'est pas une authentification. Le système n'est pas sécurisé pour
+un usage public tant qu'elle n'existe pas ; l'interface le rappelle. Le premier humain déclaré est super administrateur seulement si la table est vide ; le dernier super administrateur est protégé.
+
+## D-070 · Suspension et annulation sans perte de trace
+Suspendre = rendre la tâche non réclamable (`available_at = 'infinity'`, ligne `cmd_job_holds`) ; annuler n'est permis que pour `queued`, `failed`, `needs_human`. Une tâche en cours n'est jamais interrompue. Les
+tentatives (`cmd_job_runs`) et événements sont en ajout seul ; rien n'est supprimé.
+
+## D-071 · `AGENCY_DEV_DB_DIR` isole les démonstrations et les tests navigateur
+La base de développement s'ouvre par défaut dans `.data/dev-db` ; la variable `AGENCY_DEV_DB_DIR` la redirige (jamais lue en production, qui reste refusée). Les tests navigateur et les démonstrations sur données
+fictives n'ouvrent ainsi jamais `.data/`.
