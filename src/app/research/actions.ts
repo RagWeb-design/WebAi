@@ -5,7 +5,7 @@ import { z } from "zod";
 import { BusinessResearchAgent } from "@/agents/business-research/agent";
 import { DEFAULT_USER_AGENT, SafeFetcher } from "@/agents/website-auditor/safe-fetch";
 import { hashInput } from "@/core/jobs";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { startProspectingRunner } from "@/runners/prospecting";
 import { processNextJob } from "@/runners/worker";
@@ -35,7 +35,7 @@ export async function runPendingResearch(): Promise<void> {
   const params = new URLSearchParams();
   try {
     const runner = startProspectingRunner(process.env);
-    const { db } = await getDevDb();
+    const { db } = await getAppDb();
     const prospecting = asRole(db, "app_prospecting");
     const research = handlerFor(runner.env, prospecting);
     let done = 0;
@@ -65,7 +65,7 @@ export async function refreshDossier(formData: FormData): Promise<void> {
   const params = new URLSearchParams();
   try {
     const runner = startProspectingRunner(process.env);
-    const { db } = await getDevDb();
+    const { db } = await getAppDb();
     const prospecting = asRole(db, "app_prospecting");
 
     // limitation des demandes : une actualisation en cours, une trop récente, ou trop nombreuses sur l'heure sont refusées

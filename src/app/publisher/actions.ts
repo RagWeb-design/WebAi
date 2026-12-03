@@ -4,11 +4,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { DemoPublisherAgent } from "@/agents/demo-publisher/agent";
 import { PublisherAdminRepository, PublisherRepository } from "@/agents/demo-publisher/repository";
-import { LocalDemoStore } from "@/agents/website-builder/store";
 import { hashInput } from "@/core/jobs";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
-import { DEFAULT_DEMO_DIR } from "@/runners/handlers";
+import { createStores } from "@/runners/stores";
 import { startProspectingRunner } from "@/runners/prospecting";
 import { processNextJob } from "@/runners/worker";
 
@@ -34,7 +33,7 @@ async function finish(buildId: string, run: () => Promise<Outcome>): Promise<nev
 const fromAdmin = (r: { ok: true } | { ok: false; reason: string }, ok: string): Outcome => (r.ok ? { ok } : { error: r.reason });
 
 async function humanRepo(): Promise<PublisherAdminRepository> {
-  const { db, adminUserId } = await getDevDb();
+  const { db, adminUserId } = await getAppDb();
   return new PublisherAdminRepository(asRole(db, "app_admin", { adminUserId }), adminUserId);
 }
 
@@ -85,7 +84,7 @@ export async function prepareExport(formData: FormData): Promise<void> {
   const buildId = p.data!.buildId;
   await finish(buildId, async () => {
     const runner = startProspectingRunner(process.env);
-    const { db } = await getDevDb();
+    const { db } = await getAppDb();
     const prospecting = asRole(db, "app_prospecting");
     const loaded = await new PublisherRepository(prospecting).loadBuild(buildId);
     if (!loaded) return { error: "Version introuvable." };
@@ -95,7 +94,7 @@ export async function prepareExport(formData: FormData): Promise<void> {
     const input = { ...payload, at: Date.now() };
     await prospecting.query("select agency.enqueue_job('publish_demo', $1::uuid, null, $2::jsonb, $3, $4)", [loaded.business.id, JSON.stringify(payload), `publish-manual-${hashInput(input)}`, hashInput(input)]);
     const agent = new DemoPublisherAgent({
-      db: prospecting, store: new LocalDemoStore(DEFAULT_DEMO_DIR), exportTtlDays: runner.env.PUBLISHER_EXPORT_TTL_DAYS,
+      db: prospecting, store: createStores(prospecting).demo, exportTtlDays: runner.env.PUBLISHER_EXPORT_TTL_DAYS,
       hosting: { settings: { enabled: runner.env.PUBLISHER_HOSTING_ENABLED, providerId: runner.env.PUBLISHER_HOSTING_PROVIDER ?? null } },
     });
     const r = await processNextJob({ db: prospecting, handlers: { publish_demo: agent }, allowedSteps: ["publish_demo"], workerId: "dev-publisher" });
@@ -110,7 +109,7 @@ export async function prepareExport(formData: FormData): Promise<void> {
 export async function expireNow(): Promise<void> {
   let q: string;
   try {
-    const { db } = await getDevDb();
+    const { db } = await getAppDb();
     const n = await new PublisherRepository(asRole(db, "app_prospecting")).expireDue();
     q = new URLSearchParams({ ok: `${n} export(s) arrivé(s) à échéance marqué(s) « expiré ».` }).toString();
   } catch (e) {

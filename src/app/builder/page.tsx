@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { runPendingBuilds, startBuild } from "./actions";
 import { GEN_LABEL, SORTS, SORT_LABEL, getStats, listBuilds, type Filters, type GenState, type Sort } from "./data";
@@ -18,7 +18,7 @@ export default async function BuilderPage({ searchParams }: { searchParams: Prom
     review: sp.review === "pending" || sp.review === "validated" || sp.review === "needs_fix" ? sp.review : "",
     sort: SORTS.includes(sp.sort as Sort) ? (sp.sort as Sort) : "priority",
   };
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const reader = asRole(db, "app_prospecting"); // lecture avec les seuls privilèges de la prospection
   const [stats, rows] = await Promise.all([getStats(reader), listBuilds(reader, filters)]);
   const filtered = filters.q !== "" || filters.state !== "" || filters.review !== "" || sp.sort !== undefined;
@@ -168,3 +168,6 @@ export default async function BuilderPage({ searchParams }: { searchParams: Prom
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

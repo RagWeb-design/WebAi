@@ -1,9 +1,8 @@
 import { decideDownload } from "@/agents/demo-publisher/download";
 import { PublisherAdminRepository } from "@/agents/demo-publisher/repository";
-import { LocalDemoStore } from "@/agents/website-builder/store";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
-import { DEFAULT_DEMO_DIR } from "@/runners/handlers";
+import { createStores } from "@/runners/stores";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +14,9 @@ const NO_STORE = { "cache-control": "no-store", "x-robots-tag": "noindex", "x-co
  */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string; publicationId: string }> }): Promise<Response> {
   const { id, publicationId } = await ctx.params;
-  const { db, adminUserId } = await getDevDb();
+  const { db, adminUserId } = await getAppDb();
   const repo = new PublisherAdminRepository(asRole(db, "app_admin", { adminUserId }), adminUserId);
-  const d = await decideDownload(repo, new LocalDemoStore(DEFAULT_DEMO_DIR), id, publicationId);
+  const d = await decideDownload(repo, createStores(db).demo, id, publicationId);
   if (!d.ok) return new Response(d.reason, { status: d.status, headers: { ...NO_STORE, "content-type": "text/plain; charset=utf-8" } });
   const pub = (await repo.publication(publicationId))!;
   await repo.recordDownload(pub, { filename: d.filename });

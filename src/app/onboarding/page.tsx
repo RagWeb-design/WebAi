@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { OnboardingRepository } from "@/agents/client-onboarding/repository";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { intake, scan } from "./actions";
 import { PROJECT_STATUSES, PROJECT_STATUS_LABEL, SORTS, SORT_LABEL, applyFilters, dashboard, type Filters, type Sort } from "./data";
@@ -16,7 +16,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
     sort: (SORTS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as Sort) : "attention",
     open: sp.open === "1",
   };
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const repo = new OnboardingRepository(asRole(db, "app_prospecting")); // lecture avec les seuls privilèges de la prospection
   const [all, waiting, refusals] = await Promise.all([repo.projects(), repo.validatedHandoffsWithoutProject(50), repo.refusals(10)]);
   const rows = applyFilters(all, filters);
@@ -146,3 +146,6 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

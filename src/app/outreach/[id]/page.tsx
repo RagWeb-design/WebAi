@@ -7,7 +7,7 @@ import { validationBlockers } from "@/agents/outreach/validation";
 import { CHANNELS, CHANNEL_LABEL, KINDS, KIND_LABEL, VARIANT_LABEL, type Channel, type Kind, type OutreachContext } from "@/agents/outreach/types";
 import { STATUS_LABEL_FR as PIPELINE_LABEL, type LeadStatus } from "@/core/status";
 import { loadProspectingEnv } from "@/core/env";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { cancelFollowup, decide, editMessage, logReply, markSent, prepareMessages, rejectMessage, validateMessage } from "../actions";
 import { MessageChip, StatusChip, frDate } from "../ui";
@@ -35,7 +35,7 @@ const SEV_FR: Record<string, string> = { critical: "critique", major: "majeur", 
 export default async function OutreachDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const repo = new OutreachRepository(asRole(db, "app_prospecting"));
   const env = loadProspectingEnv(process.env);
   const sender = { agencyName: env.OUTREACH_AGENCY_NAME ?? null, senderName: env.OUTREACH_SENDER_NAME ?? null };
@@ -294,3 +294,6 @@ export default async function OutreachDetail({ params, searchParams }: { params:
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

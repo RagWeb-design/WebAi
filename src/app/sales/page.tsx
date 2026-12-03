@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SalesRepository } from "@/agents/sales-manager/repository";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { intake, openOpportunity, scanQuotes } from "./actions";
 import { SORTS, SORT_LABEL, STATUSES, STATUS_LABEL, applyFilters, type Filters, type Sort } from "./data";
@@ -16,7 +16,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
     sort: (SORTS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as Sort) : "attention",
     open: sp.open === "1",
   };
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const repo = new SalesRepository(asRole(db, "app_prospecting")); // lecture avec les seuls privilèges de la prospection
   const [stats, all, currencies, settings, waiting] = await Promise.all([repo.dashboard(), repo.pipeline(), repo.currencies(), repo.settings(), repo.interestedWithoutOpportunity(50)]);
   const rows = applyFilters(all, filters);
@@ -154,3 +154,6 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

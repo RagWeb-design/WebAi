@@ -8,6 +8,9 @@ export type AppRole = "app_prospecting" | "app_production" | "app_admin";
  * directement avec son propre rôle. Sert à prouver qu'un agent fonctionne avec ses seuls privilèges.
  */
 export function asRole(db: SqlClient, role: AppRole, opts?: { adminUserId?: string }): SqlClient {
+  // PostgreSQL réel (pool) : chaque requête porte son propre `SET LOCAL ROLE` dans sa transaction (voir src/db/pg.ts).
+  const scoped = (db as { scoped?: (r: AppRole, o?: { adminUserId?: string }) => SqlClient }).scoped;
+  if (typeof scoped === "function") return scoped.call(db, role, opts);
   const wrap = (base: SqlClient): SqlClient => {
     const run = async <T>(fn: () => Promise<T>): Promise<T> => {
       await base.exec(`set role ${role}`);

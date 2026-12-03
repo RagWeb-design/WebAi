@@ -1,7 +1,7 @@
 import { SECTORS, SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
 import { loadProspectingEnv } from "@/core/env";
 import { STATUS_LABEL_FR, type LeadStatus } from "@/core/status";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { launchSearch } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +45,7 @@ const TONE = {
 
 export default async function ProspectorPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const [businesses, runs] = await Promise.all([
     db.query<BusinessRow>(
       `select id, name, sector, sector_confidence, website_url, facebook_url, phone_e164, status, source, city
@@ -205,3 +205,6 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

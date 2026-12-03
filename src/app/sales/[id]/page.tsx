@@ -11,7 +11,7 @@ import {
   BILLING_LABEL, DECISION_CHANNELS, DECISION_CHANNEL_LABEL, FIELDS, FIELD_LABEL, NEGOTIATION_LABEL, PROJECT_TYPE_LABEL, REQUIRED_FOR_HANDOFF, REQUIRED_FOR_PROPOSAL, REQ_STATUS_LABEL,
   STATUS_LABEL, VERIFICATION_LABEL, VERIFICATION_METHODS, type QuoteVersion, type RequirementField, type SalesStatus,
 } from "@/agents/sales-manager/types";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import {
   addBlocker, addCatalogLine, addDiscountLine, addFreeLine, addNote, attachProof, changeTerms, confirmPayment, confirmRequirement, declarePayment, editDraft, markQuoteSent, markUnknown,
@@ -52,7 +52,7 @@ const TARGET_HELP: Partial<Record<SalesStatus, string>> = {
 export default async function SalesDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const reader = asRole(db, "app_prospecting");
   const repo = new SalesRepository(reader);
   const opp = await repo.opportunity(id);
@@ -512,3 +512,6 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

@@ -7,7 +7,7 @@ import { OutreachAdminRepository } from "@/agents/outreach/repository";
 import { CHANNELS, KINDS } from "@/agents/outreach/types";
 import { loadProspectingEnv } from "@/core/env";
 import { hashInput } from "@/core/jobs";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { processNextJob } from "@/runners/worker";
 
@@ -38,7 +38,7 @@ function sender() {
   return { agencyName: env.OUTREACH_AGENCY_NAME ?? null, senderName: env.OUTREACH_SENDER_NAME ?? null };
 }
 async function human(): Promise<OutreachAdminRepository> {
-  const { db, adminUserId } = await getDevDb();
+  const { db, adminUserId } = await getAppDb();
   return new OutreachAdminRepository(asRole(db, "app_admin", { adminUserId }), adminUserId, sender());
 }
 const back = (businessId: string) => `/outreach/${businessId}`;
@@ -54,7 +54,7 @@ export async function prepareMessages(formData: FormData): Promise<void> {
   const { businessId, intent, force } = p.data!;
   const channels = formData.getAll("channels").map(String).filter((c): c is (typeof CHANNELS)[number] => (CHANNELS as readonly string[]).includes(c));
   await finish(back(businessId), async () => {
-    const { db } = await getDevDb();
+    const { db } = await getAppDb();
     const prospecting = asRole(db, "app_prospecting");
     const open = Number((await prospecting.query<{ n: string }>("select count(*) n from agency.jobs where step = 'draft_outreach' and business_id = $1 and status in ('queued', 'running')", [businessId])).rows[0]!.n);
     if (open > 0) return { error: "Une préparation est déjà en cours pour ce prospect." };
@@ -73,7 +73,7 @@ export async function prepareMessages(formData: FormData): Promise<void> {
 export async function scanFollowups(): Promise<void> {
   let q: string;
   try {
-    const { db } = await getDevDb();
+    const { db } = await getAppDb();
     const prospecting = asRole(db, "app_prospecting");
     const key = `outreach-scan-${Date.now()}`;
     await prospecting.query("select agency.enqueue_job('draft_outreach', null, null, $1::jsonb, $2, $3)", [JSON.stringify({ scan: true }), key, hashInput({ key })]);

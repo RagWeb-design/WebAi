@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SECTORS, SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { runPendingResearch } from "./actions";
 import { SORTS, SORT_LABEL, getStats, listDossiers, type Filters, type Sort } from "./data";
@@ -16,7 +16,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
     sector: SECTORS.includes(sp.sector as Sector) ? (sp.sector as string) : "",
     sort: SORTS.includes(sp.sort as Sort) ? (sp.sort as Sort) : "completeness_asc",
   };
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const reader = asRole(db, "app_prospecting"); // lecture avec les seuls privilèges de la prospection
   const [stats, rows] = await Promise.all([getStats(reader), listDossiers(reader, filters)]);
   const filtered = filters.q !== "" || filters.status !== "" || filters.sector !== "" || sp.sort !== undefined;
@@ -193,3 +193,6 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

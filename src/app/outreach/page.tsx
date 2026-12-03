@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { scanFollowups, updateCampaign } from "./actions";
 import { SORTS, SORT_LABEL, STATUSES, STATUS_LABEL, getCampaign, getStats, listRows, type Filters, type Sort } from "./data";
@@ -17,7 +17,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
     status: (STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as Filters["status"]) : "",
     sort: (SORTS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as Sort) : "attention",
   };
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const reader = asRole(db, "app_prospecting"); // lecture avec les seuls privilèges de la prospection
   const [stats, rows, campaign] = await Promise.all([getStats(reader), listRows(reader, filters), getCampaign(reader)]);
   const filtered = filters.q !== "" || filters.status !== "" || sp.sort !== undefined;
@@ -143,3 +143,6 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

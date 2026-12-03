@@ -2,7 +2,7 @@ import { CommandCenterAdmin, ForbiddenError } from "@/agents/agency-orchestrator
 import { can } from "@/agents/agency-orchestrator/policies";
 import { CommandCenterRepository, OrchestratorRepository } from "@/agents/agency-orchestrator/repository";
 import type { Actor, Permission } from "@/agents/agency-orchestrator/types";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 
 /**
@@ -12,15 +12,15 @@ import { asRole } from "@/db/role-client";
  *    ne jamais exposer ce tableau de bord publiquement. Les rôles préparent cette authentification, ils ne la remplacent pas.
  */
 export async function reader(): Promise<CommandCenterRepository> {
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   return new CommandCenterRepository(asRole(db, "app_prospecting"));
 }
 export async function orchestratorRepo(): Promise<OrchestratorRepository> {
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   return new OrchestratorRepository(asRole(db, "app_prospecting"));
 }
 export async function human(): Promise<CommandCenterAdmin> {
-  const { db, adminUserId } = await getDevDb();
+  const { db, adminUserId } = await getAppDb();
   const sender = { agencyName: process.env["OUTREACH_AGENCY_NAME"] ?? null, senderName: process.env["OUTREACH_SENDER_NAME"] ?? null };
   return new CommandCenterAdmin(asRole(db, "app_admin", { adminUserId }), adminUserId, sender);
 }

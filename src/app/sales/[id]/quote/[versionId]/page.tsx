@@ -5,7 +5,7 @@ import { quoteRows, verifyIntegrity } from "@/agents/sales-manager/quotes";
 import { formatMoney } from "@/agents/sales-manager/money";
 import { SalesRepository } from "@/agents/sales-manager/repository";
 import { VERSION_STATUS_LABEL } from "@/agents/sales-manager/types";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { PrintButton } from "../../../print-button";
 
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 /** Devis imprimable (les menus de la plateforme sont masqués à l'impression). Aucun envoi : l'impression ou le PDF servent à un envoi MANUEL. */
 export default async function QuotePrintPage({ params }: { params: Promise<{ id: string; versionId: string }> }) {
   const { id, versionId } = await params;
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const repo = new SalesRepository(asRole(db, "app_prospecting"));
   const v = await repo.version(versionId);
   if (!v || v.opportunityId !== id) notFound();

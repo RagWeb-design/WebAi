@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
 import type { ProfileSection } from "@/agents/business-research/dossier";
 import { STATUS_LABEL_FR, type LeadStatus } from "@/core/status";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { refreshDossier } from "../actions";
 import { getDossier } from "../data";
@@ -56,7 +56,7 @@ function Items({ section, empty }: { section: ProfileSection; empty: string }) {
 export default async function DossierPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const detail = await getDossier(asRole(db, "app_prospecting"), id);
   if (!detail) notFound();
   const b = detail.business;
@@ -346,3 +346,6 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

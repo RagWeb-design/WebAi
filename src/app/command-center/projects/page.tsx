@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { OnboardingRepository } from "@/agents/client-onboarding/repository";
 import { PROJECT_STATUSES, PROJECT_STATUS_LABEL, type ProjectStatus } from "@/agents/client-onboarding/types";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { allowed, session } from "../data";
 import { Denied, Empty, PageHeader, Section, Stat, StatGrid, border, btn, field, frDate, money, muted, table } from "../ui";
@@ -13,7 +13,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   if (!allowed(s, "projects.view")) return <Denied permission="projects.view" role={s.me.role} />;
   const status = (PROJECT_STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as ProjectStatus) : undefined;
   const q = (sp.q ?? "").slice(0, 80).toLowerCase();
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const all = await new OnboardingRepository(asRole(db, "app_prospecting")).projects();
   const rows = all.filter((p) => (!status || p.status === status) && (!q || `${p.companyName} ${p.reference}`.toLowerCase().includes(q)));
   const open = all.filter((p) => !["delivered", "cancelled"].includes(p.status));

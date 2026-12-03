@@ -9,7 +9,7 @@ import {
   PHASES, PHASE_LABEL, PRIORITIES, PRIORITY_LABEL, PROJECT_STATUS_LABEL, TASK_STATUSES, TASK_STATUS_LABEL, TECH_KIND_LABEL, TECH_STATUS_LABEL, TEST_RESULTS, TEST_RESULT_LABEL, VALIDATION_KINDS,
   VALIDATION_LABEL, DECISIONS, DECISION_LABEL,
 } from "@/agents/client-onboarding/types";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import * as A from "../actions";
 import { Confirm, DecisionChip, InfoChip, ResultChip, Section, SpecChip, StatusChip, TaskChip, border, btn, btnStrong, field, frDate, money, muted } from "../ui";
@@ -35,7 +35,7 @@ const Table = ({ head, children, min = "40rem" }: { head: string[]; children: Re
 export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const repo = new OnboardingRepository(asRole(db, "app_prospecting"));
   const project = await repo.project(id);
   if (!project) notFound();
@@ -394,3 +394,6 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

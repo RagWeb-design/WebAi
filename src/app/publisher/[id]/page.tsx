@@ -5,7 +5,7 @@ import { resolveHosting } from "@/agents/demo-publisher/hosting";
 import { PublisherRepository, SCOPE_OF, type EventKind } from "@/agents/demo-publisher/repository";
 import { effectiveState, evaluateGates, type RefusalCode } from "@/agents/demo-publisher/rules";
 import { loadProspectingEnv } from "@/core/env";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { deactivate, grantShare, prepareExport, revokeShare } from "../actions";
 import { PublicationChip, ReviewChip, ShareChip, VerdictChip, bytesFr, frDate } from "../ui";
@@ -49,7 +49,7 @@ const border = { borderColor: "var(--line)" } as const;
 export default async function PublisherDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const repo = new PublisherRepository(asRole(db, "app_prospecting"));
   const loaded = await repo.loadBuild(id);
   if (!loaded) notFound();
@@ -220,3 +220,6 @@ export default async function PublisherDetail({ params, searchParams }: { params
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

@@ -210,6 +210,22 @@ Limites et intégrations à activer : voir `docs/CLIENT-ONBOARDING.md` (comptes,
 Limites : pas d'authentification (identité déclarée) ; la priorité ordonne le dépôt, pas la réclamation (FIFO) ; une tâche en cours n'est pas interruptible ; une passe de l'orchestrateur se lance à la main.
 Détails : `docs/AGENCY-COMMAND-CENTER.md`.
 
+## Déploiement Vercel (branche `deployment/vercel-production`) : préparé, recetté en local sur PostgreSQL 16 réel, non déployé
+
+| Élément | État | Vérification |
+|---|---|---|
+| Adaptateur `pg` : un rôle de connexion minimal, `SET LOCAL ROLE` par transaction, compatible pooler | Construit | `tests/pg-real.test.ts` (12 tests ; 10 exigent `RECETTE_PG_URL`) |
+| Protection d'accès temporaire (proxy Basic + jeton interne revérifié), fermée par défaut | Construite | `tests/access-gate.test.ts`, 401/503 constatés sur build de production |
+| Fichiers générés en base (migration 16, `agency.file_objects`) | Construit | `tests/pg-real.test.ts`, aperçu, captures et ZIP servis depuis PostgreSQL |
+| Garde-fou des migrations distantes (identité, confirmation, base neuve) | Construit | `tests/access-gate.test.ts` |
+| Migrations 1 → 16 sur PostgreSQL 16 réel, rôles non superutilisateur | Vérifié (base locale jetable) | `scripts/db-remote.ts migrate` |
+| Parcours sur build de production + PostgreSQL réel (Chromium local) : 21 pages, prospection, audit, recherche, démonstration + captures, validation humaine, autorisation de partage, export ZIP, téléchargement, ventes/outreach/onboarding (balayages), demande + passe de l'orchestrateur, worker externe | Vérifié en local | recette de la session, journal serveur sans erreur |
+| Chromium dans les fonctions Vercel | **Indisponible** | Builder non validable sur Vercel seul : worker externe (D-076) |
+| Supabase distant, projet Vercel, URL Preview | **Non faits** | en attente de l'identité du projet Supabase et de l'accès à l'équipe Vercel |
+
+Non vérifié sur PostgreSQL réel par l'interface : devis → PDF, documents de vente/onboarding (couverts par les tests PGlite, pas par un parcours réel), démonstrations `npm run demo:*` (elles utilisent des astuces réservées au superutilisateur).
+Détails et marche à suivre : `docs/DEPLOYMENT-VERCEL.md`.
+
 ## Non construit
 
 Provisionnement réel (P3, tâche `provision`), création réelle de comptes Vercel / Supabase, achat de domaine, déploiement, Supabase distant, Google Places réel, authentification du tableau de bord (les rôles du centre de contrôle la préparent mais ne la remplacent pas), planification automatique des passes de l'orchestrateur.

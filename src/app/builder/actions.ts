@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { BuilderReviewRepository } from "@/agents/website-builder/repository";
 import { hashInput } from "@/core/jobs";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { buildProspectingHandlers } from "@/runners/handlers";
 import { startProspectingRunner } from "@/runners/prospecting";
@@ -21,7 +21,7 @@ const MAX_BUILDS_PER_HOUR = 30;
  */
 async function processBuilds(max: number): Promise<{ done: number; retry: number; failed: number; needsHuman: number; error?: string }> {
   const runner = startProspectingRunner(process.env);
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const prospecting = asRole(db, "app_prospecting");
   const { handlers, close } = buildProspectingHandlers({ db: prospecting, env: runner.env });
   const out = { done: 0, retry: 0, failed: 0, needsHuman: 0, error: undefined as string | undefined };
@@ -67,7 +67,7 @@ export async function startBuild(formData: FormData): Promise<void> {
   const back = (p: URLSearchParams) => redirect(`${from && /^\/builder\/[0-9a-f-]{36}$/i.test(from) ? from : "/builder"}?${p.toString()}`);
   const params = new URLSearchParams();
   try {
-    const { db } = await getDevDb();
+    const { db } = await getAppDb();
     const prospecting = asRole(db, "app_prospecting");
     const lim = (await prospecting.query<{ pending: string; recent: string; hour: string }>(
       `select count(*) filter (where business_id = $1 and status in ('queued', 'running')) as pending,
@@ -100,7 +100,7 @@ export async function reviewBuild(formData: FormData): Promise<void> {
   const { buildId, decision, note } = parsed.data!;
   const params = new URLSearchParams();
   try {
-    const { db, adminUserId } = await getDevDb();
+    const { db, adminUserId } = await getAppDb();
     const r = await new BuilderReviewRepository(asRole(db, "app_admin", { adminUserId }), adminUserId).review(buildId, decision, note?.trim() || null);
     if (r.ok) params.set("ok", decision === "validated" ? "Démonstration marquée comme validée (aucun partage n'a été effectué)." : "Démonstration marquée « à corriger ».");
     else params.set("error", r.reason);

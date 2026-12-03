@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { hashInput } from "@/core/jobs";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { startProspectingRunner } from "@/runners/prospecting";
 import { buildProspectingHandlers } from "@/runners/handlers";
@@ -22,7 +22,7 @@ export async function runPendingAudits(): Promise<void> {
   const params = new URLSearchParams();
   try {
     const runner = startProspectingRunner(process.env);
-    const { db } = await getDevDb();
+    const { db } = await getAppDb();
     const prospecting = asRole(db, "app_prospecting");
     const { handlers, close } = buildProspectingHandlers({ db: prospecting, env: runner.env });
     let done = 0;
@@ -56,7 +56,7 @@ export async function rerunAudit(formData: FormData): Promise<void> {
   const params = new URLSearchParams();
   try {
     const runner = startProspectingRunner(process.env);
-    const { db } = await getDevDb();
+    const { db } = await getAppDb();
     const input = { businessId, force: true, at: Date.now() };
     await db.query("select agency.enqueue_job('audit', $1::uuid, null, $2::jsonb, $3, $4)", [
       businessId, JSON.stringify({ businessId, force: true }), `audit-rerun-${hashInput(input)}`, hashInput(input),

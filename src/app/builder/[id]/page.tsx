@@ -4,7 +4,7 @@ import { SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
 import { STAGES } from "@/agents/website-builder/engine";
 import type { Check } from "@/agents/website-builder/validate";
 import { STATUS_LABEL_FR as LEAD_STATUS_FR, type LeadStatus } from "@/core/status";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { reviewBuild, startBuild } from "../actions";
 import { getBuild } from "../data";
@@ -66,7 +66,7 @@ function CheckList({ checks }: { checks: Check[] }) {
 export default async function BuildPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const b = await getBuild(asRole(db, "app_prospecting"), id);
   if (!b) notFound();
   const device = sp.device === "mobile" || sp.device === "tablet" || sp.device === "desktop" ? sp.device : "desktop";
@@ -277,3 +277,6 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

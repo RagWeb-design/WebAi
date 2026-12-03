@@ -5,7 +5,7 @@ import { z } from "zod";
 import { SECTORS } from "@/agents/prospector/classify";
 import { ProspectorAgent, createProvider } from "@/agents/prospector/prospector";
 import { hashInput } from "@/core/jobs";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { startProspectingRunner } from "@/runners/prospecting";
 import { processNextJob } from "@/runners/worker";
@@ -42,7 +42,7 @@ export async function launchSearch(formData: FormData): Promise<void> {
     return back({ error: "Google Places est facturé : cochez la confirmation pour lancer cette recherche." });
   }
 
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const provider = createProvider(runner.env);
   const payload = { sector, city, limit, trigger: "manual" as const };
   const input = { ...payload, at: Date.now() };

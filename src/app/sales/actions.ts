@@ -8,7 +8,7 @@ import { applyBps, MoneyError, parseMoneyInput } from "@/agents/sales-manager/mo
 import { DECISION_CHANNELS, FIELDS, PRICE_KINDS, PROJECT_TYPES, VERIFICATION_METHODS, type QuoteLine, type SalesStatus, STATUSES } from "@/agents/sales-manager/types";
 import { parseRequirementValue } from "@/agents/sales-manager/qualification";
 import { hashInput } from "@/core/jobs";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { processNextJob } from "@/runners/worker";
 
@@ -33,7 +33,7 @@ async function finish(target: string, run: () => Promise<Outcome>): Promise<neve
   return redirect(`${target}?${new URLSearchParams(out).toString()}`);
 }
 async function human(): Promise<SalesAdminRepository> {
-  const { db, adminUserId } = await getDevDb();
+  const { db, adminUserId } = await getAppDb();
   return new SalesAdminRepository(asRole(db, "app_admin", { adminUserId }), adminUserId);
 }
 const back = (oppId: string) => `/sales/${oppId}`;
@@ -44,7 +44,7 @@ const optText = (max: number) => z.string().trim().max(max).optional().transform
 // ============================================================ agent : préparer ============================================================
 
 async function runAgent(payload: Record<string, unknown>, businessId: string | null): Promise<{ ok: boolean; message: string }> {
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const prospecting = asRole(db, "app_prospecting");
   const input = { ...payload, at: Date.now() };
   await prospecting.query("select agency.enqueue_job('follow_up', $1::uuid, null, $2::jsonb, $3, $4)", [businessId, JSON.stringify(payload), `sales-manual-${hashInput(input)}`, hashInput(input)]);

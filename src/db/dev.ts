@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { applyMigrations } from "./migrations";
+import { createPgClient } from "./pg";
 import { createPgliteClient } from "./pglite";
 import type { SqlClient } from "./sql";
 
@@ -19,10 +20,24 @@ export interface DevDb {
 }
 
 /** `AGENCY_DEV_DB_DIR` isole une base de démonstration ou de test navigateur (jamais lue en production) ; par défaut `.data/dev-db`. */
+/**
+ * Recette sur un PostgreSQL RÉEL ET LOCAL (scripts uniquement) : `AGENCY_RECETTE_DATABASE_URL` redirige les scripts de démonstration vers une base locale
+ * (localhost seulement, jamais un hôte distant) pour exercer les mêmes parcours avec de vrais rôles. Refusé en production et pour tout hôte non local.
+ */
+async function recetteDb(url: string): Promise<DevDb> {
+  const host = new URL(url).hostname;
+  if (host !== "localhost" && host !== "127.0.0.1") throw new Error("AGENCY_RECETTE_DATABASE_URL n'accepte qu'une base locale.");
+  const admin = process.env.AGENCY_RECETTE_ADMIN_USER_ID ?? "";
+  if (!/^[0-9a-f-]{36}$/i.test(admin)) throw new Error("AGENCY_RECETTE_ADMIN_USER_ID (UUID déclaré dans agency.admins) est obligatoire.");
+  const pg = createPgClient({ connectionString: url, disableTls: true });
+  return { db: Object.assign(pg.scoped("app_prospecting"), { scoped: pg.scoped }), adminUserId: admin };
+}
+
 export function getDevDb(dataDir: string = process.env.AGENCY_DEV_DB_DIR ?? join(process.cwd(), ".data", "dev-db")): Promise<DevDb> {
   if (process.env.NODE_ENV === "production") {
     throw new Error("La base de développement locale n'est pas disponible en production.");
   }
+  if (process.env.AGENCY_RECETTE_DATABASE_URL) return (g[KEY] ??= recetteDb(process.env.AGENCY_RECETTE_DATABASE_URL));
   g[KEY] ??= init(dataDir);
   return g[KEY]!;
 }

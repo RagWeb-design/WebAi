@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SalesRepository } from "@/agents/sales-manager/repository";
 import { BILLING_LABEL, PRICE_KINDS, PRICE_KIND_LABEL, PROJECT_TYPES, PROJECT_TYPE_LABEL } from "@/agents/sales-manager/types";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { saveCurrency, saveDiscount, saveItem, saveMethod, savePrice, saveSettings } from "../actions";
 import { border, btn, btnStrong, field, money } from "../ui";
@@ -20,7 +20,7 @@ function Block({ id, title, hint, children }: { id: string; title: string; hint?
 /** Configuration commerciale : l'administrateur fixe les tarifs. L'agent n'en invente aucun et ne peut rien modifier ici. */
 export default async function PricingPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const repo = new SalesRepository(asRole(db, "app_prospecting"));
   const [currencies, catalog, discounts, methods, settings] = await Promise.all([repo.currencies(), repo.catalog(), repo.discounts(), repo.paymentMethods(), repo.settings()]);
   const active = currencies.filter((c) => c.active);

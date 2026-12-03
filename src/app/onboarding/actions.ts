@@ -11,7 +11,7 @@ import {
 import { changeRequestSchema, checkUpload, clientDecisionSchema, infoUpdateSchema, notApplicableSchema, taskSchema } from "@/agents/client-onboarding/validation";
 import { summarize } from "@/agents/client-onboarding/testing";
 import { hashInput } from "@/core/jobs";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { processNextJob } from "@/runners/worker";
 
@@ -32,7 +32,7 @@ async function finish(target: string, run: () => Promise<Outcome>): Promise<neve
   return redirect(`${target}?${new URLSearchParams(out).toString()}`);
 }
 async function human(): Promise<OnboardingAdminRepository> {
-  const { db, adminUserId } = await getDevDb();
+  const { db, adminUserId } = await getAppDb();
   return new OnboardingAdminRepository(asRole(db, "app_admin", { adminUserId }), adminUserId);
 }
 const back = (id: string) => `/onboarding/${id}`;
@@ -44,7 +44,7 @@ const yes = z.literal("yes");
 // ============================================================ agent : préparer ============================================================
 
 async function runAgent(payload: Record<string, unknown>, businessId: string | null): Promise<{ ok: boolean; message: string }> {
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const prospecting = asRole(db, "app_prospecting");
   const input = { ...payload, at: Date.now() };
   await prospecting.query("select agency.enqueue_job('prepare_package', $1::uuid, null, $2::jsonb, $3, $4)", [businessId, JSON.stringify(payload), `onb-manual-${hashInput(input)}`, hashInput(input)]);
@@ -296,7 +296,7 @@ export async function signDelivery(formData: FormData): Promise<void> {
   const p = z.object({ projectId: uuid, clientSignatory: text(2, 120), signatureEvidence: text(10, 1000), deliveredOn: dateStr, confirm: yes }).safeParse(Object.fromEntries(formData));
   if (!p.success) invalid();
   await finish(back(p.data!.projectId), async () => {
-    const { db, adminUserId } = await getDevDb();
+    const { db, adminUserId } = await getAppDb();
     const h = new OnboardingAdminRepository(asRole(db, "app_admin", { adminUserId }), adminUserId);
     const project = await h.project(p.data!.projectId);
     const money = await h.money(p.data!.projectId);

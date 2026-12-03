@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
 import { CLASSIFICATION_LABEL_FR, type Finding } from "@/agents/website-auditor/types";
 import { STATUS_LABEL_FR, type LeadStatus } from "@/core/status";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { rerunAudit } from "../actions";
 import { getAudit } from "../data";
 import { CONFIDENCE_FR, CategoryBars, ClassChip, PriorityChip, SEVERITY_LABEL, SEVERITY_ORDER, SeverityChip, frDate } from "../ui";
@@ -17,7 +17,7 @@ const CATEGORY_FR: Record<string, string> = {
 export default async function AuditPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const a = await getAudit(db, id);
   if (!a) notFound();
   const b = a.business;
@@ -270,3 +270,6 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

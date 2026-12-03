@@ -16,6 +16,8 @@
     "check": "npm run typecheck && npm run test",
     "db:local:reset": "tsx scripts/db-local-reset.ts",
     "agent:prospect": "tsx scripts/run-prospector.ts",
+    "agent:worker": "tsx scripts/worker.ts",
+    "db:remote": "tsx scripts/db-remote.ts",
     "agent:audit": "tsx scripts/run-auditor.ts",
     "demo:auditor": "tsx scripts/demo-auditor.ts",
     "demo:research": "tsx scripts/demo-research.ts",

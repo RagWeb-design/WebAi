@@ -1,5 +1,5 @@
 import { SalesRepository } from "@/agents/sales-manager/repository";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string; docId: string }> }): Promise<Response> {
   const { id, docId } = await ctx.params;
   if (!UUID.test(id) || !UUID.test(docId)) return new Response("Introuvable", { status: 404 });
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const repo = new SalesRepository(asRole(db, "app_prospecting"));
   const owned = (await repo.documents(id)).some((d) => d.id === docId);
   const doc = owned ? await repo.document(docId) : null;

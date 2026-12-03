@@ -349,3 +349,31 @@ tentatives (`cmd_job_runs`) et événements sont en ajout seul ; rien n'est supp
 ## D-071 · `AGENCY_DEV_DB_DIR` isole les démonstrations et les tests navigateur
 La base de développement s'ouvre par défaut dans `.data/dev-db` ; la variable `AGENCY_DEV_DB_DIR` la redirige (jamais lue en production, qui reste refusée). Les tests navigateur et les démonstrations sur données
 fictives n'ouvrent ainsi jamais `.data/`.
+
+## D-072 · Accès à PostgreSQL réel par un rôle de connexion minimal (`app_web`)
+En production l'interface se connecte avec `app_web` (LOGIN, NOINHERIT), membre de `app_prospecting` et `app_admin` **seulement** : jamais `app_production`. Chaque requête s'exécute dans une transaction
+`begin; set local role <rôle>; select set_config('app.admin_user_id', …, true); … commit` : compatible avec le pooler Supabase en mode transaction (port 6543), sans état de session qui fuit d'une requête à l'autre.
+`app_web` n'a aucun droit direct sur les tables. Le TLS est vérifié (CA optionnelle `DATABASE_SSL_CA`) ; désactivable uniquement vers localhost.
+
+## D-073 · `getAppDb()` : un seul point d'entrée, PGlite jamais en production
+Développement et tests : PGlite (`getDevDb`), inchangé. Production (`NODE_ENV=production`, y compris les déploiements Preview de Vercel) : `pg`, refusé sans `DATABASE_URL` et sans `APP_ADMIN_USER_ID`.
+`getDevDb` reste refusé en production. Les scripts de recette peuvent viser une base **locale** (`AGENCY_RECETTE_DATABASE_URL`, hôte localhost uniquement).
+
+## D-074 · Protection d'accès temporaire, fermée par défaut, en deux couches
+`src/proxy.ts` exige HTTP Basic sur TOUTES les requêtes (pages, actions serveur, routes, téléchargements) ; sans `APP_ACCESS_USER`/`APP_ACCESS_PASSWORD` (≥ 20 caractères) la production répond 503. Le proxy injecte un
+jeton dérivé dans un en-tête interne que `getAppDb()` revérifie : un oubli côté proxy ne donne jamais accès aux données. Ce n'est PAS une authentification d'utilisateurs (D-069 reste vrai) : un secret partagé, à
+remplacer avant tout usage public. Cacher un bouton n'est pas une protection : le refus est côté serveur.
+
+## D-075 · Fichiers générés en base (migration 16), pas sur disque
+Le disque de Vercel est en lecture seule et éphémère. Les démonstrations et captures d'écran sont stockées dans `agency.file_objects` (bytea, RLS, ≤ 20 Mo par objet, chemins validés par liste fermée) via `PgDemoStore` et
+`PgScreenshotStore`. `createStores()` choisit le backend : production → PostgreSQL ; hors production → disque comme avant ; des dossiers explicites forcent le disque (isolation des démonstrations). Le ZIP du Publisher est
+reconstruit depuis ces fichiers ; les documents commerciaux et d'onboarding étaient déjà en base ; le devis PDF est du JavaScript pur.
+
+## D-076 · Chromium n'existe pas dans les fonctions Vercel : worker externe sur la MÊME file
+Auditor (rendu navigateur) et Builder (validation mobile/tablette/ordinateur) exigent Chromium. Sur Vercel : `AUDITOR_BROWSER_ENABLED=false`, `BUILDER_BROWSER_ENABLED=false`. Aucune fonctionnalité n'est supprimée :
+le Builder génère le site mais NE le déclare PAS validé sans navigateur (la tâche reste en file, avec son motif). `scripts/worker.ts` (`npm run agent:worker`) tourne sur une machine avec Chromium, se connecte avec `app_web`,
+agit sous `app_prospecting` et réclame les mêmes tâches par `agency.claim_job`. `agency.jobs` reste l'unique file.
+
+## D-077 · Migrations distantes : identité vérifiée, confirmation explicite, base neuve seulement
+`scripts/db-remote.ts` refuse toute cible sans `--project-ref` égal à la référence de la chaîne, sans `--confirm I-CONFIRM-<ref>`, ou dont la référence figure dans `FORBIDDEN_PROJECT_REFS` (HEALTH PLATFORM). Il refuse
+une base qui n'est pas neuve (schémas ou tables `public` étrangers). Les migrations s'exécutent par l'humain, depuis sa machine ; aucun secret ne transite par la conversation, GitHub ou le dépôt.

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
 import { CLASSIFICATION_LABEL_FR, PRIORITY_LABEL_FR, type Classification, type PriorityLevel } from "@/agents/website-auditor/types";
-import { getDevDb } from "@/db/dev";
+import { getAppDb } from "@/db/app-db";
 import { runPendingAudits } from "./actions";
 import { getStats, listAudits, type Filters } from "./data";
 import { ClassChip, PriorityChip, frDate } from "./ui";
@@ -18,7 +18,7 @@ export default async function AuditorPage({ searchParams }: { searchParams: Prom
     classification: CLASSES.includes(sp.classification as Classification) ? (sp.classification as Classification) : "",
     priority: PRIOS.includes(sp.priority as PriorityLevel) ? (sp.priority as PriorityLevel) : "",
   };
-  const { db } = await getDevDb();
+  const { db } = await getAppDb();
   const [stats, rows] = await Promise.all([getStats(db), listAudits(db, filters)]);
   const filtered = filters.q !== "" || filters.classification !== "" || filters.priority !== "";
 
@@ -189,3 +189,6 @@ export default async function AuditorPage({ searchParams }: { searchParams: Prom
     </div>
   );
 }
+
+/** Les actions de cette page peuvent exécuter un agent : durée maximale d'une fonction Vercel (plafond du forfait gratuit avec Fluid Compute). */
+export const maxDuration = 300;

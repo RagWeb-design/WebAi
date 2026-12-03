@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { BusinessResearchAgent } from "@/agents/business-research/agent";
 import { ProspectorAgent, createProvider } from "@/agents/prospector/prospector";
 import { DemoPublisherAgent } from "@/agents/demo-publisher/agent";
@@ -7,16 +6,15 @@ import { OutreachAgent } from "@/agents/outreach/agent";
 import { SalesManagerAgent } from "@/agents/sales-manager/agent";
 import { WebsiteBuilderAgent } from "@/agents/website-builder/agent";
 import { DisabledSiteBrowser, PlaywrightSiteBrowser, type SiteBrowser } from "@/agents/website-builder/browser";
-import { LocalDemoStore } from "@/agents/website-builder/store";
 import { WebsiteAuditorAgent } from "@/agents/website-auditor/auditor";
 import type { FetcherLike } from "@/agents/website-auditor/audit-engine";
 import { DisabledBrowserAnalyzer, PlaywrightAnalyzer, type BrowserAnalyzer } from "@/agents/website-auditor/browser";
 import { createPsiProvider } from "@/agents/website-auditor/psi";
 import { DEFAULT_USER_AGENT, SafeFetcher } from "@/agents/website-auditor/safe-fetch";
-import { LocalScreenshotStore } from "@/agents/website-auditor/screenshots";
 import type { NetworkPolicy, Resolver } from "@/agents/website-auditor/ssrf";
 import type { ProspectingEnv } from "@/core/env";
 import type { SqlClient } from "@/db/sql";
+import { createStores } from "./stores";
 import type { Handlers } from "./worker";
 
 export interface HandlerOptions {
@@ -39,9 +37,7 @@ export interface HandlerOptions {
   siteBrowser?: SiteBrowser;
 }
 
-export const DEFAULT_SCREENSHOT_DIR = join(process.cwd(), ".data", "screenshots");
-export const DEFAULT_DEMO_DIR = join(process.cwd(), ".data", "demos");
-export const DEFAULT_BUILDER_SHOT_DIR = join(process.cwd(), ".data", "builder-shots");
+export { DEFAULT_BUILDER_SHOT_DIR, DEFAULT_DEMO_DIR, DEFAULT_SCREENSHOT_DIR } from "./paths";
 
 /**
  * Assemble les agents du runner de prospection. Chaque agent reçoit le MÊME client de base : celui du rôle
@@ -49,10 +45,11 @@ export const DEFAULT_BUILDER_SHOT_DIR = join(process.cwd(), ".data", "builder-sh
  */
 export function buildProspectingHandlers(opts: HandlerOptions): { handlers: Handlers; close: () => Promise<void> } {
   const { db, env } = opts;
+  const stores = createStores(db, process.env, { demoDir: opts.demoDir, screenshotDir: opts.screenshotDir });
   const browser: BrowserAnalyzer =
-    opts.browser ?? (env.AUDITOR_BROWSER_ENABLED ? new PlaywrightAnalyzer({ store: new LocalScreenshotStore(opts.screenshotDir ?? DEFAULT_SCREENSHOT_DIR) }) : new DisabledBrowserAnalyzer());
+    opts.browser ?? (env.AUDITOR_BROWSER_ENABLED ? new PlaywrightAnalyzer({ store: stores.auditShots }) : new DisabledBrowserAnalyzer());
   const siteBrowser: SiteBrowser =
-    opts.siteBrowser ?? (env.BUILDER_BROWSER_ENABLED ? new PlaywrightSiteBrowser(new LocalScreenshotStore(DEFAULT_BUILDER_SHOT_DIR)) : new DisabledSiteBrowser());
+    opts.siteBrowser ?? (env.BUILDER_BROWSER_ENABLED ? new PlaywrightSiteBrowser(stores.builderShots) : new DisabledSiteBrowser());
   const createFetcher = (): FetcherLike =>
     opts.fetcherFactory?.() ?? new SafeFetcher({
       userAgent: DEFAULT_USER_AGENT,
@@ -62,7 +59,7 @@ export function buildProspectingHandlers(opts: HandlerOptions): { handlers: Hand
     });
   const publisher = new DemoPublisherAgent({
     db,
-    store: new LocalDemoStore(opts.demoDir ?? DEFAULT_DEMO_DIR),
+    store: stores.demo,
     exportTtlDays: env.PUBLISHER_EXPORT_TTL_DAYS,
     hosting: { settings: { enabled: env.PUBLISHER_HOSTING_ENABLED, providerId: env.PUBLISHER_HOSTING_PROVIDER ?? null } }, // aucun fournisseur n'existe : refusé
   });
@@ -94,7 +91,7 @@ export function buildProspectingHandlers(opts: HandlerOptions): { handlers: Hand
     build_demo: new WebsiteBuilderAgent({
       db,
       browser: siteBrowser,
-      store: new LocalDemoStore(opts.demoDir ?? DEFAULT_DEMO_DIR),
+      store: stores.demo,
       ttlDays: env.BUILDER_DEMO_TTL_DAYS,
       browserTimeoutMs: env.BUILDER_BROWSER_TIMEOUT_SECONDS * 1000,
     }),

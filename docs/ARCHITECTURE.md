@@ -75,3 +75,8 @@ Couche de **supervision et de coordination** au-dessus des huit agents (`src/age
 agent : il ne figure pas dans le registre, n'exécute rien, n'envoie rien. Il garde **une seule file** (`agency.jobs`) : ses demandes (`cmd_dispatches`) ne passent que par `agency.enqueue_job`. Les dépendances
 automatiques sont dérivées des contrats d'agents ; les relais humains (publication → message, réponse → opportunité, devis accepté → projet) restent humains. Les validations sont une file **dérivée** des
 modules, liées à la version exacte vue ; les finances ne lisent que les paiements confirmés. Rôles à droits précis (base = source de vérité), identité **déclarée, non authentifiée**. Voir `docs/AGENCY-COMMAND-CENTER.md`.
+
+## Déploiement Vercel
+Interface Next.js sur Vercel (fonctions Node, `maxDuration` 300 s sur les pages qui traitent des tâches), base PostgreSQL dans un projet Supabase dédié, file unique `agency.jobs`. Accès aux données par `getAppDb()`
+(rôle `app_web`, `SET LOCAL ROLE` par transaction), protégé par `src/proxy.ts`. Fichiers générés dans `agency.file_objects`. Chromium absent de Vercel : worker externe (`npm run agent:worker`) sur la même file.
+Voir `docs/DEPLOYMENT-VERCEL.md`, D-072 à D-077.
