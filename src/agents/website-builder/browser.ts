@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
+import type { Browser, BrowserContext, Page } from "playwright-core"; // types seulement : le module n'est chargé qu'au lancement (absent des fonctions Vercel)
 import type { ScreenshotStore } from "../website-auditor/screenshots";
 import type { Check } from "./validate";
 import type { RenderMode, SiteFile } from "./render";
@@ -132,7 +132,10 @@ export class PlaywrightSiteBrowser implements SiteBrowser {
   constructor(private readonly store: ScreenshotStore) {}
 
   private async launch(): Promise<Browser> {
-    this.browser ??= await chromium.launch({ headless: true });
+    if (!this.browser) {
+      const { chromium } = await import("playwright-core"); // chargement différé : importé seulement quand le navigateur est activé
+      this.browser = await chromium.launch({ headless: true });
+    }
     return this.browser;
   }
 
