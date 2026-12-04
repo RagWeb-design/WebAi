@@ -69,7 +69,7 @@ Garde-fous du script : refus si la référence de la chaîne n'est pas celle de 
 DATABASE_URL='postgresql://app_web.<réf>:…@<pooler>:6543/postgres' AUDITOR_BROWSER_ENABLED=true BUILDER_BROWSER_ENABLED=true npm run agent:worker
 ```
 
-À lancer sur une machine avec Chromium (`npx playwright-core install chromium`). Option `--once` pour une seule passe. Le worker refuse un rôle propriétaire et toute variable d'infrastructure ; il agit sous `app_prospecting`. Sans lui, sur Vercel seul : audits sans rendu navigateur (les critères non vérifiables restent « inconnus »), démonstrations générées mais jamais déclarées validées.
+Procédure complète, sécurisée et sans service payant : voir [WORKER-EXTERNE.md](WORKER-EXTERNE.md) (poste Windows, `scripts/worker-windows.ps1`). À lancer sur une machine avec Chromium (`npx playwright-core install chromium`). Option `--once` pour une seule passe. Le worker refuse un rôle propriétaire et toute variable d'infrastructure ; il agit sous `app_prospecting`. Sans lui, sur Vercel seul : audits sans rendu navigateur (les critères non vérifiables restent « inconnus »), démonstrations générées mais jamais déclarées validées.
 
 ## 6. Recette réalisée (locale, PostgreSQL 16 réel, build de production, `next start`)
 

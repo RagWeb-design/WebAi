@@ -11,6 +11,7 @@ next-env.d.ts
 .env
 .env.*
 !.env.example
+!.env.worker.example
 
 # base de développement locale (PGlite) et fichiers temporaires
 .data/
