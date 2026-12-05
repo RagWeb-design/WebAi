@@ -14,6 +14,7 @@ import { asRole } from "@/db/role-client";
 import * as A from "../actions";
 import { Confirm, DecisionChip, InfoChip, ResultChip, Section, SpecChip, StatusChip, TaskChip, border, btn, btnStrong, field, frDate, money, muted } from "../ui";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { ProgressSteps } from "@/components/ui/steps";
 import { Notice as UiNotice } from "@/components/ui/notice";
 import { DataTable } from "@/components/ui/data-table";
 
@@ -59,17 +60,19 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-10">
       <header className="grid gap-3">
-        <Link href="/onboarding" className="text-sm underline" style={muted}>← Tous les projets</Link>
+        <Link href="/onboarding" className="text-sm underline text-muted">← Tous les projets</Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold">{project.companyName}</h1>
           <StatusChip status={project.status} />
-          <span className="text-sm" style={muted}>{project.reference}</span>
+          <span className="text-sm text-muted">{project.reference}</span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full" style={{ background: "var(--surface)" }} role="progressbar" aria-valuenow={progressOf(project.status)} aria-valuemin={0} aria-valuemax={100} aria-label="Avancement du cycle de vie">
           <div className="h-full rounded-full" style={{ width: `${progressOf(project.status)}%`, background: "var(--accent, #2563eb)" }} />
         </div>
-        <ol className="flex flex-wrap gap-x-4 gap-y-1 text-xs" style={muted}>{LIFECYCLE.map((s) => <li key={s} style={s === project.status ? { fontWeight: 700, color: "inherit" } : undefined}>{PROJECT_STATUS_LABEL[s]}</li>)}</ol>
-        <nav aria-label="Sections" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">{toc.map(([a, l]) => <a key={a} href={`#${a}`} className="underline underline-offset-2">{l}</a>)}</nav>
+        <ProgressSteps label="Étapes du projet" current={project.status} steps={LIFECYCLE.map((s) => ({ key: s, label: PROJECT_STATUS_LABEL[s] }))} />
+        <nav aria-label="Sections" data-own-toc className="sticky top-14 z-20 -mx-4 overflow-x-auto border-b border-line bg-bg/95 px-4 py-2 backdrop-blur md:static md:mx-0 md:overflow-visible md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+          <div className="flex w-max gap-2 text-sm md:w-auto md:flex-wrap">{toc.map(([a, l]) => <a key={a} href={`#${a}`} className="inline-flex min-h-10 items-center whitespace-nowrap rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 font-medium hover:bg-[var(--surface-2)]">{l}</a>)}</div>
+        </nav>
       </header>
 
       {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
@@ -85,7 +88,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
           {[["Type de projet", project.projectType], ["Montant du devis", money(project.total, project.currency)], ["Acompte exigé", money(project.depositRequired, project.currency)], ["Responsable", project.managerName ?? "non désigné"],
             ["Mise en production visée", project.targetLaunchOn ?? "—"], ["Livraison visée", project.targetDeliveryOn ?? "—"], ["Base de données", project.needsDatabase ? "requise" : "non requise"], ["Ouvert par", project.createdByKind === "agent" ? "l'agent (dossier validé)" : "un humain"], ["Ouvert le", frDate(project.createdAt)]].map(([k, v]) => (
-            <div key={k} className="min-w-0"><dt style={muted}>{k}</dt><dd className="break-words font-medium">{v}</dd></div>
+            <div key={k} className="min-w-0"><dt className="text-muted">{k}</dt><dd className="break-words font-medium">{v}</dd></div>
           ))}
         </dl>
         {contacts.length > 0 && <ul className="text-sm">{contacts.map((c) => <li key={c.id}>{c.name}{c.role ? ` (${c.role})` : ""} — {c.channel} : {c.value}{c.isPrimary ? " · principal" : ""}</li>)}</ul>}
@@ -101,7 +104,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <SubmitButton variant="secondary">Enregistrer</SubmitButton></form>
           </div>
         )}
-        <div className="grid gap-3 rounded-lg border p-4" style={border}>
+        <div className="card card-pad grid gap-3">
           <h3 className="font-semibold">Étape suivante {next ? `: ${PROJECT_STATUS_LABEL[next]}` : ""}</h3>
           {next ? (
             <>
@@ -110,7 +113,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 <Confirm text={`Je confirme le passage à « ${PROJECT_STATUS_LABEL[next]} ».`} />
                 <SubmitButton variant="primary" disabled={stepProblems.length > 0}>Passer à cette étape</SubmitButton></form>
             </>
-          ) : <p className="text-sm" style={muted}>Cycle de vie terminé.</p>}
+          ) : <p className="text-sm text-muted">Cycle de vie terminé.</p>}
           <form action={A.prepare} className="flex flex-wrap gap-2"><Hidden id={id} /><input type="hidden" name="businessId" value={project.businessId} /><SubmitButton variant="secondary">Relancer la préparation (agent)</SubmitButton></form>
           {!closed && (
             <form action={A.cancelProject} className="grid gap-2 sm:max-w-lg"><Hidden id={id} /><label className="grid gap-1 text-sm">Annuler le projet — motif<input name="reason" className={field} style={border} required minLength={5} /></label><Confirm text="Je confirme l'annulation (irréversible)." /><SubmitButton variant="secondary">Annuler le projet</SubmitButton></form>
@@ -122,9 +125,9 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         {dossier ? (
           <div className="grid gap-4 text-sm">
             <p>Devis <strong>{dossier.quote.number}</strong> v{dossier.quote.version} — accepté le {dossier.quote.acceptedAt ? frDate(dossier.quote.acceptedAt) : "—"} par {dossier.quote.acceptedBy ?? "—"} · empreinte <code className="break-all text-xs">{dossier.quote.contentHash.slice(0, 16)}…</code> · <Link href={`/sales/${project.opportunityId}`} className="underline">voir dans Ventes</Link></p>
-            <Table head={["Service vendu", "Quantité", "Montant"]} min="28rem">{dossier.services.map((s, i) => <tr key={i} className="border-t" style={border}><td className="px-3 py-2">{s.label}</td><td className="px-3 py-2 tabular-nums">{s.quantity}</td><td className="px-3 py-2 tabular-nums">{money(s.lineTotal, dossier.quote.currency)}</td></tr>)}</Table>
+            <Table head={["Service vendu", "Quantité", "Montant"]} min="28rem">{dossier.services.map((s, i) => <tr key={i} className="border-t border-line"><td className="px-3 py-2">{s.label}</td><td className="px-3 py-2 tabular-nums">{s.quantity}</td><td className="px-3 py-2 tabular-nums">{money(s.lineTotal, dossier.quote.currency)}</td></tr>)}</Table>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {[["Objectif du site", dossier.brief.siteGoal], ["Pages", String(dossier.brief.pageCount)], ["Langues", dossier.brief.languages.join(", ")], ["Fonctionnalités", dossier.brief.features.join(", ") || "—"], ["Besoins particuliers", dossier.brief.specialNeeds ?? "—"], ["Délai souhaité", dossier.brief.deadline ?? "—"]].map(([k, v]) => <div key={k} className="min-w-0"><dt style={muted}>{k}</dt><dd className="break-words">{v}</dd></div>)}
+              {[["Objectif du site", dossier.brief.siteGoal], ["Pages", String(dossier.brief.pageCount)], ["Langues", dossier.brief.languages.join(", ")], ["Fonctionnalités", dossier.brief.features.join(", ") || "—"], ["Besoins particuliers", dossier.brief.specialNeeds ?? "—"], ["Délai souhaité", dossier.brief.deadline ?? "—"]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-muted">{k}</dt><dd className="break-words">{v}</dd></div>)}
             </dl>
           </div>
         ) : <Problems title="Dossier illisible" items={parsed && !parsed.ok ? parsed.reasons : ["Dossier introuvable."]} />}
@@ -134,7 +137,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         {m && (
           <div className="grid gap-3 text-sm">
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[["Total", money(m.total, project.currency)], ["Acompte exigé (≥ 50 %)", money(m.depositRequired, project.currency)], ["Confirmé par un humain", money(m.confirmed, project.currency)], ["Déclaré, non confirmé", money(m.declaredUnconfirmed, project.currency)], ["Solde restant", money(remaining, project.currency)]].map(([k, v]) => <div key={k}><dt style={muted}>{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>)}
+              {[["Total", money(m.total, project.currency)], ["Acompte exigé (≥ 50 %)", money(m.depositRequired, project.currency)], ["Confirmé par un humain", money(m.confirmed, project.currency)], ["Déclaré, non confirmé", money(m.declaredUnconfirmed, project.currency)], ["Solde restant", money(remaining, project.currency)]].map(([k, v]) => <div key={k}><dt className="text-muted">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>)}
             </dl>
             <Problems title="Conditions de mise en production non réunies" items={launchProblems(m)} />
             <Problems title="Conditions financières de livraison non réunies" items={deliveryFinancialProblems(m)} />
@@ -146,10 +149,10 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       <Section id="info" title="Collecte des informations" hint="Uniquement ce que le projet vendu exige. Rien n'est inventé : sans source, une information reste manquante.">
         <Table head={["Information", "Statut", "Valeur et source", "Actions"]} min="52rem">
           {info.map((i) => (
-            <tr key={i.id} className="border-t align-top" style={border}>
-              <td className="px-3 py-3 font-medium">{i.label}{i.required && <span className="text-xs" style={muted}> · obligatoire</span>}</td>
+            <tr key={i.id} className="border-t align-top border-line">
+              <td className="px-3 py-3 font-medium">{i.label}{i.required && <span className="text-xs text-muted"> · obligatoire</span>}</td>
               <td className="px-3 py-3"><InfoChip status={i.status} /></td>
-              <td className="px-3 py-3 text-xs">{i.status === "not_applicable" ? i.applicabilityReason : <>{show(i.value)}{i.sourceKind && <div style={muted}>{INFO_SOURCE_LABEL[i.sourceKind]} — {i.sourceRef}</div>}</>}</td>
+              <td className="px-3 py-3 text-xs">{i.status === "not_applicable" ? i.applicabilityReason : <>{show(i.value)}{i.sourceKind && <div className="text-muted">{INFO_SOURCE_LABEL[i.sourceKind]} — {i.sourceRef}</div>}</>}</td>
               <td className="px-3 py-3">
                 {!closed && (
                   <details><summary className="cursor-pointer text-sm underline">Modifier</summary>
@@ -171,11 +174,11 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       </Section>
 
       <Section id="documents" title="Documents du client" hint="PDF, images ou texte, 5 Mo au plus. Immuables, empreinte SHA-256, téléchargés en pièce jointe, jamais exécutés.">
-        {docs.length === 0 ? <p className="text-sm" style={muted}>Aucun document.</p> : (
+        {docs.length === 0 ? <p className="text-sm text-muted">Aucun document.</p> : (
           <Table head={["Fichier", "Type", "Taille", "Statut", "Actions"]} min="44rem">
             {docs.map((d) => (
-              <tr key={d.id} className="border-t align-top" style={border}>
-                <td className="px-3 py-2"><a href={`/onboarding/${id}/document/${d.id}`} className="underline" download>{d.filename}</a><div className="break-all text-xs" style={muted}>sha256 {d.sha256.slice(0, 16)}…</div></td>
+              <tr key={d.id} className="border-t align-top border-line">
+                <td className="px-3 py-2"><a href={`/onboarding/${id}/document/${d.id}`} className="underline" download>{d.filename}</a><div className="break-all text-xs text-muted">sha256 {d.sha256.slice(0, 16)}…</div></td>
                 <td className="px-3 py-2 text-xs">{DOC_KIND_LABEL[d.kind]}</td><td className="px-3 py-2 text-xs tabular-nums">{Math.ceil(d.sizeBytes / 1024)} Ko</td>
                 <td className="px-3 py-2 text-xs">{d.status === "verified" ? "Vérifié" : d.status === "rejected" ? "Rejeté" : "Reçu"}</td>
                 <td className="px-3 py-2">{d.status === "received" && !closed && <form action={A.setDocumentStatus} className="flex gap-2"><Hidden id={id} /><input type="hidden" name="documentId" value={d.id} />
@@ -194,11 +197,11 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       </Section>
 
       <Section id="spec" title="Cahier des charges" hint="Généré à partir du devis accepté et des informations collectées. Validation humaine obligatoire avant tout développement ; chaque version est conservée.">
-        {!spec ? <p className="text-sm" style={muted}>Aucun cahier. Lancez la préparation une fois les informations collectées.</p> : (
+        {!spec ? <p className="text-sm text-muted">Aucun cahier. Lancez la préparation une fois les informations collectées.</p> : (
           <div className="grid gap-3 text-sm">
-            <p className="flex flex-wrap items-center gap-2">Version {spec.version} <SpecChip status={spec.status} /> <span style={muted}>générée par {spec.createdByKind === "agent" ? "l'agent" : "un humain"} · lié au devis {spec.content.scope.quoteNumber}</span></p>
+            <p className="flex flex-wrap items-center gap-2">Version {spec.version} <SpecChip status={spec.status} /> <span className="text-muted">générée par {spec.createdByKind === "agent" ? "l'agent" : "un humain"} · lié au devis {spec.content.scope.quoteNumber}</span></p>
             <p>{spec.content.presentation.summary}</p>
-            <Table head={["Fonctionnalité", "Origine", "Périmètre"]} min="32rem">{spec.content.features.map((f) => <tr key={f.id} className="border-t" style={border}><td className="px-3 py-2">{f.label}</td><td className="px-3 py-2 text-xs">{f.origin === "sold_service" ? "Service vendu" : f.origin === "base" ? "Prestation de base" : "Demande du client"}</td><td className="px-3 py-2 text-xs">{f.inScope ? "Dans le périmètre vendu" : "HORS PÉRIMÈTRE : devis requis"}</td></tr>)}</Table>
+            <Table head={["Fonctionnalité", "Origine", "Périmètre"]} min="32rem">{spec.content.features.map((f) => <tr key={f.id} className="border-t border-line"><td className="px-3 py-2">{f.label}</td><td className="px-3 py-2 text-xs">{f.origin === "sold_service" ? "Service vendu" : f.origin === "base" ? "Prestation de base" : "Demande du client"}</td><td className="px-3 py-2 text-xs">{f.inScope ? "Dans le périmètre vendu" : "HORS PÉRIMÈTRE : devis requis"}</td></tr>)}</Table>
             <details><summary className="cursor-pointer underline">Pages, contenus, contraintes et critères d&apos;acceptation</summary>
               <div className="mt-2 grid gap-2"><p><strong>Pages :</strong> {spec.content.pages.map((p) => `${p.title}${p.status === "to_define" ? " (à définir)" : ""}`).join(" · ")}</p>
                 <p><strong>Contenus :</strong> {spec.content.contents.map((c) => `${c.label} (${c.status})`).join(" · ")}</p>
@@ -210,7 +213,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 <form action={A.rejectSpec} className="grid gap-2"><Hidden id={id} /><input type="hidden" name="versionId" value={spec.id} /><input name="reason" className={field} style={border} placeholder="Motif du rejet" required minLength={5} /><SubmitButton variant="secondary">Rejeter</SubmitButton></form>
               </div>
             )}
-            {specs.length > 1 && <p className="text-xs" style={muted}>Historique : {specs.map((s) => `v${s.version} (${s.status})`).join(" · ")}</p>}
+            {specs.length > 1 && <p className="text-xs text-muted">Historique : {specs.map((s) => `v${s.version} (${s.status})`).join(" · ")}</p>}
           </div>
         )}
       </Section>
@@ -219,8 +222,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         {requests.length > 0 && (
           <Table head={["Demande", "Statut", "Classement", "Actions"]} min="48rem">
             {requests.map((r) => (
-              <tr key={r.id} className="border-t align-top" style={border}>
-                <td className="px-3 py-2">{r.description}<div className="text-xs" style={muted}>{r.requestedByName} · {CHANNEL_LABEL[r.channel as keyof typeof CHANNEL_LABEL] ?? r.channel} · {frDate(r.createdAt)}</div></td>
+              <tr key={r.id} className="border-t align-top border-line">
+                <td className="px-3 py-2">{r.description}<div className="text-xs text-muted">{r.requestedByName} · {CHANNEL_LABEL[r.channel as keyof typeof CHANNEL_LABEL] ?? r.channel} · {frDate(r.createdAt)}</div></td>
                 <td className="px-3 py-2 text-xs">{CR_STATUS_LABEL[r.status]}</td>
                 <td className="px-3 py-2 text-xs">{r.classificationReason ?? "—"}{r.matchedRef && <div>Couvert par : {r.matchedRef}</div>}</td>
                 <td className="px-3 py-2">{!closed && (r.status === "open" || r.status === "out_of_scope") && (
@@ -242,22 +245,22 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <label className="grid gap-1 text-sm">Demandeur<input name="requestedByName" className={field} style={border} required minLength={2} /></label>
               <label className="grid gap-1 text-sm">Canal<select name="channel" className={field} style={border}>{CHANNELS.map((c) => <option key={c} value={c}>{CHANNEL_LABEL[c]}</option>)}</select></label>
               <SubmitButton variant="secondary">Consigner la demande</SubmitButton></form>
-            <form action={A.classify} className="grid content-start gap-2"><Hidden id={id} /><input type="hidden" name="businessId" value={project.businessId} /><p className="text-sm" style={muted}>L&apos;agent classe les demandes ouvertes : celles clairement hors périmètre partent chez le Sales Manager (aucun prix).</p><SubmitButton variant="secondary">Classer les demandes (agent)</SubmitButton></form>
+            <form action={A.classify} className="grid content-start gap-2"><Hidden id={id} /><input type="hidden" name="businessId" value={project.businessId} /><p className="text-sm text-muted">L&apos;agent classe les demandes ouvertes : celles clairement hors périmètre partent chez le Sales Manager (aucun prix).</p><SubmitButton variant="secondary">Classer les demandes (agent)</SubmitButton></form>
           </div>
         )}
       </Section>
 
       <Section id="plan" title="Plan de réalisation">
         <Table head={["Jalon", "Échéance", "Atteint"]} min="28rem">
-          {milestones.map((ms) => <tr key={ms.id} className="border-t" style={border}><td className="px-3 py-2">{ms.label}</td><td className="px-3 py-2 text-xs">{ms.dueOn ?? "—"}</td><td className="px-3 py-2 text-xs">{ms.reachedAt ? frDate(ms.reachedAt) : "—"}</td></tr>)}
+          {milestones.map((ms) => <tr key={ms.id} className="border-t border-line"><td className="px-3 py-2">{ms.label}</td><td className="px-3 py-2 text-xs">{ms.dueOn ?? "—"}</td><td className="px-3 py-2 text-xs">{ms.reachedAt ? frDate(ms.reachedAt) : "—"}</td></tr>)}
         </Table>
       </Section>
 
       <Section id="tasks" title="Tâches" hint="Une tâche ne démarre qu'en phase de développement et que si ses dépendances sont terminées (contrôlé par la base).">
         <Table head={["Tâche", "Phase", "Priorité", "Statut", "Responsable / échéance", "Actions"]} min="62rem">
           {tasks.map((t) => (
-            <tr key={t.id} className="border-t align-top" style={border}>
-              <td className="px-3 py-2"><strong>{t.code}</strong> {t.title}{t.dependsOn.length > 0 && <div className="text-xs" style={muted}>Dépend de : {t.dependsOn.map((d) => tasks.find((x) => x.id === d)?.code ?? "?").join(", ")}</div>}{t.blockedReason && <div className="text-xs text-rose-700 dark:text-rose-300">Bloquée : {t.blockedReason}</div>}
+            <tr key={t.id} className="border-t align-top border-line">
+              <td className="px-3 py-2"><strong>{t.code}</strong> {t.title}{t.dependsOn.length > 0 && <div className="text-xs text-muted">Dépend de : {t.dependsOn.map((d) => tasks.find((x) => x.id === d)?.code ?? "?").join(", ")}</div>}{t.blockedReason && <div className="text-xs text-rose-700 dark:text-rose-300">Bloquée : {t.blockedReason}</div>}
                 <details><summary className="cursor-pointer text-xs underline">Critères d&apos;acceptation</summary><ul className="list-disc pl-5 text-xs">{t.acceptanceCriteria.map((c) => <li key={c}>{c}</li>)}</ul></details></td>
               <td className="px-3 py-2 text-xs">{PHASE_LABEL[t.phase]}</td><td className="px-3 py-2 text-xs">{PRIORITY_LABEL[t.priority]}</td><td className="px-3 py-2"><TaskChip status={t.status} /></td>
               <td className="px-3 py-2 text-xs">{t.ownerName ?? "—"}<br />{t.dueOn ?? "—"}</td>
@@ -273,7 +276,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           ))}
         </Table>
         {!closed && (
-          <details className="rounded-lg border p-3" style={border}><summary className="cursor-pointer font-medium">Ajouter une tâche</summary>
+          <details className="card card-pad"><summary className="cursor-pointer font-medium">Ajouter une tâche</summary>
             <form action={A.addTask} className="mt-3 grid gap-2 sm:grid-cols-2"><Hidden id={id} />
               <label className="grid gap-1 text-sm sm:col-span-2">Titre<input name="title" className={field} style={border} required minLength={3} /></label>
               <label className="grid gap-1 text-sm">Phase<select name="phase" className={field} style={border}>{PHASES.map((p) => <option key={p} value={p}>{PHASE_LABEL[p]}</option>)}</select></label>
@@ -290,9 +293,9 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       <Section id="tech" title="Configuration technique" hint="Contrats uniquement : les comptes appartiennent au client, l'agence n'est que collaborateur limité, temporaire et révocable. Aucun mot de passe n'est demandé ; aucun compte n'est créé d'ici.">
         <div className="grid gap-4 lg:grid-cols-2">
           {techs.map((t) => (
-            <div key={t.id} className="grid min-w-0 gap-2 rounded-lg border p-4 text-sm" style={border}>
-              <h3 className="font-semibold">{TECH_KIND_LABEL[t.kind]} <span className="text-xs font-normal" style={muted}>· {TECH_STATUS_LABEL[t.status]}</span></h3>
-              <p className="text-xs" style={muted}>Compte : client · Accès agence : {ACCESS_MODE_LABEL[t.accessMode]} · rôle {t.agencyRole}{t.accessExpiresOn ? ` · expire le ${t.accessExpiresOn}` : ""}</p>
+            <div key={t.id} className="card card-pad grid min-w-0 gap-2 text-sm">
+              <h3 className="font-semibold">{TECH_KIND_LABEL[t.kind]} <span className="text-xs font-normal text-muted">· {TECH_STATUS_LABEL[t.status]}</span></h3>
+              <p className="text-xs text-muted">Compte : client · Accès agence : {ACCESS_MODE_LABEL[t.accessMode]} · rôle {t.agencyRole}{t.accessExpiresOn ? ` · expire le ${t.accessExpiresOn}` : ""}</p>
               {t.ownershipStatus && <p className="text-xs">Propriété : {OWNERSHIP_LABEL[t.ownershipStatus]}</p>}
               <details><summary className="cursor-pointer text-xs underline">Contrat d&apos;intégration</summary><pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(t.config, null, 2)}</pre></details>
               {!closed && (
@@ -312,14 +315,14 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       </Section>
 
       <Section id="validations" title="Validations du client" hint="Chaque décision est attribuée à une personne, datée, sourcée et liée à la version exacte. Le silence du client n'est jamais une validation.">
-        {validations.length === 0 ? <p className="text-sm" style={muted}>Aucune décision enregistrée : en l&apos;absence de réponse, rien n&apos;est validé.</p> : (
+        {validations.length === 0 ? <p className="text-sm text-muted">Aucune décision enregistrée : en l&apos;absence de réponse, rien n&apos;est validé.</p> : (
           <Table head={["Objet", "Version", "Décision", "Auteur", "Preuve"]} min="52rem">
-            {validations.map((v) => <tr key={v.id} className="border-t align-top" style={border}><td className="px-3 py-2">{VALIDATION_LABEL[v.kind]} — {v.itemLabel}</td><td className="px-3 py-2 text-xs">{v.versionRef}</td><td className="px-3 py-2"><DecisionChip decision={v.decision} /></td>
-              <td className="px-3 py-2 text-xs">{v.authorName}<br />{frDate(v.occurredAt)}</td><td className="px-3 py-2 text-xs">{CHANNEL_LABEL[v.channel as keyof typeof CHANNEL_LABEL] ?? v.channel} — {v.evidence}{v.comment && <div style={muted}>{v.comment}</div>}</td></tr>)}
+            {validations.map((v) => <tr key={v.id} className="border-t align-top border-line"><td className="px-3 py-2">{VALIDATION_LABEL[v.kind]} — {v.itemLabel}</td><td className="px-3 py-2 text-xs">{v.versionRef}</td><td className="px-3 py-2"><DecisionChip decision={v.decision} /></td>
+              <td className="px-3 py-2 text-xs">{v.authorName}<br />{frDate(v.occurredAt)}</td><td className="px-3 py-2 text-xs">{CHANNEL_LABEL[v.channel as keyof typeof CHANNEL_LABEL] ?? v.channel} — {v.evidence}{v.comment && <div className="text-muted">{v.comment}</div>}</td></tr>)}
           </Table>
         )}
         {!closed && (
-          <details className="rounded-lg border p-3" style={border}><summary className="cursor-pointer font-medium">Enregistrer une décision du client</summary>
+          <details className="card card-pad"><summary className="cursor-pointer font-medium">Enregistrer une décision du client</summary>
             <form action={A.recordValidation} className="mt-3 grid gap-2 sm:grid-cols-2"><Hidden id={id} />
               <label className="grid gap-1 text-sm">Objet<select name="kind" className={field} style={border}>{VALIDATION_KINDS.map((k) => <option key={k} value={k}>{VALIDATION_LABEL[k]}</option>)}</select></label>
               <label className="grid gap-1 text-sm">Version du cahier (si cahier)<select name="specVersionId" className={field} style={border}><option value="">—</option>{specs.map((s) => <option key={s.id} value={s.id}>v{s.version} ({s.status})</option>)}</select></label>
@@ -336,13 +339,13 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       </Section>
 
       <Section id="tests" title="Tests avant livraison" hint="Les contrôles de protection (secrets, données de démonstration, HTTPS…) sont toujours bloquants. Un rapport figé ne change plus.">
-        {!report ? <p className="text-sm" style={muted}>Aucun rapport. Il est préparé par l&apos;agent à l&apos;étape « Tests ».</p> : (
+        {!report ? <p className="text-sm text-muted">Aucun rapport. Il est préparé par l&apos;agent à l&apos;étape « Tests ».</p> : (
           <div className="grid gap-3">
             <p className="text-sm">Rapport n° {report.number} — {report.status === "final" ? "figé" : "brouillon"} · {report.results.filter((r) => r.blocking && (r.result === "pending" || r.result === "fail")).length} point(s) bloquant(s) ouvert(s)</p>
             <Table head={["Contrôle", "Résultat", "Preuve", "Action"]} min="52rem">
               {report.results.map((r) => (
-                <tr key={r.id} className="border-t align-top" style={border}>
-                  <td className="px-3 py-2">{r.label}{r.blocking && <span className="text-xs text-rose-700 dark:text-rose-300"> · bloquant</span>}</td><td className="px-3 py-2"><ResultChip result={r.result} /></td><td className="px-3 py-2 text-xs">{r.evidence ?? "—"}{r.source && <div style={muted}>{r.source === "automated" ? "automatique" : "humain"}</div>}</td>
+                <tr key={r.id} className="border-t align-top border-line">
+                  <td className="px-3 py-2">{r.label}{r.blocking && <span className="text-xs text-rose-700 dark:text-rose-300"> · bloquant</span>}</td><td className="px-3 py-2"><ResultChip result={r.result} /></td><td className="px-3 py-2 text-xs">{r.evidence ?? "—"}{r.source && <div className="text-muted">{r.source === "automated" ? "automatique" : "humain"}</div>}</td>
                   <td className="px-3 py-2">{report.status === "draft" && !closed && (
                     <details><summary className="cursor-pointer text-sm underline">Consigner</summary>
                       <form action={A.recordResult} className="mt-2 grid gap-2"><Hidden id={id} /><input type="hidden" name="resultId" value={r.id} />
@@ -358,12 +361,12 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       </Section>
 
       <Section id="delivery" title="Livraison finale" hint="Exige : validation finale du client, aucun point bloquant, solde confirmé par un humain, documents prêts, procès-verbal signé.">
-        {!delivery ? <p className="text-sm" style={muted}>Le dossier de livraison est préparé une fois le projet en production.</p> : (
+        {!delivery ? <p className="text-sm text-muted">Le dossier de livraison est préparé une fois le projet en production.</p> : (
           <div className="grid gap-3 text-sm">
             <Problems title="Conditions de livraison non réunies (contrôlées par la base)" items={deliveryProblems} />
             <Table head={["Élément", "Statut", "Note", "Action"]} min="48rem">
               {delivery.items.map((it) => (
-                <tr key={it.id} className="border-t align-top" style={border}>
+                <tr key={it.id} className="border-t align-top border-line">
                   <td className="px-3 py-2">{it.label}</td><td className="px-3 py-2 text-xs">{it.status === "ready" ? "Prêt" : it.status === "not_applicable" ? "Sans objet" : "À préparer"}</td><td className="px-3 py-2 text-xs">{it.note ?? "—"}</td>
                   <td className="px-3 py-2">{delivery.status === "draft" && !closed && (
                     <details><summary className="cursor-pointer underline">Mettre à jour</summary>
@@ -390,7 +393,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       </Section>
 
       <Section id="history" title="Historique">
-        <ol className="grid gap-1 text-sm">{events.map((e) => <li key={e.id} className="min-w-0 break-words"><span className="text-xs" style={muted}>{frDate(e.createdAt)} · {e.actorKind === "agent" ? "agent" : e.actorKind === "human" ? "humain" : "système"}</span> — {e.entity} · {e.action}</li>)}</ol>
+        <ol className="grid gap-1 text-sm">{events.map((e) => <li key={e.id} className="min-w-0 break-words"><span className="text-xs text-muted">{frDate(e.createdAt)} · {e.actorKind === "agent" ? "agent" : e.actorKind === "human" ? "humain" : "système"}</span> — {e.entity} · {e.action}</li>)}</ol>
       </Section>
     </div>
   );

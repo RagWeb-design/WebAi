@@ -11,6 +11,7 @@ import { CompletenessChip, ConflictChip, ExternalLink, FactChip, ItemRow, ScoreB
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
 import { DataTable } from "@/components/ui/data-table";
+import { FoldSection } from "@/components/ui/fold-section";
 
 export const dynamic = "force-dynamic";
 
@@ -22,23 +23,7 @@ const EVIDENCE_FR: Record<string, string> = {
   structured_data: "Données structurées", official_text: "Texte du site", meta_tag: "Balise du site", published_link: "Lien publié", internal_record: "Fiche interne", directory_listing: "Annuaire", stylesheet: "Feuille de style",
 };
 
-function Block({ id, title, hint, children }: { id: string; title: string; hint?: string | null; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="grid min-w-0 gap-3">
-      <div>
-        <h2 id={id} className="text-lg font-semibold">
-          {title}
-        </h2>
-        {hint && (
-          <p className="text-sm" style={{ color: "var(--muted)" }}>
-            {hint}
-          </p>
-        )}
-      </div>
-      {children}
-    </section>
-  );
-}
+const Block = FoldSection;
 
 function Items({ section, empty }: { section: ProfileSection; empty: string }) {
   if (section.items.length === 0)
@@ -48,7 +33,7 @@ function Items({ section, empty }: { section: ProfileSection; empty: string }) {
       </p>
     );
   return (
-    <ul className="rounded-lg border px-4" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+    <ul className="rounded-lg border px-4 border-line bg-surface">
       {section.items.map((it, i) => (
         <ItemRow key={`${it.label}-${i}`} item={it} />
       ))}
@@ -68,13 +53,13 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-10">
       <div>
-        <Link href="/research" className="text-sm underline-offset-2 hover:underline" style={{ color: "var(--muted)" }}>
+        <Link href="/research" className="text-sm underline-offset-2 hover:underline text-muted">
           Retour à la liste
         </Link>
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <h1 className="break-words text-2xl font-semibold">{b.name}</h1>
-            <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
+            <p className="mt-1 text-sm text-muted">
               {b.city ?? "Ville inconnue"}, {SECTOR_LABEL_FR[b.sector as Sector] ?? b.sector}. Statut du prospect : {STATUS_LABEL_FR[b.status as LeadStatus] ?? b.status}. Recherché le {frDate(detail.createdAt)}.
             </p>
           </div>
@@ -108,19 +93,19 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
         </UiNotice>
       ) : (
         <>
-          <section aria-labelledby="completeness" className="grid gap-6 border-y py-6 md:grid-cols-[16rem_1fr]" style={{ borderColor: "var(--line)" }}>
+          <section aria-labelledby="completeness" className="grid gap-6 border-y py-6 md:grid-cols-[16rem_1fr] border-line">
             <div>
-              <h2 id="completeness" className="text-sm" style={{ color: "var(--muted)" }}>
+              <h2 id="completeness" className="text-sm text-muted">
                 Complétude du dossier
               </h2>
               <p className="mt-1 text-4xl font-semibold tabular-nums">
                 {d.completeness.score}
-                <span className="text-lg" style={{ color: "var(--muted)" }}> / 100</span>
+                <span className="text-lg text-muted"> / 100</span>
               </p>
               <div className="mt-2">
                 <ScoreBar score={d.completeness.score} label="Complétude" />
               </div>
-              <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>
+              <p className="mt-2 text-xs text-muted">
                 Quantité d&apos;informations fiables, pas qualité de l&apos;entreprise. Formule {d.completeness.formula}.
               </p>
               {d.completeness.missing_core.length > 0 && (
@@ -131,9 +116,9 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
             </div>
             <ul className="grid min-w-0 gap-x-8 gap-y-1 sm:grid-cols-2">
               {d.completeness.fields.map((f) => (
-                <li key={f.id} className="flex items-center justify-between gap-3 border-b py-1.5 text-sm" style={{ borderColor: "var(--line)" }}>
+                <li key={f.id} className="flex items-center justify-between gap-3 border-b py-1.5 text-sm border-line">
                   <span className="min-w-0 truncate">
-                    {f.label} <span className="text-xs" style={{ color: "var(--muted)" }}>({f.weight} pts)</span>
+                    {f.label} <span className="text-xs text-muted">({f.weight} pts)</span>
                   </span>
                   <span className={`chip ${f.state === "confirmed" ? "chip-confirmed" : f.state === "inferred" ? "chip-inferred" : f.state === "conflicted" ? "chip-conflict" : "chip-unknown"}`}>{STATE_FR[f.state]}</span>
                 </li>
@@ -176,11 +161,11 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
           <Block id="confirmed" title="Informations confirmées" hint="Chaque valeur est observée dans une source identifiée ; l'extrait qui la prouve est affiché.">
             <ul className="grid gap-2">
               {d.facts.filter((f) => f.status === "CONFIRMED").map((f) => (
-                <li key={f.id} className="rounded-lg border px-3 py-2" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+                <li key={f.id} className="rounded-lg border px-3 py-2 border-line bg-surface">
                   <details>
                     <summary className="cursor-pointer text-sm">
                       <span className="font-medium">{f.key}</span> <span className="break-words">{f.value}</span>{" "}
-                      <span className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>
+                      <span className="text-xs tabular-nums text-muted">
                         confiance {Math.round(f.confidence * 100)} %, {f.evidence.length} preuve(s)
                       </span>{" "}
                       {f.conflict && <ConflictChip />} {f.selfDeclared && <SelfChip />}
@@ -189,9 +174,9 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
                       {f.evidence.map((e, i) => {
                         const s = d.sources.find((x) => x.ref === e.sourceRef);
                         return (
-                          <li key={i} className="min-w-0 border-l-2 pl-3" style={{ borderColor: "var(--line)" }}>
+                          <li key={i} className="min-w-0 border-l-2 pl-3 border-line">
                             <blockquote className="break-words">« {e.snippet} »</blockquote>
-                            <p className="text-xs" style={{ color: "var(--muted)" }}>
+                            <p className="text-xs text-muted">
                               {EVIDENCE_FR[e.evidenceType] ?? e.evidenceType} · source {e.sourceRef}
                               {s?.url ? <> · <ExternalLink href={s.url}>{s.url}</ExternalLink></> : " · fiche interne"} · confiance {Math.round(e.confidence * 100)} %
                             </p>
@@ -214,15 +199,15 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
             {d.facts.filter((f) => f.status === "INFERRED").length === 0 ? (
               <p className="rounded-lg border p-4 text-sm" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>Aucune hypothèse : les signaux sont insuffisants.</p>
             ) : (
-              <ul className="rounded-lg border px-4" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+              <ul className="rounded-lg border px-4 border-line bg-surface">
                 {d.facts.filter((f) => f.status === "INFERRED").map((f) => (
-                  <li key={f.id} className="grid gap-1 border-t py-3 first:border-t-0" style={{ borderColor: "var(--line)" }}>
+                  <li key={f.id} className="grid gap-1 border-t py-3 first:border-t-0 border-line">
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="font-medium">{f.key}</span> <FactChip status="INFERRED" />
-                      <span className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>confiance {Math.round(f.confidence * 100)} %</span>
+                      <span className="text-xs tabular-nums text-muted">confiance {Math.round(f.confidence * 100)} %</span>
                     </div>
                     <p className="break-words text-sm">{f.value}</p>
-                    <p className="text-xs" style={{ color: "var(--muted)" }}>
+                    <p className="text-xs text-muted">
                       Fondements : {f.basis.join(", ")}.{" "}
                       {typeof (f.valueJson as { rationale?: string } | null)?.rationale === "string" ? (f.valueJson as { rationale: string }).rationale : ""}
                     </p>
@@ -240,12 +225,12 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
             <Block id="conflicts" title="Contradictions" hint="Les deux valeurs sont conservées avec leurs sources : à trancher avec l'entreprise.">
               <ul className="grid gap-3">
                 {d.conflicts.map((c) => (
-                  <li key={c.key} className="rounded-lg border px-4 py-3" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+                  <li key={c.key} className="rounded-lg border px-4 py-3 border-line bg-surface">
                     <p className="text-sm font-medium">{c.label}</p>
                     <ul className="mt-1 grid gap-1 text-sm">
                       {c.values.map((v) => (
                         <li key={v.factId} className="break-words">
-                          « {v.value} » <span className="text-xs" style={{ color: "var(--muted)" }}>sources {v.sources.join(", ")}, confiance {Math.round(v.confidence * 100)} %</span>
+                          « {v.value} » <span className="text-xs text-muted">sources {v.sources.join(", ")}, confiance {Math.round(v.confidence * 100)} %</span>
                         </li>
                       ))}
                     </ul>
@@ -262,20 +247,20 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
 
           <Block id="builder" title="Recommandations pour le futur site" hint={d.profile.site_recommendations.summary}>
             <Items section={d.profile.site_recommendations} empty="" />
-            <div className="rounded-lg border px-4 py-3 text-sm" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+            <div className="rounded-lg border px-4 py-3 text-sm border-line bg-surface">
               <p>
                 <strong>Prêt pour le Website Builder :</strong> {d.builder_output.readiness.ready ? "oui" : "non"} (sortie v{d.builder_output.version}).
               </p>
               {d.builder_output.readiness.blocking.length > 0 && <p className="mt-1">Bloquant : {d.builder_output.readiness.blocking.join(", ")}.</p>}
               {d.builder_output.readiness.notes.map((n, i) => (
-                <p key={i} className="mt-1 break-words" style={{ color: "var(--muted)" }}>{n}</p>
+                <p key={i} className="mt-1 break-words text-muted">{n}</p>
               ))}
               <p className="mt-2">
                 Pages : {d.builder_output.recommended_pages.map((p) => p.title).join(", ")}. Appels à l&apos;action : {d.builder_output.calls_to_action.map((c) => c.label).join(", ")}.
               </p>
               <details className="mt-3">
                 <summary className="cursor-pointer">Voir la sortie complète (JSON)</summary>
-                <pre className="mt-2 max-h-96 overflow-auto rounded-md border p-3 text-xs" style={{ borderColor: "var(--line)" }}>{JSON.stringify(d.builder_output, null, 2)}</pre>
+                <pre className="mt-2 max-h-96 overflow-auto rounded-md border p-3 text-xs border-line">{JSON.stringify(d.builder_output, null, 2)}</pre>
               </details>
             </div>
           </Block>
@@ -300,18 +285,18 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
                         <td data-label="Réf.">{s.ref}</td>
                         <td data-label="Source" className="max-w-[22rem] break-words">
                           {s.url ? <ExternalLink href={s.url}>{s.url}</ExternalLink> : s.title ?? "Fiche interne"}
-                          {s.note && <div className="text-xs" style={{ color: "var(--muted)" }}>{s.note}</div>}
+                          {s.note && <div className="text-xs text-muted">{s.note}</div>}
                         </td>
                         <td data-label="État">{SOURCE_STATUS_FR[s.status] ?? s.status}</td>
                         <td data-label="Fiabilité" className="tabular-nums">{Math.round(s.reliability * 100)} %</td>
-                        <td data-label="Consultée le" className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>{frDate(s.fetchedAt)}</td>
+                        <td data-label="Consultée le" className="text-xs tabular-nums text-muted">{frDate(s.fetchedAt)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </DataTable>
             )}
             {(d.research.limitations.length > 0 || d.research.excluded_providers.length > 0 || d.research.restricted_excluded.length > 0) && (
-              <ul className="grid gap-1 text-sm" style={{ color: "var(--muted)" }}>
+              <ul className="grid gap-1 text-sm text-muted">
                 {d.research.limitations.map((l, i) => (
                   <li key={i} className="break-words">Limite : {l}</li>
                 ))}
@@ -325,9 +310,9 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
       )}
 
       <Block id="history" title="Historique" hint="Chaque actualisation crée un nouveau dossier ; les précédents sont conservés.">
-        <ul className="rounded-lg border px-4" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+        <ul className="rounded-lg border px-4 border-line bg-surface">
           {detail.history.map((h) => (
-            <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-2 text-sm first:border-t-0" style={{ borderColor: "var(--line)" }}>
+            <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-2 text-sm first:border-t-0 border-line">
               <span className="tabular-nums">
                 {h.id === detail.id ? <strong>{frDate(h.createdAt)} (affiché)</strong> : <Link href={`/research/${h.id}`} className="underline underline-offset-2">{frDate(h.createdAt)}</Link>}
               </span>

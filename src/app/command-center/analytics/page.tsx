@@ -30,13 +30,13 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       </PageHeader>
       {invalid && <UiNotice tone="error">Période invalide : toutes les données sont affichées.</UiNotice>}
       <form method="get" className="flex flex-wrap items-end gap-2" aria-label="Période">
-        <label className="grid gap-1 text-sm"><span style={muted}>Du</span><input type="date" name="from" defaultValue={effective.from ?? ""} className={field} style={border} /></label>
-        <label className="grid gap-1 text-sm"><span style={muted}>Au</span><input type="date" name="to" defaultValue={effective.to ?? ""} className={field} style={border} /></label>
+        <label className="grid gap-1 text-sm"><span className="text-muted">Du</span><input type="date" name="from" defaultValue={effective.from ?? ""} className={field} style={border} /></label>
+        <label className="grid gap-1 text-sm"><span className="text-muted">Au</span><input type="date" name="to" defaultValue={effective.to ?? ""} className={field} style={border} /></label>
         <SubmitButton variant="secondary">Appliquer</SubmitButton>
         {[[7, "7 jours"], [30, "30 jours"], [90, "90 jours"]].map(([d, l]) => { const p = preset(d as number); return <a key={d} className={btn} style={border} href={`/command-center/analytics?from=${p.from}&to=${p.to}`}>{l}</a>; })}
         <a className={btn} style={border} href="/command-center/analytics">Tout</a>
       </form>
-      <p className="text-sm" style={muted}>Période : {effective.from ?? "début"} → {effective.to ?? "aujourd'hui"}.</p>
+      <p className="text-sm text-muted">Période : {effective.from ?? "début"} → {effective.to ?? "aujourd'hui"}.</p>
       {groups.map(([id, title, ms]) => (
         <Section key={id} id={id} title={title}>
           <StatGrid>{ms.map((m) => <Stat key={m.key} label={m.label} value={show(m)} {...(m.note ? { note: m.note } : {})} />)}</StatGrid>

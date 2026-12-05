@@ -8,6 +8,7 @@ import { StatusChip, frDate } from "./ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
 import { DataTable } from "@/components/ui/data-table";
+import { PageHeader } from "@/components/ui/page";
 
 export const dynamic = "force-dynamic";
 
@@ -37,29 +38,21 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Outreach</h1>
-          <p className="mt-1 max-w-2xl text-sm" style={{ color: "var(--muted)" }}>
-            Messages commerciaux personnalisés, préparés à partir de faits vérifiés (audit, recherche, démonstration). <strong>Rien n&apos;est envoyé d&apos;ici</strong> : aucun compte
+      <PageHeader title="Outreach" description={<>Messages commerciaux personnalisés, préparés à partir de faits vérifiés (audit, recherche, démonstration). <strong>Rien n&apos;est envoyé d&apos;ici</strong> : aucun compte
             n&apos;est connecté. Un humain relit, valide, puis envoie le message lui-même et le déclare « envoyé manuellement ». Toute relance est validée avant envoi ; un refus ou une
-            opposition arrête tout.
-          </p>
-        </div>
-        <form action={scanFollowups}>
+            opposition arrête tout.</>} actions={<><form action={scanFollowups}>
           <SubmitButton variant="secondary">Détecter les relances échues</SubmitButton>
-        </form>
-      </header>
+        </form></>} />
 
       {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
       {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-4" style={{ borderColor: "var(--line)" }}>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-4 border-line">
         {metrics.map((m) => (
           <div key={m.label}>
-            <dt className="text-sm" style={{ color: "var(--muted)" }}>{m.label}</dt>
+            <dt className="text-sm text-muted">{m.label}</dt>
             <dd className="mt-0.5 text-2xl font-semibold tabular-nums">{m.value}</dd>
-            <dd className="text-xs" style={{ color: "var(--muted)" }}>{m.note}</dd>
+            <dd className="text-xs text-muted">{m.note}</dd>
           </div>
         ))}
       </dl>
@@ -86,7 +79,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
           </label>
           <div className="flex items-center gap-3">
             <SubmitButton variant="secondary">Filtrer</SubmitButton>
-            {filtered && <Link href="/outreach" className="text-sm underline" style={{ color: "var(--muted)" }}>Réinitialiser</Link>}
+            {filtered && <Link href="/outreach" className="text-sm underline text-muted">Réinitialiser</Link>}
           </div>
         </form>
 
@@ -112,29 +105,29 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
                   <tr key={r.businessId}>
                     <td data-label="Entreprise">
                       <Link href={`/outreach/${r.businessId}`} className="font-medium underline-offset-2 hover:underline">{r.name}</Link>
-                      <div className="text-xs" style={{ color: "var(--muted)" }}>{r.city ?? "ville inconnue"}, {SECTOR_LABEL_FR[r.sector as Sector] ?? r.sector}</div>
+                      <div className="text-xs text-muted">{r.city ?? "ville inconnue"}, {SECTOR_LABEL_FR[r.sector as Sector] ?? r.sector}</div>
                       {r.suppressed && <div className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300">Liste de suppression : aucun message</div>}
                     </td>
-                    <td data-label="Statut d&apos;approche"><StatusChip status={r.status} />{!r.started && <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>non démarrée</div>}</td>
-                    <td data-label="Audit" className="text-xs">{r.classification ?? "n/a"}{r.priority ? <div style={{ color: "var(--muted)" }}>priorité {r.priority}</div> : null}</td>
+                    <td data-label="Statut d&apos;approche"><StatusChip status={r.status} />{!r.started && <div className="mt-1 text-xs text-muted">non démarrée</div>}</td>
+                    <td data-label="Audit" className="text-xs">{r.classification ?? "n/a"}{r.priority ? <div className="text-muted">priorité {r.priority}</div> : null}</td>
                     <td data-label="Démonstration" className="text-xs">{DEMO_LABEL[r.demo]}</td>
                     <td data-label="Messages" className="text-xs tabular-nums">{r.pending} en attente · {r.validated} validé(s) · {r.sent} envoyé(s)</td>
-                    <td data-label="Relance" className="text-xs">{r.followupDrafted ? <strong>à valider</strong> : r.nextFollowupAt ? <>le {frDate(r.nextFollowupAt)}</> : <span style={{ color: "var(--muted)" }}>aucune</span>}</td>
+                    <td data-label="Relance" className="text-xs">{r.followupDrafted ? <strong>à valider</strong> : r.nextFollowupAt ? <>le {frDate(r.nextFollowupAt)}</> : <span className="text-muted">aucune</span>}</td>
                     <td data-label="Action"><Link href={`/outreach/${r.businessId}`} className="text-sm underline underline-offset-2">Ouvrir</Link></td>
                   </tr>
                 ))}
               </tbody>
             </DataTable>
         )}
-        <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>{rows.length} résultat(s). {SORT_LABEL[filters.sort]}.</p>
+        <p className="mt-2 text-xs text-muted">{rows.length} résultat(s). {SORT_LABEL[filters.sort]}.</p>
       </section>
 
       <section aria-labelledby="campaign" className="grid gap-3">
         <div>
           <h2 id="campaign" className="text-lg font-semibold">Délais de relance — {campaign.name}</h2>
-          <p className="text-sm" style={{ color: "var(--muted)" }}>Jours entre l&apos;envoi d&apos;un message et la relance suivante. Chaque relance reste soumise à votre validation.</p>
+          <p className="text-sm text-muted">Jours entre l&apos;envoi d&apos;un message et la relance suivante. Chaque relance reste soumise à votre validation.</p>
         </div>
-        <form action={updateCampaign} className="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+        <form action={updateCampaign} className="card card-pad grid gap-3 text-sm sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">
           <input type="hidden" name="campaignId" value={campaign.id} />
           <label className="grid gap-1">Délais (jours, séparés par des virgules)<input name="delays" defaultValue={campaign.delaysDays.join(", ")} className="input w-full min-w-0" /></label>
           <label className="grid gap-1">Relances au plus<input type="number" name="maxFollowups" min={0} max={5} defaultValue={campaign.maxFollowups} className="input w-full min-w-0" /></label>

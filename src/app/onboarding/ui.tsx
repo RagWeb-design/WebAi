@@ -1,3 +1,4 @@
+import { FoldSection } from "@/components/ui/fold-section";
 import { formatMoney } from "@/agents/sales-manager/money";
 import {
   DECISION_LABEL, INFO_STATUS_LABEL, PROJECT_STATUS_LABEL, SPEC_STATUS_LABEL, TASK_STATUS_LABEL, TEST_RESULT_LABEL,
@@ -35,20 +36,10 @@ export const btnStrong = "rounded-md border px-3 py-1.5 text-sm font-semibold";
 /** Bandeau de confirmation commun : tout acte engageant exige une case explicite. */
 export function Confirm({ text }: { text: string }) {
   return (
-    <label className="flex items-start gap-2 text-xs" style={muted}>
+    <label className="flex items-start gap-2 text-xs text-muted">
       <input type="checkbox" name="confirm" value="yes" className="check mt-0.5" required />
       <span>{text}</span>
     </label>
   );
 }
-export function Section({ id, title, hint, children }: { id: string; title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className="grid min-w-0 [&>*]:min-w-0 gap-3 scroll-mt-4">
-      <div>
-        <h2 className="text-lg font-semibold">{title}</h2>
-        {hint && <p className="text-sm" style={muted}>{hint}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
+export const Section = FoldSection;

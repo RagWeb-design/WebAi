@@ -8,6 +8,7 @@ import { StatusChip, border, btn, field, frDate, money, muted } from "./ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
 import { DataTable } from "@/components/ui/data-table";
+import { PageHeader } from "@/components/ui/page";
 
 export const dynamic = "force-dynamic";
 
@@ -39,30 +40,22 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
 
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Onboarding clients</h1>
-          <p className="mt-1 max-w-2xl text-sm" style={muted}>
-            De l&apos;acceptation commerciale à la livraison. L&apos;agent <strong>prépare</strong> (dossier client, collecte, cahier des charges en brouillon, plan, contrats d&apos;infrastructure, liste de tests) ;
+      <PageHeader title="Onboarding clients" description={<>De l&apos;acceptation commerciale à la livraison. L&apos;agent <strong>prépare</strong> (dossier client, collecte, cahier des charges en brouillon, plan, contrats d&apos;infrastructure, liste de tests) ;
             un humain valide, confirme et signe. Un projet n&apos;est ouvert que si le devis est accepté et l&apos;acompte de 50 % au moins <strong>confirmé par un humain</strong>.
-            Aucun compte n&apos;est créé, aucun domaine acheté, aucun site déployé d&apos;ici.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+            Aucun compte n&apos;est créé, aucun domaine acheté, aucun site déployé d&apos;ici.</>} actions={<><div className="flex flex-wrap gap-2">
           <form action={intake}><SubmitButton variant="secondary">Accueillir les nouveaux dossiers</SubmitButton></form>
           <form action={scan}><SubmitButton variant="secondary">Revérifier les projets actifs</SubmitButton></form>
-        </div>
-      </header>
+        </div></>} />
 
       {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
       {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-3 lg:grid-cols-5" style={border}>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-3 lg:grid-cols-5 border-line">
         {metrics.map((m) => (
           <div key={m.label} className="min-w-0">
-            <dt className="text-sm" style={muted}>{m.label}</dt>
+            <dt className="text-sm text-muted">{m.label}</dt>
             <dd className="mt-0.5 text-xl font-semibold tabular-nums">{m.value}</dd>
-            <dd className="text-xs" style={muted}>{m.note}</dd>
+            <dd className="text-xs text-muted">{m.note}</dd>
           </div>
         ))}
       </dl>
@@ -71,12 +64,12 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         <section aria-labelledby="refusals" className="grid gap-3">
           <div>
             <h2 id="refusals" className="text-lg font-semibold">Dossiers refusés à l&apos;entrée</h2>
-            <p className="text-sm" style={muted}>Aucun projet n&apos;est ouvert tant que ces conditions ne sont pas réunies ; elles se corrigent dans « Ventes », jamais ici.</p>
+            <p className="text-sm text-muted">Aucun projet n&apos;est ouvert tant que ces conditions ne sont pas réunies ; elles se corrigent dans « Ventes », jamais ici.</p>
           </div>
           <ul className="grid gap-2">
             {refusals.map((r) => (
-              <li key={r.id} className="rounded-lg border px-3 py-2 text-sm" style={border}>
-                <span className="text-xs" style={muted}>{frDate(r.createdAt)}</span>
+              <li key={r.id} className="rounded-lg border px-3 py-2 text-sm border-line">
+                <span className="text-xs text-muted">{frDate(r.createdAt)}</span>
                 <ul className="mt-1 list-disc pl-5">{((r.data["reasons"] as string[] | undefined) ?? []).map((m) => <li key={m}>{m}</li>)}</ul>
               </li>
             ))}
@@ -102,7 +95,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
           <label className="flex items-center gap-2 text-sm"><input className="check" type="checkbox" name="open" value="1" defaultChecked={filters.open} /> En cours seulement</label>
           <div className="flex items-center gap-3">
             <SubmitButton variant="secondary">Filtrer</SubmitButton>
-            {filtered && <Link href="/onboarding" className="text-sm underline" style={muted}>Réinitialiser</Link>}
+            {filtered && <Link href="/onboarding" className="text-sm underline text-muted">Réinitialiser</Link>}
           </div>
         </form>
 
@@ -128,7 +121,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
                   <tr key={r.id}>
                     <td data-label="Client">
                       <Link href={`/onboarding/${r.id}`} className="font-medium underline-offset-2 hover:underline">{r.companyName}</Link>
-                      <div className="text-xs" style={muted}>{r.reference}</div>
+                      <div className="text-xs text-muted">{r.reference}</div>
                       {r.blockedReason && <div className="mt-1 text-xs text-rose-700 dark:text-rose-300">Bloqué : {r.blockedReason}</div>}
                     </td>
                     <td data-label="Étape"><StatusChip status={r.status} /></td>
@@ -142,7 +135,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
               </tbody>
             </DataTable>
         )}
-        <p className="mt-2 text-xs" style={muted}>{rows.length} résultat(s). {SORT_LABEL[filters.sort]}.</p>
+        <p className="mt-2 text-xs text-muted">{rows.length} résultat(s). {SORT_LABEL[filters.sort]}.</p>
       </section>
     </div>
   );

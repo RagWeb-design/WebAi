@@ -8,6 +8,7 @@ import { StatusChip, border, btn, field, frDate, money, moneyByCurrency } from "
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
 import { DataTable } from "@/components/ui/data-table";
+import { PageHeader } from "@/components/ui/page";
 
 export const dynamic = "force-dynamic";
 
@@ -40,45 +41,37 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Ventes</h1>
-          <p className="mt-1 max-w-2xl text-sm" style={{ color: "var(--muted)" }}>
-            Du prospect intéressé au dossier prêt pour l&apos;onboarding. L&apos;agent <strong>prépare</strong> (qualification, brouillon de devis aux tarifs du catalogue, dossier de transfert) ;
+      <PageHeader title="Ventes" description={<>Du prospect intéressé au dossier prêt pour l&apos;onboarding. L&apos;agent <strong>prépare</strong> (qualification, brouillon de devis aux tarifs du catalogue, dossier de transfert) ;
             un humain valide les devis, enregistre l&apos;accord du client et <strong>confirme chaque paiement</strong>. Aucun argent n&apos;est encaissé ni transféré d&apos;ici, aucun devis n&apos;est
-            envoyé, aucune infrastructure n&apos;est créée.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+            envoyé, aucune infrastructure n&apos;est créée.</>} actions={<><div className="flex flex-wrap gap-2">
           <form action={intake}><SubmitButton variant="secondary">Accueillir les prospects intéressés</SubmitButton></form>
           <form action={scanQuotes}><SubmitButton variant="secondary">Examiner les échéances</SubmitButton></form>
           <Link href="/sales/pricing" className={btn} style={border}>Tarifs et réglages</Link>
-        </div>
-      </header>
+        </div></>} />
 
       {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
       {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-3 lg:grid-cols-4" style={border}>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-3 lg:grid-cols-4 border-line">
         {metrics.map((m) => (
           <div key={m.label} className="min-w-0">
-            <dt className="text-sm" style={{ color: "var(--muted)" }}>{m.label}</dt>
+            <dt className="text-sm text-muted">{m.label}</dt>
             <dd className="mt-0.5 break-words text-xl font-semibold tabular-nums">{m.value}</dd>
-            <dd className="text-xs" style={{ color: "var(--muted)" }}>{m.note}</dd>
+            <dd className="text-xs text-muted">{m.note}</dd>
           </div>
         ))}
       </dl>
-      <p className="-mt-4 text-xs" style={{ color: "var(--muted)" }}>Les montants de devises différentes ne s&apos;additionnent jamais (aucun taux de change n&apos;est supposé).</p>
+      <p className="-mt-4 text-xs text-muted">Les montants de devises différentes ne s&apos;additionnent jamais (aucun taux de change n&apos;est supposé).</p>
 
       {waiting.length > 0 && (
         <section aria-labelledby="waiting" className="grid gap-3">
           <div>
             <h2 id="waiting" className="text-lg font-semibold">Prospects intéressés sans opportunité</h2>
-            <p className="text-sm" style={{ color: "var(--muted)" }}>Ouvrez l&apos;opportunité vous-même (devise et acompte), ou laissez l&apos;agent les accueillir avec les réglages par défaut ({settings.defaultCurrency}, acompte {settings.defaultDepositBps / 100} %).</p>
+            <p className="text-sm text-muted">Ouvrez l&apos;opportunité vous-même (devise et acompte), ou laissez l&apos;agent les accueillir avec les réglages par défaut ({settings.defaultCurrency}, acompte {settings.defaultDepositBps / 100} %).</p>
           </div>
           <ul className="grid gap-2">
             {waiting.map((w) => (
-              <li key={w.businessId} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm" style={border}>
+              <li key={w.businessId} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm border-line">
                 <Link href={`/outreach/${w.businessId}`} className="font-medium underline-offset-2 hover:underline">{w.name}</Link>
                 <form action={openOpportunity} className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="businessId" value={w.businessId} />
@@ -114,7 +107,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
           <label className="flex items-center gap-2 text-sm"><input className="check" type="checkbox" name="open" value="1" defaultChecked={filters.open} /> En cours seulement</label>
           <div className="flex items-center gap-3">
             <SubmitButton variant="secondary">Filtrer</SubmitButton>
-            {filtered && <Link href="/sales" className="text-sm underline" style={{ color: "var(--muted)" }}>Réinitialiser</Link>}
+            {filtered && <Link href="/sales" className="text-sm underline text-muted">Réinitialiser</Link>}
           </div>
         </form>
 
@@ -140,9 +133,9 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                   <tr key={r.id}>
                     <td data-label="Entreprise"><Link href={`/sales/${r.id}`} className="font-medium underline-offset-2 hover:underline">{r.companyName}</Link></td>
                     <td data-label="Statut"><StatusChip status={r.status} /></td>
-                    <td data-label="Devis" className="text-xs">{r.quoteNumber ?? <span style={{ color: "var(--muted)" }}>aucun</span>}</td>
-                    <td data-label="Montant" className="tabular-nums">{r.total === null ? <span style={{ color: "var(--muted)" }}>—</span> : money(r.total, currencies, r.currency)}</td>
-                    <td data-label="Encaissé (confirmé)" className="tabular-nums">{r.confirmedPaid > 0 ? money(r.confirmedPaid, currencies, r.currency) : <span style={{ color: "var(--muted)" }}>0</span>}</td>
+                    <td data-label="Devis" className="text-xs">{r.quoteNumber ?? <span className="text-muted">aucun</span>}</td>
+                    <td data-label="Montant" className="tabular-nums">{r.total === null ? <span className="text-muted">—</span> : money(r.total, currencies, r.currency)}</td>
+                    <td data-label="Encaissé (confirmé)" className="tabular-nums">{r.confirmedPaid > 0 ? money(r.confirmedPaid, currencies, r.currency) : <span className="text-muted">0</span>}</td>
                     <td data-label="Dernier changement" className="text-xs">{frDate(r.statusChangedAt)}</td>
                     <td data-label="Action"><Link href={`/sales/${r.id}`} className="text-sm underline underline-offset-2">Ouvrir</Link></td>
                   </tr>
@@ -150,7 +143,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
               </tbody>
             </DataTable>
         )}
-        <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>{rows.length} résultat(s). {SORT_LABEL[filters.sort]}.</p>
+        <p className="mt-2 text-xs text-muted">{rows.length} résultat(s). {SORT_LABEL[filters.sort]}.</p>
       </section>
     </div>
   );

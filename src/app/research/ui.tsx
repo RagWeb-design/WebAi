@@ -63,14 +63,14 @@ export function Swatch({ color }: { color: string }) {
 export function ItemRow({ item }: { item: ProfileItem }) {
   const isColor = HEX.test(item.value);
   return (
-    <li className="grid gap-1 border-t py-3 first:border-t-0" style={{ borderColor: "var(--line)" }}>
+    <li className="grid gap-1 border-t py-3 first:border-t-0 border-line">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-medium">{item.label}</span>
         <FactChip status={item.status} />
         {item.conflict && <ConflictChip />}
         {item.self_declared && <SelfChip />}
         {item.status !== "UNKNOWN" && item.confidence > 0 && (
-          <span className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>
+          <span className="text-xs tabular-nums text-muted">
             confiance {Math.round(item.confidence * 100)} %
           </span>
         )}
@@ -79,7 +79,7 @@ export function ItemRow({ item }: { item: ProfileItem }) {
         {isColor && <Swatch color={item.value} />} {safeHref(item.value) ? <ExternalLink href={item.value}>{item.value}</ExternalLink> : item.value}
       </p>
       {item.note && (
-        <p className="text-xs" style={{ color: "var(--muted)" }}>
+        <p className="text-xs text-muted">
           {item.note}
         </p>
       )}

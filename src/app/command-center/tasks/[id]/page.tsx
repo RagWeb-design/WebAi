@@ -25,7 +25,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
   const refusal = relaunchRefusal({ step: t.step, status: t.status, errorClass: t.errorClass, businessStatus: biz?.status ?? null, businessId: t.businessId, priorRelaunches: relaunches, equivalentActive: active });
   const control = allowed(s, "tasks.control");
   const hidden = <input type="hidden" name="jobId" value={t.id} />;
-  const reason = <label className="grid gap-1 text-sm"><span style={muted}>Motif (obligatoire)</span><input name="reason" required minLength={5} maxLength={500} className={field} style={border} /></label>;
+  const reason = <label className="grid gap-1 text-sm"><span className="text-muted">Motif (obligatoire)</span><input name="reason" required minLength={5} maxLength={500} className={field} style={border} /></label>;
   const canHold = t.status === "queued" && !t.held;
   const canCancel = ["queued", "failed", "needs_human"].includes(t.status);
   return (
@@ -36,12 +36,12 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
       <Notice ok={sp.ok} error={sp.error} />
       <Card>
         <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
-          <div><dt style={muted}>Essais</dt><dd>{t.attempts} sur {t.maxAttempts} autorisés</dd></div><div><dt style={muted}>Priorité</dt><dd>{t.priority ?? "non définie (file d'origine)"}</dd></div>
-          <div><dt style={muted}>Créée</dt><dd>{frDate(t.createdAt)}</dd></div><div><dt style={muted}>Prochain passage</dt><dd>{t.held ? "Suspendue" : t.availableAt ? frDate(t.availableAt) : "—"}</dd></div>
-          <div><dt style={muted}>Première exécution</dt><dd>{t.firstStartedAt ? frDate(t.firstStartedAt) : "Jamais exécutée"}</dd></div><div><dt style={muted}>Dernière durée</dt><dd>{fmtDuration(t.lastDurationMs)}</dd></div>
-          {t.businessId && <div><dt style={muted}>Prospect</dt><dd>{t.businessName}</dd></div>}
-          <div><dt style={muted}>Relances manuelles</dt><dd>{relaunches} sur {MAX_MANUAL_RELAUNCHES}</dd></div>
-          {t.error && <div className="sm:col-span-2"><dt style={muted}>Dernière erreur ({t.errorClass ?? "non classée"})</dt><dd className="whitespace-pre-wrap">{t.error}</dd></div>}
+          <div><dt className="text-muted">Essais</dt><dd>{t.attempts} sur {t.maxAttempts} autorisés</dd></div><div><dt className="text-muted">Priorité</dt><dd>{t.priority ?? "non définie (file d'origine)"}</dd></div>
+          <div><dt className="text-muted">Créée</dt><dd>{frDate(t.createdAt)}</dd></div><div><dt className="text-muted">Prochain passage</dt><dd>{t.held ? "Suspendue" : t.availableAt ? frDate(t.availableAt) : "—"}</dd></div>
+          <div><dt className="text-muted">Première exécution</dt><dd>{t.firstStartedAt ? frDate(t.firstStartedAt) : "Jamais exécutée"}</dd></div><div><dt className="text-muted">Dernière durée</dt><dd>{fmtDuration(t.lastDurationMs)}</dd></div>
+          {t.businessId && <div><dt className="text-muted">Prospect</dt><dd>{t.businessName}</dd></div>}
+          <div><dt className="text-muted">Relances manuelles</dt><dd>{relaunches} sur {MAX_MANUAL_RELAUNCHES}</dd></div>
+          {t.error && <div className="sm:col-span-2"><dt className="text-muted">Dernière erreur ({t.errorClass ?? "non classée"})</dt><dd className="whitespace-pre-wrap">{t.error}</dd></div>}
         </dl>
       </Card>
       <Section id="runs" title="Tentatives (trace conservée)" hint="Chaque exécution est journalisée et jamais supprimée, même annulée ou relancée.">
@@ -52,7 +52,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
         )}
       </Section>
       {incidents.length > 0 && (
-        <Section id="incidents" title="Incidents liés"><ul className="grid gap-2">{incidents.map((i) => <li key={i.id}><Card className="text-sm"><Link className="underline" href={`/command-center/monitoring/${i.id}`}>{i.code}</Link> — {i.title} <span style={muted}>({i.status})</span></Card></li>)}</ul></Section>
+        <Section id="incidents" title="Incidents liés"><ul className="grid gap-2">{incidents.map((i) => <li key={i.id}><Card className="text-sm"><Link className="underline" href={`/command-center/monitoring/${i.id}`}>{i.code}</Link> — {i.title} <span className="text-muted">({i.status})</span></Card></li>)}</ul></Section>
       )}
       {control && (
         <Section id="actions" title="Actions" hint="Toute action est consignée avec son motif. Une tâche en cours d'exécution ne peut pas être interrompue : elle se termine ou expire.">

@@ -12,6 +12,7 @@ import { ReviewChip, STATUS_FR, STATUS_ICON, Swatch, VerdictChip, frDate } from 
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
 import { DataTable } from "@/components/ui/data-table";
+import { FoldSection } from "@/components/ui/fold-section";
 
 export const dynamic = "force-dynamic";
 
@@ -23,17 +24,7 @@ const CATEGORY_FR: Record<string, string> = {
 };
 const CATEGORY_ORDER = Object.keys(CATEGORY_FR);
 
-function Block({ id, title, hint, children }: { id: string; title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="grid min-w-0 gap-3">
-      <div>
-        <h2 id={id} className="text-lg font-semibold">{title}</h2>
-        {hint && <p className="text-sm" style={{ color: "var(--muted)" }}>{hint}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
+const Block = FoldSection;
 
 function CheckList({ checks }: { checks: Check[] }) {
   const byCat = new Map<string, Check[]>();
@@ -44,10 +35,10 @@ function CheckList({ checks }: { checks: Check[] }) {
         const list = byCat.get(cat)!;
         const bad = list.filter((c) => c.status !== "pass");
         return (
-          <details key={cat} open={bad.length > 0} className="rounded-lg border px-4 py-2" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+          <details key={cat} open={bad.length > 0} className="rounded-lg border px-4 py-2 border-line bg-surface">
             <summary className="cursor-pointer text-sm font-medium">
               {CATEGORY_FR[cat]}{" "}
-              <span className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>
+              <span className="text-xs tabular-nums text-muted">
                 {list.length - bad.length}/{list.length} réussi(s){bad.length > 0 ? `, ${bad.length} à examiner` : ""}
               </span>
             </summary>
@@ -84,11 +75,11 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-10">
       <div>
-        <Link href="/builder" className="text-sm underline-offset-2 hover:underline" style={{ color: "var(--muted)" }}>Retour à la liste</Link>
+        <Link href="/builder" className="text-sm underline-offset-2 hover:underline text-muted">Retour à la liste</Link>
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <h1 className="break-words text-2xl font-semibold">{b.business.name}</h1>
-            <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
+            <p className="mt-1 text-sm text-muted">
               {b.business.city ?? "Ville inconnue"}, {SECTOR_LABEL_FR[b.business.sector as Sector] ?? b.business.sector}. Prospect : {LEAD_STATUS_FR[b.business.status as LeadStatus] ?? b.business.status}.
               Version {b.version} générée le {frDate(b.createdAt)}{b.durationMs ? ` en ${(b.durationMs / 1000).toFixed(1)} s` : ""}. Modèle {b.templateSlug}.
             </p>
@@ -100,17 +91,17 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
       {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
       {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
-      <p className="rounded-lg border px-4 py-3 text-sm" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+      <p className="rounded-lg border px-4 py-3 text-sm border-line bg-surface">
         <strong>Démonstration locale non officielle.</strong> Aucune URL publique, aucun hébergement, aucun domaine : ce site n&apos;est pas celui de l&apos;entreprise.
         {demoLeft !== null && <> Elle expire dans {demoLeft} jour(s).</>} Valider ne publie ni ne partage rien ; le partage externe reste une décision humaine.
       </p>
 
-      <section aria-labelledby="progress" className="grid gap-4 border-y py-6 md:grid-cols-[18rem_1fr]" style={{ borderColor: "var(--line)" }}>
+      <section aria-labelledby="progress" className="grid gap-4 border-y py-6 md:grid-cols-[18rem_1fr] border-line">
         <div>
-          <h2 id="progress" className="text-sm" style={{ color: "var(--muted)" }}>Progression de la génération</h2>
-          <p className="mt-1 text-3xl font-semibold tabular-nums">{STAGES.length}<span className="text-lg" style={{ color: "var(--muted)" }}> / {STAGES.length} étapes</span></p>
+          <h2 id="progress" className="text-sm text-muted">Progression de la génération</h2>
+          <p className="mt-1 text-3xl font-semibold tabular-nums">{STAGES.length}<span className="text-lg text-muted"> / {STAGES.length} étapes</span></p>
           <div className="bar mt-2" role="img" aria-label={`${STAGES.length} étapes sur ${STAGES.length}`}><span style={{ width: "100%" }} /></div>
-          {b.job && <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>Dernière tâche : {b.job.status} ({b.job.attempts}/{b.job.maxAttempts} tentative(s)){b.job.error ? ` : ${b.job.error}` : ""}</p>}
+          {b.job && <p className="mt-2 text-xs text-muted">Dernière tâche : {b.job.status} ({b.job.attempts}/{b.job.maxAttempts} tentative(s)){b.job.error ? ` : ${b.job.error}` : ""}</p>}
         </div>
         <ol className="grid min-w-0 gap-1.5 text-sm">
           {STAGES.map((s, i) => (
@@ -132,11 +123,11 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
           {b.review === "validated" ? (
             <Link href={href({ mode: "share" })} aria-current={mode === "share" ? "true" : undefined} className="btn">Version partageable</Link>
           ) : (
-            <span className="rounded-md border px-3 py-1.5 opacity-60" style={{ borderColor: "var(--line)" }} title="Disponible après validation humaine">Version partageable (après validation)</span>
+            <span className="rounded-md border px-3 py-1.5 opacity-60 border-line" title="Disponible après validation humaine">Version partageable (après validation)</span>
           )}
           <a href={`/builder/preview/${b.id}/${mode}/index.html`} target="_blank" rel="noopener noreferrer" className="ml-auto underline underline-offset-2">Ouvrir seul</a>
         </div>
-        <div className="overflow-x-auto rounded-lg border p-2" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+        <div className="card card-pad overflow-x-auto">
           <iframe
             title={`Aperçu de ${b.business.name} (${DEVICE_FR[device]}, version ${mode === "share" ? "partageable" : "interne"})`}
             src={`/builder/preview/${b.id}/${mode}/index.html`}
@@ -159,7 +150,7 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
                   <p className="mb-1 text-sm font-medium">{DEVICE_FR[d]}</p>
                   <a href={`/builder/screenshot/${b.id}/${mode}/${d}`} target="_blank" rel="noopener noreferrer">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/builder/screenshot/${b.id}/${mode}/${d}`} alt={`Capture de la page d'accueil en format ${DEVICE_FR[d]}`} loading="lazy" className="max-h-80 w-full rounded border object-cover object-top" style={{ borderColor: "var(--line)" }} />
+                    <img src={`/builder/screenshot/${b.id}/${mode}/${d}`} alt={`Capture de la page d'accueil en format ${DEVICE_FR[d]}`} loading="lazy" className="max-h-80 w-full rounded border object-cover object-top border-line" />
                   </a>
                 </li>
               ) : null;
@@ -169,10 +160,10 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
       )}
 
       <Block id="review" title="Avis humain" hint="Toute validation commerciale ou autorisation de partage externe est un acte humain.">
-        <div className="rounded-lg border px-4 py-4" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+        <div className="rounded-lg border px-4 py-4 border-line bg-surface">
           <p className="text-sm">
             <ReviewChip review={b.review} /> {b.reviewedAt ? <>le {frDate(b.reviewedAt)}</> : null}
-            {b.reviewNote && <span className="ml-2 break-words" style={{ color: "var(--muted)" }}>« {b.reviewNote} »</span>}
+            {b.reviewNote && <span className="ml-2 break-words text-muted">« {b.reviewNote} »</span>}
           </p>
           {b.isLatest ? (
             <form action={reviewBuild} className="mt-3 grid gap-3">
@@ -185,16 +176,16 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
                 <SubmitButton variant="primary" name="decision" value="validated" disabled={b.verdict !== "passed" && b.verdict !== "passed_with_warnings"}>Marquer comme validée</SubmitButton>
                 <SubmitButton variant="secondary" name="decision" value="needs_fix">Marquer à corriger</SubmitButton>
               </div>
-              {b.verdict !== "passed" && b.verdict !== "passed_with_warnings" && <p className="text-xs" style={{ color: "var(--muted)" }}>Validation impossible : la vérification automatique est {b.verdict === "failed" ? "en échec" : "partielle"}. Corrigez puis relancez la génération.</p>}
+              {b.verdict !== "passed" && b.verdict !== "passed_with_warnings" && <p className="text-xs text-muted">Validation impossible : la vérification automatique est {b.verdict === "failed" ? "en échec" : "partielle"}. Corrigez puis relancez la génération.</p>}
             </form>
-          ) : <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>Ancienne version : seule la dernière version reçoit un avis.</p>}
-          <form action={startBuild} className="mt-4 border-t pt-4" style={{ borderColor: "var(--line)" }}>
+          ) : <p className="mt-2 text-sm text-muted">Ancienne version : seule la dernière version reçoit un avis.</p>}
+          <form action={startBuild} className="mt-4 border-t pt-4 border-line">
             <input type="hidden" name="businessId" value={b.businessId} />
             <input type="hidden" name="dossierId" value={b.dossierId} />
             <input type="hidden" name="force" value="1" />
             <input type="hidden" name="from" value={`/builder/${b.id}`} />
             <SubmitButton variant="secondary">Relancer la génération (nouvelle version)</SubmitButton>
-            <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>Utilise le dernier dossier de recherche connu de ce prospect ; l&apos;historique est conservé et l&apos;avis précédent ne couvre pas la nouvelle version. <Link href={`/research/${b.dossierId}`} className="underline">Voir le dossier utilisé</Link>.</p>
+            <p className="mt-2 text-xs text-muted">Utilise le dernier dossier de recherche connu de ce prospect ; l&apos;historique est conservé et l&apos;avis précédent ne couvre pas la nouvelle version. <Link href={`/research/${b.dossierId}`} className="underline">Voir le dossier utilisé</Link>.</p>
           </form>
         </div>
       </Block>
@@ -228,12 +219,12 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
 
       {v && (
         <Block id="content" title="Contenu : ce qui est affiché, omis ou à confirmer" hint="Seuls les faits confirmés du dossier sont écrits ; les hypothèses ne servent qu'à choisir le style.">
-          <ul className="grid gap-1.5 rounded-lg border px-4 py-3 text-sm" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
-            {v.notes.length === 0 && <li style={{ color: "var(--muted)" }}>Aucune omission notable.</li>}
+          <ul className="grid gap-1.5 rounded-lg border px-4 py-3 text-sm border-line bg-surface">
+            {v.notes.length === 0 && <li className="text-muted">Aucune omission notable.</li>}
             {v.notes.map((n, i) => <li key={i} className="break-words">{n}</li>)}
           </ul>
           {cfg && cfg.conflicts.length > 0 && (
-            <div className="rounded-lg border px-4 py-3 text-sm" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+            <div className="rounded-lg border px-4 py-3 text-sm border-line bg-surface">
               <strong>Contradictions non publiées</strong>
               <ul className="mt-1 grid gap-1">{cfg.conflicts.map((c) => <li key={c.key} className="break-words">{c.label} : {c.values.map((x) => `« ${x} »`).join(" / ")}</li>)}</ul>
             </div>
@@ -243,33 +234,33 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
 
       {cfg && (
         <Block id="design" title="Modèle et identité visuelle">
-          <div className="rounded-lg border px-4 py-3 text-sm" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+          <div className="rounded-lg border px-4 py-3 text-sm border-line bg-surface">
             <p><strong>{b.templateSlug}</strong> v{b.templateVersion}. Pages : {cfg.pages.map((p) => p.navLabel).join(", ")}.</p>
-            <ul className="mt-1 grid gap-1" style={{ color: "var(--muted)" }}>{cfg.meta.templateReasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
+            <ul className="mt-1 grid gap-1 text-muted">{cfg.meta.templateReasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
             <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
               <Swatch color={cfg.theme.primary} label="Principale" /><Swatch color={cfg.theme.accent} label="Accent" /><Swatch color={cfg.theme.soft} label="Fond doux" /><Swatch color={cfg.theme.ink} label="Texte" />
             </p>
-            <ul className="mt-2 grid gap-1" style={{ color: "var(--muted)" }}>{cfg.theme.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+            <ul className="mt-2 grid gap-1 text-muted">{cfg.theme.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
           </div>
         </Block>
       )}
 
       {v?.audit && (
         <Block id="audit" title="Comparaison avec le site actuel" hint="Rapport de l'Auditor : indicatif, jamais une promesse de résultat.">
-          <div className="rounded-lg border px-4 py-3 text-sm" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+          <div className="rounded-lg border px-4 py-3 text-sm border-line bg-surface">
             <p>Site actuel : <strong>{v.audit.classification}</strong>{v.audit.overallScore !== null ? ` (${v.audit.overallScore}/100)` : ""}.</p>
             <ul className="mt-2 grid gap-1.5">{v.audit.addressed.map((a, i) => (
-              <li key={i} className="break-words">{a.addressed === true ? "✓" : a.addressed === false ? "✕" : "–"} {a.finding} <span className="text-xs" style={{ color: "var(--muted)" }}>({a.by})</span></li>
+              <li key={i} className="break-words">{a.addressed === true ? "✓" : a.addressed === false ? "✕" : "–"} {a.finding} <span className="text-xs text-muted">({a.by})</span></li>
             ))}</ul>
           </div>
         </Block>
       )}
 
       <Block id="history" title="Historique des versions" hint="Chaque génération crée une version immuable ; seul l'avis humain évolue.">
-        <ul className="rounded-lg border px-4" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
+        <ul className="rounded-lg border px-4 border-line bg-surface">
           {b.history.map((h) => (
-            <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-2 text-sm first:border-t-0" style={{ borderColor: "var(--line)" }}>
-              <span className="tabular-nums">{h.id === b.id ? <strong>v{h.version} · {frDate(h.createdAt)} (affichée)</strong> : <Link href={`/builder/${h.id}`} className="underline underline-offset-2">v{h.version} · {frDate(h.createdAt)}</Link>} <span className="text-xs" style={{ color: "var(--muted)" }}>{h.template}</span></span>
+            <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-2 text-sm first:border-t-0 border-line">
+              <span className="tabular-nums">{h.id === b.id ? <strong>v{h.version} · {frDate(h.createdAt)} (affichée)</strong> : <Link href={`/builder/${h.id}`} className="underline underline-offset-2">v{h.version} · {frDate(h.createdAt)}</Link>} <span className="text-xs text-muted">{h.template}</span></span>
               <span className="flex items-center gap-2"><VerdictChip verdict={h.verdict} /><ReviewChip review={h.review} /></span>
             </li>
           ))}

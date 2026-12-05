@@ -34,13 +34,13 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       </PageHeader>
       <Notice ok={sp.ok} error={sp.error} />
       <form method="get" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8" aria-label="Filtres des tâches">
-        <label className="col-span-2 grid gap-1 text-sm"><span style={muted}>Recherche (prospect, identifiant)</span><input name="q" defaultValue={f.q ?? ""} className={field} style={border} /></label>
+        <label className="col-span-2 grid gap-1 text-sm"><span className="text-muted">Recherche (prospect, identifiant)</span><input name="q" defaultValue={f.q ?? ""} className={field} style={border} /></label>
         <Sel name="agent" label="Agent" value={f.agentId} options={AGENTS.map((a) => [a.id, a.name])} />
         <Sel name="step" label="Type" value={f.step} options={JOB_STEPS.map((v) => [v, STEP_LABEL[v]])} />
         <Sel name="status" label="Statut" value={f.status} options={STATUSES.map((v) => [v, TASK_STATUS_LABEL[v]])} />
         <Sel name="priority" label="Priorité" value={f.priority?.toString()} options={[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [String(n), String(n)])} />
-        <label className="grid gap-1 text-sm"><span style={muted}>Du</span><input type="date" name="from" defaultValue={f.from ?? ""} className={field} style={border} /></label>
-        <label className="grid gap-1 text-sm"><span style={muted}>Au</span><input type="date" name="to" defaultValue={f.to ?? ""} className={field} style={border} /></label>
+        <label className="grid gap-1 text-sm"><span className="text-muted">Du</span><input type="date" name="from" defaultValue={f.from ?? ""} className={field} style={border} /></label>
+        <label className="grid gap-1 text-sm"><span className="text-muted">Au</span><input type="date" name="to" defaultValue={f.to ?? ""} className={field} style={border} /></label>
         <div className="flex items-end"><SubmitButton variant="secondary">Filtrer</SubmitButton></div>
       </form>
       <Section id="list" title={`Tâches (${tasks.length})`}>
@@ -48,8 +48,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           <DataTable><thead><tr><th className="p-3">Tâche</th><th className="p-3">Statut</th><th className="p-3">Prospect</th><th className="p-3 text-right">Essais</th><th className="p-3 text-right">Prio.</th><th className="p-3">Créée</th><th className="p-3">Durée</th></tr></thead><tbody>
             {tasks.map((t) => (
               <tr key={t.id} className="last:border-0">
-                <td data-label="Tâche" className="p-3"><Link className="underline" href={`/command-center/tasks/${t.id}`}>{STEP_LABEL[t.step]}</Link><div className="text-xs" style={muted}>{AGENTS.find((a) => a.id === t.agentId)?.name ?? "—"} · {t.origin === "human" ? "demandée par un humain" : t.origin === "orchestrator" ? "orchestrateur" : "agent"}</div></td>
-                <td data-label="Statut" className="p-3"><TaskChip status={t.status as JobStatus} held={t.held} />{t.error && <div className="mt-1 max-w-xs truncate text-xs" style={muted} title={t.error}>{t.error}</div>}</td>
+                <td data-label="Tâche" className="p-3"><Link className="underline" href={`/command-center/tasks/${t.id}`}>{STEP_LABEL[t.step]}</Link><div className="text-xs text-muted">{AGENTS.find((a) => a.id === t.agentId)?.name ?? "—"} · {t.origin === "human" ? "demandée par un humain" : t.origin === "orchestrator" ? "orchestrateur" : "agent"}</div></td>
+                <td data-label="Statut" className="p-3"><TaskChip status={t.status as JobStatus} held={t.held} />{t.error && <div className="mt-1 max-w-xs truncate text-xs text-muted" title={t.error}>{t.error}</div>}</td>
                 <td data-label="Prospect" className="p-3">{t.businessName ?? "—"}</td><td data-label="Essais" className="p-3 text-right tabular-nums">{t.attempts}/{t.maxAttempts}</td><td data-label="Prio." className="p-3 text-right tabular-nums">{t.priority ?? "—"}</td><td data-label="Créée" className="p-3">{frDate(t.createdAt)}</td><td data-label="Durée" className="p-3">{fmtDuration(t.lastDurationMs)}</td>
               </tr>
             ))}
@@ -66,9 +66,9 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           <Card>
             <form action={dispatchTask} className="grid gap-2 sm:grid-cols-2">
               <Sel name="step" label="Étape" value={undefined} required options={MANUAL_DISPATCH_STEPS.map((v) => [v, STEP_LABEL[v]])} />
-              <label className="grid gap-1 text-sm"><span style={muted}>Prospect</span><select name="businessId" required className={field} style={border} defaultValue=""><option value="" disabled>Choisir…</option>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.status})</option>)}</select></label>
-              <label className="grid gap-1 text-sm"><span style={muted}>Priorité (1 = la plus haute)</span><input type="number" name="priority" min={1} max={9} defaultValue={5} className={field} style={border} /></label>
-              <label className="grid gap-1 text-sm"><span style={muted}>Motif (obligatoire)</span><input name="reason" required minLength={5} maxLength={500} className={field} style={border} /></label>
+              <label className="grid gap-1 text-sm"><span className="text-muted">Prospect</span><select name="businessId" required className={field} style={border} defaultValue=""><option value="" disabled>Choisir…</option>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.status})</option>)}</select></label>
+              <label className="grid gap-1 text-sm"><span className="text-muted">Priorité (1 = la plus haute)</span><input type="number" name="priority" min={1} max={9} defaultValue={5} className={field} style={border} /></label>
+              <label className="grid gap-1 text-sm"><span className="text-muted">Motif (obligatoire)</span><input name="reason" required minLength={5} maxLength={500} className={field} style={border} /></label>
               <div className="sm:col-span-2"><Confirm text="Je confirme cette demande. Aucun message n'est envoyé et aucune infrastructure n'est créée." /></div>
               <div className="sm:col-span-2"><SubmitButton variant="secondary">Enregistrer la demande</SubmitButton></div>
             </form>
@@ -80,7 +80,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
 }
 function Sel({ name, label, value, options, required }: { name: string; label: string; value: string | undefined; options: (readonly [string, string])[]; required?: boolean }) {
   return (
-    <label className="grid gap-1 text-sm"><span style={muted}>{label}</span>
+    <label className="grid gap-1 text-sm"><span className="text-muted">{label}</span>
       <select name={name} defaultValue={value ?? ""} required={required} className={field} style={border}>{!required && <option value="">Tous</option>}{required && <option value="" disabled>Choisir…</option>}{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
   );
 }

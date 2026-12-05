@@ -31,28 +31,28 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
       <Section id="info" title="Identité et autorisations">
         <Card>
           <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
-            <div><dt style={muted}>Identifiant</dt><dd className="font-mono">{v.def.id}</dd></div>
-            <div><dt style={muted}>Mission</dt><dd>{v.def.summary.split(".")[0]}.</dd></div>
-            <div><dt style={muted}>Autonomie</dt><dd>{AUTONOMY[v.def.autonomy]}</dd></div>
-            <div><dt style={muted}>Statut d&apos;implémentation</dt><dd>{v.def.status}</dd></div>
-            <div><dt style={muted}>Zones autorisées</dt><dd>{v.def.zones.map((z) => ZONE_LABEL[z]).join(" · ")}</dd></div>
-            <div><dt style={muted}>Planifiable depuis le centre</dt><dd>{v.def.consumes.filter((c) => MANUAL_DISPATCH_STEPS.includes(c)).map((c) => STEP_LABEL[c]).join(", ") || "Aucune étape : elles se lancent depuis le module de l'agent"}</dd></div>
+            <div><dt className="text-muted">Identifiant</dt><dd className="font-mono">{v.def.id}</dd></div>
+            <div><dt className="text-muted">Mission</dt><dd>{v.def.summary.split(".")[0]}.</dd></div>
+            <div><dt className="text-muted">Autonomie</dt><dd>{AUTONOMY[v.def.autonomy]}</dd></div>
+            <div><dt className="text-muted">Statut d&apos;implémentation</dt><dd>{v.def.status}</dd></div>
+            <div><dt className="text-muted">Zones autorisées</dt><dd>{v.def.zones.map((z) => ZONE_LABEL[z]).join(" · ")}</dd></div>
+            <div><dt className="text-muted">Planifiable depuis le centre</dt><dd>{v.def.consumes.filter((c) => MANUAL_DISPATCH_STEPS.includes(c)).map((c) => STEP_LABEL[c]).join(", ") || "Aucune étape : elles se lancent depuis le module de l'agent"}</dd></div>
           </dl>
-          <p className="mt-3 text-xs" style={muted}>L&apos;orchestrateur ne donne à cet agent aucune autorisation supplémentaire : il dépose seulement, dans la file existante, des étapes que le contrat de l&apos;agent prévoit déjà. {v.def.zones.includes("production") ? "L'étape « provision » (zone production) n'est jamais déposée par le centre de contrôle." : ""}</p>
+          <p className="mt-3 text-xs text-muted">L&apos;orchestrateur ne donne à cet agent aucune autorisation supplémentaire : il dépose seulement, dans la file existante, des étapes que le contrat de l&apos;agent prévoit déjà. {v.def.zones.includes("production") ? "L'étape « provision » (zone production) n'est jamais déposée par le centre de contrôle." : ""}</p>
         </Card>
       </Section>
 
       <Section id="contracts" title="Contrats de tâches et capacités">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Card><h3 className="text-sm font-semibold">Traite (consomme)</h3><ul className="mt-2 grid gap-1 text-sm">{v.def.consumes.map((c) => <li key={c}><span className="font-mono">{c}</span> — {STEP_LABEL[c]} <span style={muted}>({STEP_ZONE[c]})</span></li>)}</ul></Card>
-          <Card><h3 className="text-sm font-semibold">Met en file à la fin (produit)</h3>{v.def.produces.length === 0 ? <p className="mt-2 text-sm" style={muted}>Aucune suite automatique : les relais sont humains.</p> : <ul className="mt-2 grid gap-1 text-sm">{v.def.produces.map((c) => <li key={c}><span className="font-mono">{c}</span> — {STEP_LABEL[c]}</li>)}</ul>}</Card>
+          <Card><h3 className="text-sm font-semibold">Traite (consomme)</h3><ul className="mt-2 grid gap-1 text-sm">{v.def.consumes.map((c) => <li key={c}><span className="font-mono">{c}</span> — {STEP_LABEL[c]} <span className="text-muted">({STEP_ZONE[c]})</span></li>)}</ul></Card>
+          <Card><h3 className="text-sm font-semibold">Met en file à la fin (produit)</h3>{v.def.produces.length === 0 ? <p className="mt-2 text-sm text-muted">Aucune suite automatique : les relais sont humains.</p> : <ul className="mt-2 grid gap-1 text-sm">{v.def.produces.map((c) => <li key={c}><span className="font-mono">{c}</span> — {STEP_LABEL[c]}</li>)}</ul>}</Card>
         </div>
       </Section>
 
       <Section id="dependencies" title="Dépendances">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Card><h3 className="text-sm font-semibold">En amont</h3>{upstreamOf(agentId).length === 0 ? <p className="mt-2 text-sm" style={muted}>Point de départ du flux.</p> : <ul className="mt-2 grid gap-1 text-sm">{upstreamOf(agentId).map((e) => <li key={e.from}><Link className="underline" href={`/command-center/agents/${e.from}`}>{nameOf(e.from)}</Link> — <span className="chip chip-unknown">{e.kind === "automatic" ? "automatique" : "relais humain"}</span> <span style={muted}>{e.label}</span></li>)}</ul>}</Card>
-          <Card><h3 className="text-sm font-semibold">En aval</h3>{downstreamOf(agentId).length === 0 ? <p className="mt-2 text-sm" style={muted}>Aucun agent en aval.</p> : <ul className="mt-2 grid gap-1 text-sm">{downstreamOf(agentId).map((e) => <li key={e.to}><Link className="underline" href={`/command-center/agents/${e.to}`}>{nameOf(e.to)}</Link> — <span className="chip chip-unknown">{e.kind === "automatic" ? "automatique" : "relais humain"}</span> <span style={muted}>{e.label}</span></li>)}</ul>}</Card>
+          <Card><h3 className="text-sm font-semibold">En amont</h3>{upstreamOf(agentId).length === 0 ? <p className="mt-2 text-sm text-muted">Point de départ du flux.</p> : <ul className="mt-2 grid gap-1 text-sm">{upstreamOf(agentId).map((e) => <li key={e.from}><Link className="underline" href={`/command-center/agents/${e.from}`}>{nameOf(e.from)}</Link> — <span className="chip chip-unknown">{e.kind === "automatic" ? "automatique" : "relais humain"}</span> <span className="text-muted">{e.label}</span></li>)}</ul>}</Card>
+          <Card><h3 className="text-sm font-semibold">En aval</h3>{downstreamOf(agentId).length === 0 ? <p className="mt-2 text-sm text-muted">Aucun agent en aval.</p> : <ul className="mt-2 grid gap-1 text-sm">{downstreamOf(agentId).map((e) => <li key={e.to}><Link className="underline" href={`/command-center/agents/${e.to}`}>{nameOf(e.to)}</Link> — <span className="chip chip-unknown">{e.kind === "automatic" ? "automatique" : "relais humain"}</span> <span className="text-muted">{e.label}</span></li>)}</ul>}</Card>
         </div>
       </Section>
 
@@ -63,13 +63,13 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
           <Stat label="Tentatives tracées" value={st.total.attempts} /><Stat label="En file / en cours" value={`${st.queued} / ${st.running}`} note={st.held ? `${st.held} suspendue(s)` : undefined} />
           <Stat label="Attente humaine" value={st.needsHuman} /><Stat label="Bloquées en file" value={st.stuck} tone={st.stuck > 0 ? "warn" : undefined} />
         </StatGrid>
-        <p className="text-xs" style={muted}>Fenêtre de santé (24 h) : {st.window.done} réussies · {st.window.retry} nouvelles tentatives · {st.window.failed} échecs · {st.window.expired} expirées · {st.window.needsHuman} attentes humaines.</p>
+        <p className="text-xs text-muted">Fenêtre de santé (24 h) : {st.window.done} réussies · {st.window.retry} nouvelles tentatives · {st.window.failed} échecs · {st.window.expired} expirées · {st.window.needsHuman} attentes humaines.</p>
       </Section>
 
       <Section id="tasks" title="Tâches récentes" aside={<Link className="text-sm underline" href={`/command-center/tasks?agent=${agentId}`}>Toutes les tâches</Link>}>
         {tasks.length === 0 ? <Empty>Aucune tâche pour cet agent.</Empty> : (
           <DataTable><tbody>
-            {tasks.map((t) => <tr key={t.id} className="border-b last:border-0" style={border}><td className="p-3"><Link className="underline" href={`/command-center/tasks/${t.id}`}>{STEP_LABEL[t.step]}</Link></td><td className="p-3">{t.businessName ?? "—"}</td><td className="p-3"><TaskChip status={t.status} held={t.held} /></td><td className="p-3" style={muted}>{frDate(t.createdAt)}</td></tr>)}
+            {tasks.map((t) => <tr key={t.id} className="border-b last:border-0 border-line"><td className="p-3"><Link className="underline" href={`/command-center/tasks/${t.id}`}>{STEP_LABEL[t.step]}</Link></td><td className="p-3">{t.businessName ?? "—"}</td><td className="p-3"><TaskChip status={t.status} held={t.held} /></td><td className="p-3 text-muted">{frDate(t.createdAt)}</td></tr>)}
           </tbody></DataTable>
         )}
       </Section>
@@ -80,11 +80,11 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
             {runs.map((r) => <tr key={r.id} className="last:border-0"><td data-label="Début" className="p-3">{frDate(r.startedAt)}</td><td data-label="Étape" className="p-3">{STEP_LABEL[r.step]}</td><td data-label="Prospect" className="p-3">{r.businessName ?? "—"}</td><td data-label="Tentative" className="p-3">{r.attempt}</td><td data-label="Issue" className="p-3">{r.outcome ?? "en cours"}</td><td data-label="Durée" className="p-3">{fmtDuration(r.durationMs)}</td><td data-label="Erreur" className="p-3">{r.error ?? "—"}</td></tr>)}
           </tbody></DataTable>
         )}
-        {errors.length > 0 && <p className="text-xs" style={muted}>{errors.length} erreur(s) dans les 20 dernières exécutions : conservées, y compris si une tentative suivante a réussi.</p>}
+        {errors.length > 0 && <p className="text-xs text-muted">{errors.length} erreur(s) dans les 20 dernières exécutions : conservées, y compris si une tentative suivante a réussi.</p>}
       </Section>
 
       <Section id="incidents" title="Incidents liés">
-        {incidents.length === 0 ? <Empty>Aucun incident pour cet agent.</Empty> : <ul className="grid gap-1 text-sm">{incidents.map((i) => <li key={i.id}><Link className="underline" href={`/command-center/monitoring/${i.id}`}>{i.code}</Link> — {i.title} <span style={muted}>({i.status})</span></li>)}</ul>}
+        {incidents.length === 0 ? <Empty>Aucun incident pour cet agent.</Empty> : <ul className="grid gap-1 text-sm">{incidents.map((i) => <li key={i.id}><Link className="underline" href={`/command-center/monitoring/${i.id}`}>{i.code}</Link> — {i.title} <span className="text-muted">({i.status})</span></li>)}</ul>}
       </Section>
     </div>
   );

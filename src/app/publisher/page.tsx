@@ -10,6 +10,7 @@ import { PublicationChip, ReviewChip, ShareChip, VerdictChip, frDate } from "./u
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
 import { DataTable } from "@/components/ui/data-table";
+import { PageHeader } from "@/components/ui/page";
 
 export const dynamic = "force-dynamic";
 
@@ -36,32 +37,24 @@ export default async function PublisherPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Publisher</h1>
-          <p className="mt-1 max-w-2xl text-sm" style={{ color: "var(--muted)" }}>
-            Démonstrations du Builder prêtes à être présentées. Un export ZIP n&apos;est possible qu&apos;après la validation humaine de la version
-            <strong> et</strong> une autorisation de partage explicite (deux décisions distinctes). Rien n&apos;est hébergé : aucun domaine, aucun projet, aucun service payant.
-          </p>
-        </div>
-        <form action={expireNow}>
+      <PageHeader title="Publisher" description={<>Démonstrations du Builder prêtes à être présentées. Un export ZIP n&apos;est possible qu&apos;après la validation humaine de la version
+            <strong> et</strong> une autorisation de partage explicite (deux décisions distinctes). Rien n&apos;est hébergé : aucun domaine, aucun projet, aucun service payant.</>} actions={<><form action={expireNow}>
           <SubmitButton variant="secondary">Marquer les exports échus comme expirés</SubmitButton>
-        </form>
-      </header>
+        </form></>} />
 
       {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
       {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
-      <p className="rounded-md border px-3 py-2 text-sm" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
-        <strong>Hébergement distant : désactivé.</strong> <span style={{ color: "var(--muted)" }}>{hosting.reason} L&apos;export ZIP local est la seule voie de partage.</span>
+      <p className="rounded-md border px-3 py-2 text-sm border-line bg-surface">
+        <strong>Hébergement distant : désactivé.</strong> <span className="text-muted">{hosting.reason} L&apos;export ZIP local est la seule voie de partage.</span>
       </p>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-4" style={{ borderColor: "var(--line)" }}>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-4 border-line">
         {metrics.map((m) => (
           <div key={m.label}>
-            <dt className="text-sm" style={{ color: "var(--muted)" }}>{m.label}</dt>
+            <dt className="text-sm text-muted">{m.label}</dt>
             <dd className="mt-0.5 text-2xl font-semibold tabular-nums">{m.value}</dd>
-            <dd className="text-xs" style={{ color: "var(--muted)" }}>{m.note}</dd>
+            <dd className="text-xs text-muted">{m.note}</dd>
           </div>
         ))}
       </dl>
@@ -81,7 +74,7 @@ export default async function PublisherPage({ searchParams }: { searchParams: Pr
           </label>
           <div className="flex items-center gap-3">
             <SubmitButton variant="secondary">Filtrer</SubmitButton>
-            {filtered && <Link href="/publisher" className="text-sm underline" style={{ color: "var(--muted)" }}>Réinitialiser</Link>}
+            {filtered && <Link href="/publisher" className="text-sm underline text-muted">Réinitialiser</Link>}
           </div>
         </form>
 
@@ -108,14 +101,14 @@ export default async function PublisherPage({ searchParams }: { searchParams: Pr
                   <tr key={r.buildId}>
                     <td data-label="Entreprise">
                       <Link href={`/publisher/${r.buildId}`} className="font-medium underline-offset-2 hover:underline">{r.name}</Link>
-                      <div className="text-xs" style={{ color: "var(--muted)" }}>{r.city ?? "ville inconnue"}, {SECTOR_LABEL_FR[r.sector as Sector] ?? r.sector}</div>
+                      <div className="text-xs text-muted">{r.city ?? "ville inconnue"}, {SECTOR_LABEL_FR[r.sector as Sector] ?? r.sector}</div>
                     </td>
                     <td data-label="Version" className="tabular-nums">v{r.version}</td>
                     <td data-label="Vérifications"><VerdictChip verdict={r.verdict} /></td>
                     <td data-label="Validation humaine"><ReviewChip review={r.review} /></td>
-                    <td data-label="Autorisation de partage"><ShareChip state={r.share} />{r.share === "authorized" && r.shareExpiresAt && <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>jusqu&apos;au {frDate(r.shareExpiresAt)}</div>}</td>
-                    <td data-label="Export ZIP"><PublicationChip state={r.publication} />{r.exports > 0 && <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{r.exports} export(s)</div>}</td>
-                    <td data-label="Dates" className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>
+                    <td data-label="Autorisation de partage"><ShareChip state={r.share} />{r.share === "authorized" && r.shareExpiresAt && <div className="mt-1 text-xs text-muted">jusqu&apos;au {frDate(r.shareExpiresAt)}</div>}</td>
+                    <td data-label="Export ZIP"><PublicationChip state={r.publication} />{r.exports > 0 && <div className="mt-1 text-xs text-muted">{r.exports} export(s)</div>}</td>
+                    <td data-label="Dates" className="text-xs tabular-nums text-muted">
                       <div>créée {frDate(r.builtAt)}</div>
                       {r.publicationExpiresAt ? <div>export expire {frDate(r.publicationExpiresAt)}</div> : null}
                       {r.demoExpiresAt ? <div>démo expire {frDate(r.demoExpiresAt)}</div> : null}
@@ -126,7 +119,7 @@ export default async function PublisherPage({ searchParams }: { searchParams: Pr
               </tbody>
             </DataTable>
         )}
-        <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>{rows.length} résultat(s). Dernière version de chaque entreprise.</p>
+        <p className="mt-2 text-xs text-muted">{rows.length} résultat(s). Dernière version de chaque entreprise.</p>
       </section>
     </div>
   );

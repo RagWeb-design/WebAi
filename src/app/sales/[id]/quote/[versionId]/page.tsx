@@ -27,7 +27,7 @@ export default async function QuotePrintPage({ params }: { params: Promise<{ id:
   return (
     <article className="grid min-w-0 gap-6 print:text-black">
       <div className="flex items-center justify-between gap-3 print:hidden">
-        <Link href={`/sales/${id}`} className="text-sm underline" style={{ color: "var(--muted)" }}>← Fiche de l&apos;opportunité</Link>
+        <Link href={`/sales/${id}`} className="text-sm underline text-muted">← Fiche de l&apos;opportunité</Link>
         <div className="flex gap-3"><a href={`/sales/${id}/quote/${versionId}/pdf`} className="btn">Télécharger le PDF</a><PrintButton /></div>
       </div>
       <header className="grid gap-1">

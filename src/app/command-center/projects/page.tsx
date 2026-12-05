@@ -31,8 +31,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         <Stat label="Prêts pour la livraison" value={open.filter((p) => p.readyForDelivery).length} />
       </StatGrid>
       <form method="get" className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Filtres des projets">
-        <label className="col-span-2 grid gap-1 text-sm"><span style={muted}>Recherche</span><input name="q" defaultValue={sp.q ?? ""} className={field} style={border} /></label>
-        <label className="grid gap-1 text-sm"><span style={muted}>Statut</span><select name="status" defaultValue={status ?? ""} className={field} style={border}><option value="">Tous</option>{PROJECT_STATUSES.map((v) => <option key={v} value={v}>{PROJECT_STATUS_LABEL[v]}</option>)}</select></label>
+        <label className="col-span-2 grid gap-1 text-sm"><span className="text-muted">Recherche</span><input name="q" defaultValue={sp.q ?? ""} className={field} style={border} /></label>
+        <label className="grid gap-1 text-sm"><span className="text-muted">Statut</span><select name="status" defaultValue={status ?? ""} className={field} style={border}><option value="">Tous</option>{PROJECT_STATUSES.map((v) => <option key={v} value={v}>{PROJECT_STATUS_LABEL[v]}</option>)}</select></label>
         <div className="flex items-end"><SubmitButton variant="secondary">Filtrer</SubmitButton></div>
       </form>
       <Section id="list" title={`Projets (${rows.length})`}>
@@ -40,7 +40,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
           <DataTable><thead><tr><th className="p-3">Projet</th><th className="p-3">Statut</th><th className="p-3">Responsable</th><th className="p-3">Avancement</th><th className="p-3">Cible</th>{showMoney && <th className="p-3 text-right">Montant</th>}</tr></thead><tbody>
             {rows.map((p) => (
               <tr key={p.id} className="last:border-0">
-                <td data-label="Projet" className="p-3"><Link className="underline" href={`/onboarding/${p.id}`}>{p.companyName}</Link><div className="text-xs" style={muted}>{p.reference}</div></td>
+                <td data-label="Projet" className="p-3"><Link className="underline" href={`/onboarding/${p.id}`}>{p.companyName}</Link><div className="text-xs text-muted">{p.reference}</div></td>
                 <td data-label="Statut" className="p-3">{PROJECT_STATUS_LABEL[p.status]}{p.blockedReason && <div className="text-xs text-rose-700 dark:text-rose-300">{p.blockedReason}</div>}</td>
                 <td data-label="Responsable" className="p-3">{p.managerName ?? "Non assigné"}</td>
                 <td data-label="Avancement" className="p-3 text-xs">{p.tasksDone}/{p.tasksTotal} tâches{p.tasksBlocked > 0 ? ` · ${p.tasksBlocked} bloquée(s)` : ""}{p.infoMissing > 0 ? ` · ${p.infoMissing} info manquante(s)` : ""}</td>

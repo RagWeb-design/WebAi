@@ -31,17 +31,17 @@ export default async function WorkflowPage() {
                   <h2 className="text-base font-semibold">{i + 1}. <Link href={MODULE[id]!} className="underline-offset-2 hover:underline">{AGENTS.find((a) => a.id === id)!.name}</Link></h2>
                   <div className="flex flex-wrap items-center gap-2"><OperationalChip state={v.operational} /><HealthChip state={v.health} /></div>
                 </div>
-                <p className="text-sm" style={muted}>{v.stats.running} en cours · {v.stats.queued} en attente · {v.stats.total.done} terminée(s) · {v.stats.total.failed} échouée(s){waiting ? ` · ${waiting} validation(s) humaine(s) en attente` : ""}{blocked ? ` · ${blocked} incident(s) ouvert(s)` : ""}</p>
+                <p className="text-sm text-muted">{v.stats.running} en cours · {v.stats.queued} en attente · {v.stats.total.done} terminée(s) · {v.stats.total.failed} échouée(s){waiting ? ` · ${waiting} validation(s) humaine(s) en attente` : ""}{blocked ? ` · ${blocked} incident(s) ouvert(s)` : ""}</p>
                 <div className="flex flex-wrap gap-3 text-sm">
                   <Link className="underline" href={MODULE[id]!}>Ouvrir le module</Link><Link className="underline" href={`/command-center/agents/${id}`}>Fiche de l&apos;agent</Link>
                   {blocked > 0 && <Link className="underline" href={`/command-center/monitoring?agent=${id}`}>Voir les incidents</Link>}
                 </div>
                 {out.length > 0 && (
-                  <ul className="grid gap-1 border-t pt-2 text-sm" style={border}>
+                  <ul className="grid gap-1 border-t pt-2 text-sm border-line">
                     {out.map((e) => (
                       <li key={`${e.from}-${e.to}`} className="flex flex-wrap items-center gap-2">
                         <span aria-hidden>↓</span><span className={`chip ${e.kind === "automatic" ? "chip-good" : "chip-needs_improvement"}`}>{e.kind === "automatic" ? "Automatique (contrat)" : "Relais humain"}</span>
-                        <span style={muted}>{e.label}</span>
+                        <span className="text-muted">{e.label}</span>
                       </li>
                     ))}
                   </ul>

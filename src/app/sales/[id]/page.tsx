@@ -21,20 +21,11 @@ import { PaymentChip, StatusChip, VersionChip, border, btn, btnStrong, field, fr
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
 import { DataTable } from "@/components/ui/data-table";
+import { FoldSection } from "@/components/ui/fold-section";
 
 export const dynamic = "force-dynamic";
 
-function Block({ id, title, hint, children }: { id: string; title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="grid min-w-0 gap-3">
-      <div>
-        <h2 id={id} className="text-lg font-semibold">{title}</h2>
-        {hint && <p className="text-sm" style={{ color: "var(--muted)" }}>{hint}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
+const Block = FoldSection;
 const REQ_CLS = { confirmed: "chip-excellent", inferred: "chip-needs_improvement", unknown: "chip-unknown" } as const;
 const SRC_LABEL: Record<string, string> = {
   client_statement: "dit par le client", human_entry: "saisi par un humain", outreach_reply: "réponse Outreach", prospect_record: "fiche prospect", research: "recherche", audit: "audit", agent_inference: "déduction de l'agent",
@@ -89,7 +80,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
     const editable = v.status === "draft" && !terminal;
     const openUnpriced = blockers.filter((b) => b.status === "open" && b.sourceKey?.startsWith("unpriced:"));
     return (
-      <article key={v.id} className="grid min-w-0 gap-3 rounded-lg border p-4" style={border}>
+      <article key={v.id} className="card card-pad grid min-w-0 gap-3">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">Devis {v.number} — version {v.version} <VersionChip status={v.status} /></h3>
           <div className="flex gap-3 text-sm">
@@ -97,7 +88,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
             <a href={`/sales/${id}/quote/${v.id}/pdf`} className="underline">PDF</a>
           </div>
         </header>
-        <p className="text-xs" style={{ color: "var(--muted)" }}>
+        <p className="text-xs text-muted">
           Créé le {frDate(v.createdAt)} par {v.createdByKind === "agent" ? "l'agent (brouillon)" : "un humain"} · valable jusqu&apos;au {v.validUntil} · acompte {v.depositBps / 100} % · délai {v.deliveryDays ? `${v.deliveryDays} jours` : "à convenir"}
           {v.validatedAt ? <> · validé le {frDate(v.validatedAt)}</> : null}{v.sentAt ? <> · envoyé manuellement le {frDate(v.sentAt)}</> : null}
         </p>
@@ -113,7 +104,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
             <tbody>
               {[...v.lines].sort((a, b) => a.position - b.position).map((l) => (
                 <tr key={l.position}>
-                  <td data-label="Prestation">{l.label}{l.billing !== "one_time" && <span className="text-xs" style={{ color: "var(--muted)" }}> ({BILLING_LABEL[l.billing]})</span>}
+                  <td data-label="Prestation">{l.label}{l.billing !== "one_time" && <span className="text-xs text-muted"> ({BILLING_LABEL[l.billing]})</span>}
                     {l.priceOverridden && <div className="text-xs text-amber-700 dark:text-amber-300">Prix dérogatoire (humain) : {l.overrideReason}</div>}
                   </td>
                   <td data-label="Qté" className="tabular-nums">{l.kind === "discount" ? "" : l.quantity}</td>
@@ -128,7 +119,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t" style={border}><td className="px-3 py-2" colSpan={3}>Sous-total</td><td className="px-3 py-2 text-right tabular-nums">{money(v.subtotal, currencies, v.currency)}</td>{editable && <td />}</tr>
+              <tr className="border-t border-line"><td className="px-3 py-2" colSpan={3}>Sous-total</td><td className="px-3 py-2 text-right tabular-nums">{money(v.subtotal, currencies, v.currency)}</td>{editable && <td />}</tr>
               {v.discountTotal !== 0 && <tr><td className="px-3 py-2" colSpan={3}>Réductions</td><td className="px-3 py-2 text-right tabular-nums">{money(v.discountTotal, currencies, v.currency)}</td>{editable && <td />}</tr>}
               <tr><td className="px-3 py-2 font-semibold" colSpan={3}>Total</td><td className="px-3 py-2 text-right font-semibold tabular-nums">{money(v.total, currencies, v.currency)}</td>{editable && <td />}</tr>
               {(v.recurringMonthly > 0 || v.recurringYearly > 0) && <tr><td className="px-3 py-2 text-xs" colSpan={3}>Récurrent</td><td className="px-3 py-2 text-right text-xs tabular-nums">{v.recurringMonthly > 0 && `${money(v.recurringMonthly, currencies, v.currency)} /mois `}{v.recurringYearly > 0 && `${money(v.recurringYearly, currencies, v.currency)} /an`}</td>{editable && <td />}</tr>}
@@ -146,12 +137,12 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
         {decision && (
           <p className="rounded-md border px-3 py-2 text-sm" style={{ ...border, background: "var(--surface)" }}>
             <strong>{decision.decision === "accepted" ? "Acceptée" : "Refusée"} par {decision.decidedByName}</strong> ({DECISION_CHANNEL_LABEL[decision.channel as (typeof DECISION_CHANNELS)[number]] ?? decision.channel}, {frDate(decision.occurredAt)}) — preuve : {decision.evidence}
-            <span className="block text-xs" style={{ color: "var(--muted)" }}>Enregistrement humain lié à l&apos;empreinte {decision.contentHash.slice(0, 16)}… de cette version exacte.</span>
+            <span className="block text-xs text-muted">Enregistrement humain lié à l&apos;empreinte {decision.contentHash.slice(0, 16)}… de cette version exacte.</span>
           </p>
         )}
 
         {editable && (
-          <div className="grid gap-4 border-t pt-3" style={border}>
+          <div className="grid gap-4 border-t pt-3 border-line">
             <form action={editDraft} className="grid gap-2 text-sm">
               <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} />
               <label className="grid gap-1">Description du projet<textarea name="projectDescription" rows={3} required defaultValue={v.projectDescription} className={field} style={border} /></label>
@@ -165,21 +156,21 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
             </form>
 
             <div className="grid gap-3 lg:grid-cols-3">
-              <form action={addCatalogLine} className="grid content-start gap-2 rounded-md border p-3 text-sm" style={border}>
+              <form action={addCatalogLine} className="grid content-start gap-2 rounded-md border p-3 text-sm border-line">
                 <strong>Ajouter une prestation du catalogue</strong>
                 <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} />
                 <select name="itemCode" required className={field} style={border} aria-label="Prestation">{activeCatalog.map((c) => <option key={c.code} value={c.code}>{c.label} — {money(c.prices[opp.currency]!, currencies, opp.currency)}</option>)}</select>
                 <input type="number" name="quantity" min={1} defaultValue={1} className={field} style={border} aria-label="Quantité" />
                 <SubmitButton variant="secondary" disabled={activeCatalog.length === 0}>Ajouter</SubmitButton>
-                {activeCatalog.length === 0 && <span className="text-xs" style={{ color: "var(--muted)" }}>Aucun tarif en {opp.currency} : configurez-le dans « Tarifs et réglages ».</span>}
+                {activeCatalog.length === 0 && <span className="text-xs text-muted">Aucun tarif en {opp.currency} : configurez-le dans « Tarifs et réglages ».</span>}
               </form>
-              <form action={addDiscountLine} className="grid content-start gap-2 rounded-md border p-3 text-sm" style={border}>
+              <form action={addDiscountLine} className="grid content-start gap-2 rounded-md border p-3 text-sm border-line">
                 <strong>Appliquer une remise du catalogue</strong>
                 <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} />
                 <select name="discountCode" required className={field} style={border} aria-label="Remise">{activeDiscounts.map((d) => <option key={d.code} value={d.code}>{d.label} — {d.percentBps / 100} %</option>)}</select>
                 <SubmitButton variant="secondary" disabled={activeDiscounts.length === 0}>Appliquer</SubmitButton>
               </form>
-              <form action={addFreeLine} className="grid content-start gap-2 rounded-md border p-3 text-sm" style={border}>
+              <form action={addFreeLine} className="grid content-start gap-2 rounded-md border p-3 text-sm border-line">
                 <strong>Ligne hors catalogue (dérogation)</strong>
                 <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} />
                 <input name="label" required placeholder="Libellé" className={field} style={border} />
@@ -198,15 +189,15 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
         )}
 
         {v.status === "validated" && !terminal && (
-          <form action={markQuoteSent} className="grid gap-2 border-t pt-3 text-sm" style={border}>
+          <form action={markQuoteSent} className="grid gap-2 border-t pt-3 text-sm border-line">
             <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} />
-            <p style={{ color: "var(--muted)" }}>La plateforme n&apos;envoie jamais le devis : envoyez-le vous-même (PDF ou impression), puis déclarez-le.</p>
+            <p className="text-muted">La plateforme n&apos;envoie jamais le devis : envoyez-le vous-même (PDF ou impression), puis déclarez-le.</p>
             <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="check mt-1" /> Je déclare avoir envoyé moi-même cette version exacte du devis au client.</label>
             <div className="flex flex-wrap gap-2"><SubmitButton variant="primary">Déclarer « envoyé manuellement »</SubmitButton></div>
           </form>
         )}
         {v.status === "sent_manually" && !terminal && (
-          <form action={recordDecision} className="grid gap-2 border-t pt-3 text-sm" style={border}>
+          <form action={recordDecision} className="grid gap-2 border-t pt-3 text-sm border-line">
             <strong>Réponse du client à cette version</strong>
             <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} />
             <div className="grid gap-2 sm:grid-cols-3">
@@ -225,19 +216,19 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
 
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <nav aria-label="Fil d'Ariane" className="text-sm"><Link href="/sales" className="underline" style={{ color: "var(--muted)" }}>← Ventes</Link></nav>
+      <nav aria-label="Fil d'Ariane" className="text-sm"><Link href="/sales" className="underline text-muted">← Ventes</Link></nav>
       <header className="grid gap-2">
         <h1 className="text-2xl font-semibold">{businessName}</h1>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <StatusChip status={opp.status} />
-          <span style={{ color: "var(--muted)" }}>Devise {opp.currency} · acompte minimal {opp.depositBps / 100} % · ouverte le {frDate(opp.createdAt)}</span>
+          <span className="text-muted">Devise {opp.currency} · acompte minimal {opp.depositBps / 100} % · ouverte le {frDate(opp.createdAt)}</span>
           <Link href={`/outreach/${opp.businessId}`} className="underline">Fiche Outreach</Link>
         </div>
         {opp.lostReason && <p className="text-sm">Motif de perte : {opp.lostReason}</p>}
         {opp.cancelReason && <p className="text-sm">Motif d&apos;annulation : {opp.cancelReason}</p>}
         <p className="rounded-md border px-3 py-2 text-sm" style={{ ...border, background: "var(--surface)" }}>
           <strong>Aucun paiement n&apos;est encaissé, confirmé ni transféré par la plateforme.</strong>{" "}
-          <span style={{ color: "var(--muted)" }}>Seul un humain déclare un paiement, vérifie le montant sur le relevé et le confirme ; une preuve du client n&apos;est pas une confirmation bancaire. Un devis validé ne change plus : toute modification crée une nouvelle version.</span>
+          <span className="text-muted">Seul un humain déclare un paiement, vérifie le montant sur le relevé et le confirme ; une preuve du client n&apos;est pas une confirmation bancaire. Un devis validé ne change plus : toute modification crée une nouvelle version.</span>
         </p>
       </header>
 
@@ -274,7 +265,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
           {(canSalesTransition(opp.status, "lost", true) || canSalesTransition(opp.status, "cancelled", true)) && (
             <details>
               <summary className="cursor-pointer text-sm underline">Clore cette opportunité (perdue / annulée)</summary>
-              <form action={transition} className="mt-2 grid gap-2 rounded-md border p-3 text-sm sm:max-w-xl" style={border}>
+              <form action={transition} className="mt-2 grid gap-2 rounded-md border p-3 text-sm sm:max-w-xl border-line">
                 <input type="hidden" name="opportunityId" value={id} />
                 <label className="grid gap-1">Issue<select name="to" className={field} style={border}>
                   {canSalesTransition(opp.status, "lost", true) && <option value="lost">Perdue (le client ne donne pas suite)</option>}
@@ -292,13 +283,13 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
       <Block id="prospect" title="Profil du prospect et historique Outreach" hint="Faits issus du prospecteur et de l'approche : rien n'est inventé ici.">
         <div className="grid gap-4 md:grid-cols-2">
           <dl className="grid gap-1 text-sm">
-            <div><dt className="inline" style={{ color: "var(--muted)" }}>Secteur : </dt><dd className="inline">{record?.sector ?? "inconnu"}</dd></div>
-            {record?.contacts.map((c, i) => <div key={i}><dt className="inline" style={{ color: "var(--muted)" }}>{c.channel} : </dt><dd className="inline">{c.value}{c.optedOut ? " (désinscrit)" : ""}</dd></div>)}
+            <div><dt className="inline text-muted">Secteur : </dt><dd className="inline">{record?.sector ?? "inconnu"}</dd></div>
+            {record?.contacts.map((c, i) => <div key={i}><dt className="inline text-muted">{c.channel} : </dt><dd className="inline">{c.value}{c.optedOut ? " (désinscrit)" : ""}</dd></div>)}
           </dl>
           <div className="grid gap-1 text-sm">
-            {comms.length === 0 && messages.length === 0 && <p style={{ color: "var(--muted)" }}>Aucun échange enregistré.</p>}
-            {comms.map((c) => <p key={c.id}><span style={{ color: "var(--muted)" }}>{frDate(c.occurredAt)} · {c.direction === "inbound" ? "reçu" : "envoyé"} ({CHANNEL_LABEL[c.channel]})</span> — {c.summary}</p>)}
-            {messages.filter((m) => m.status !== "superseded").slice(0, 6).map((m) => <p key={m.id} style={{ color: "var(--muted)" }}>Message {CHANNEL_LABEL[m.channel]} : {MESSAGE_STATUS_LABEL[m.status]}</p>)}
+            {comms.length === 0 && messages.length === 0 && <p className="text-muted">Aucun échange enregistré.</p>}
+            {comms.map((c) => <p key={c.id}><span className="text-muted">{frDate(c.occurredAt)} · {c.direction === "inbound" ? "reçu" : "envoyé"} ({CHANNEL_LABEL[c.channel]})</span> — {c.summary}</p>)}
+            {messages.filter((m) => m.status !== "superseded").slice(0, 6).map((m) => <p className="text-muted" key={m.id}>Message {CHANNEL_LABEL[m.channel]} : {MESSAGE_STATUS_LABEL[m.status]}</p>)}
           </div>
         </div>
       </Block>
@@ -312,10 +303,10 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
                 const st = r?.status ?? "unknown";
                 return (
                   <tr key={f}>
-                    <td data-label="Information">{FIELD_LABEL[f]}{REQUIRED_FOR_PROPOSAL.includes(f) && <span className="text-xs" style={{ color: "var(--muted)" }}> · requis pour le devis</span>}{!REQUIRED_FOR_PROPOSAL.includes(f) && REQUIRED_FOR_HANDOFF.includes(f) && <span className="text-xs" style={{ color: "var(--muted)" }}> · requis pour le transfert</span>}</td>
+                    <td data-label="Information">{FIELD_LABEL[f]}{REQUIRED_FOR_PROPOSAL.includes(f) && <span className="text-xs text-muted"> · requis pour le devis</span>}{!REQUIRED_FOR_PROPOSAL.includes(f) && REQUIRED_FOR_HANDOFF.includes(f) && <span className="text-xs text-muted"> · requis pour le transfert</span>}</td>
                     <td data-label="Valeur" className="break-words">{f === "project_type" && typeof r?.value === "string" ? (PROJECT_TYPE_LABEL as Record<string, string>)[r.value] ?? r.value : show(r?.value)}</td>
                     <td data-label="Statut"><span className={`chip ${REQ_CLS[st]}`}>{REQ_STATUS_LABEL[st]}</span></td>
-                    <td data-label="Source" className="text-xs" style={{ color: "var(--muted)" }}>{r ? `${SRC_LABEL[r.sourceKind] ?? r.sourceKind}${r.sourceRef ? ` — ${r.sourceRef}` : ""}${r.note ? ` (${r.note})` : ""}` : "—"}</td>
+                    <td data-label="Source" className="text-xs text-muted">{r ? `${SRC_LABEL[r.sourceKind] ?? r.sourceKind}${r.sourceRef ? ` — ${r.sourceRef}` : ""}${r.note ? ` (${r.note})` : ""}` : "—"}</td>
                     <td className="text-right cell-actions">{st === "confirmed" && !terminal && <form action={markUnknown}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="field" value={f} /><SubmitButton variant="secondary" size="sm">Retirer</SubmitButton></form>}</td>
                   </tr>
                 );
@@ -323,7 +314,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
             </tbody>
           </DataTable>
         {!terminal && (
-          <form action={confirmRequirement} className="grid gap-2 rounded-lg border p-4 text-sm lg:grid-cols-[12rem_minmax(0,1fr)_12rem] lg:items-end" style={border}>
+          <form action={confirmRequirement} className="card card-pad grid gap-2 text-sm lg:grid-cols-[12rem_minmax(0,1fr)_12rem] lg:items-end">
             <input type="hidden" name="opportunityId" value={id} />
             <label className="grid gap-1">Information à confirmer<select name="field" className={field} style={border}>{FIELDS.map((f) => <option key={f} value={f}>{FIELD_LABEL[f]}</option>)}</select></label>
             <label className="grid gap-1">Valeur (types de site : showcase, ecommerce, booking, hotel, restaurant, services, professional, catalog, custom ; listes séparées par des virgules ; coordonnées « canal:valeur ; … » ; budget « 1000000 GNF »)
@@ -348,7 +339,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
       </Block>
 
       <Block id="quotes" title="Offres et devis" hint="Un devis par opportunité, plusieurs versions. Une version validée garde son contenu et son prix exacts ; la plateforme n'envoie jamais un devis.">
-        {versions.length === 0 ? <p className="text-sm" style={{ color: "var(--muted)" }}>Aucun devis. {missingProposal.length === 0 ? "Les informations requises sont confirmées : l'agent peut préparer un brouillon." : "Confirmez d'abord les informations requises."}</p>
+        {versions.length === 0 ? <p className="text-sm text-muted">Aucun devis. {missingProposal.length === 0 ? "Les informations requises sont confirmées : l'agent peut préparer un brouillon." : "Confirmez d'abord les informations requises."}</p>
           : <div className="grid gap-4">{[...versions].sort((a, b) => b.version - a.version).map(quoteCard)}</div>}
         {sentOrLater.length > 0 && opp.status === "proposal_to_prepare" && versions[0] && (
           <form action={reviseVersion}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={[...versions].sort((a, b) => b.version - a.version)[0]!.id} /><SubmitButton variant="secondary">Créer une nouvelle version à partir de la dernière</SubmitButton></form>
@@ -356,8 +347,8 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
       </Block>
 
       <Block id="negotiation" title="Négociation" hint="Demandes du client, contre-propositions, concessions : tout reste consigné. Aucune remise n'est accordée par l'agent hors catalogue.">
-        {notes.length === 0 ? <p className="text-sm" style={{ color: "var(--muted)" }}>Aucune note.</p> : (
-          <ul className="grid gap-2 text-sm">{notes.map((n) => <li key={n.id} className="rounded-md border px-3 py-2" style={border}><span className="text-xs" style={{ color: "var(--muted)" }}>{frDate(n.createdAt)} · {(NEGOTIATION_LABEL as Record<string, string>)[n.kind] ?? n.kind}{n.humanAuthor ? "" : " (agent)"}</span><div>{n.body}</div></li>)}</ul>
+        {notes.length === 0 ? <p className="text-sm text-muted">Aucune note.</p> : (
+          <ul className="grid gap-2 text-sm">{notes.map((n) => <li key={n.id} className="rounded-md border px-3 py-2 border-line"><span className="text-xs text-muted">{frDate(n.createdAt)} · {(NEGOTIATION_LABEL as Record<string, string>)[n.kind] ?? n.kind}{n.humanAuthor ? "" : " (agent)"}</span><div>{n.body}</div></li>)}</ul>
         )}
         {!terminal && (
           <form action={addNote} className="grid gap-2 text-sm sm:grid-cols-[14rem_minmax(0,1fr)_auto] sm:items-end">
@@ -369,12 +360,12 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
         )}
         <div className="grid gap-2">
           <h3 className="font-medium">Points bloquants</h3>
-          {blockers.length === 0 ? <p className="text-sm" style={{ color: "var(--muted)" }}>Aucun point bloquant.</p> : (
+          {blockers.length === 0 ? <p className="text-sm text-muted">Aucun point bloquant.</p> : (
             <ul className="grid gap-2 text-sm">
               {blockers.map((b) => (
-                <li key={b.id} className="rounded-md border px-3 py-2" style={border}>
-                  <div className="flex flex-wrap items-center justify-between gap-2"><span><strong>{b.label}</strong> <span className={`chip ${b.status === "open" ? "chip-needs_improvement" : "chip-excellent"}`}>{b.status === "open" ? "ouvert" : "levé"}</span> <span className="text-xs" style={{ color: "var(--muted)" }}>ouvert par {b.openedByKind === "agent" ? "l'agent" : "un humain"} le {frDate(b.openedAt)}</span></span></div>
-                  {b.detail && <div style={{ color: "var(--muted)" }}>{b.detail}</div>}
+                <li key={b.id} className="rounded-md border px-3 py-2 border-line">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><span><strong>{b.label}</strong> <span className={`chip ${b.status === "open" ? "chip-needs_improvement" : "chip-excellent"}`}>{b.status === "open" ? "ouvert" : "levé"}</span> <span className="text-xs text-muted">ouvert par {b.openedByKind === "agent" ? "l'agent" : "un humain"} le {frDate(b.openedAt)}</span></span></div>
+                  {b.detail && <div className="text-muted">{b.detail}</div>}
                   {b.resolutionNote && <div className="text-xs">Résolution : {b.resolutionNote}</div>}
                   {b.status === "open" && !terminal && (
                     <form action={resolveBlocker} className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="blockerId" value={b.id} /><input name="note" required placeholder="Comment il est levé" className="input max-w-md" /><SubmitButton variant="secondary">Lever</SubmitButton></form>
@@ -390,16 +381,16 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
       </Block>
 
       <Block id="payments" title="Paiements" hint={`Acompte d'au moins ${opp.depositBps / 100} % confirmé par un humain avant tout démarrage ; solde confirmé avant la mise en ligne finale.`}>
-        {!accepted || !summary ? <p className="text-sm" style={{ color: "var(--muted)" }}>Aucun devis accepté : aucun paiement ne peut être déclaré.</p> : (
+        {!accepted || !summary ? <p className="text-sm text-muted">Aucun devis accepté : aucun paiement ne peut être déclaré.</p> : (
           <>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y py-4 sm:grid-cols-5" style={border}>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y py-4 sm:grid-cols-5 border-line">
               {[
                 ["Total du devis accepté", fmt(summary.total)],
                 [`Acompte requis (${opp.depositBps / 100} %)`, fmt(summary.depositRequired)],
                 ["Confirmé par un humain", `${fmt(summary.confirmedPaid)} (${summary.percentPaid} %)`],
                 ["Déclaré, non vérifié", fmt(summary.pendingDeclared)],
                 ["Reste à payer", fmt(summary.remaining)],
-              ].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm" style={{ color: "var(--muted)" }}>{k}</dt><dd className="break-words font-semibold tabular-nums">{v}</dd></div>)}
+              ].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm text-muted">{k}</dt><dd className="break-words font-semibold tabular-nums">{v}</dd></div>)}
             </dl>
             <p className="text-sm">{summary.depositConfirmed ? "Acompte confirmé : le projet peut être transmis à l'onboarding." : `Acompte non confirmé : il manque ${fmt(summary.depositRemaining)}. Rien ne démarre avant.`} {summary.fullyPaid ? "Paiement complet confirmé." : "Livraison finale bloquée tant que le solde n'est pas confirmé."}</p>
           </>
@@ -408,16 +399,16 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
         {payments.length > 0 && (
           <ul className="grid gap-3">
             {payments.map((p) => (
-              <li key={p.id} className="grid gap-2 rounded-lg border p-3 text-sm" style={border}>
+              <li key={p.id} className="card card-pad grid gap-2 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span><strong>{p.kind === "deposit" ? "Acompte" : "Solde"}</strong> déclaré : {fmt(p.amount)} · {activeMethods.concat(methods).find((m) => m.code === p.methodCode)?.label ?? p.methodCode} · réf. <code>{p.reference}</code></span>
                   <PaymentChip status={p.status} />
                 </div>
-                <p className="text-xs" style={{ color: "var(--muted)" }}>Déclaré le {frDate(p.declaredAt)}{p.payerName ? ` · payeur : ${p.payerName}` : ""}{p.occurredOn ? ` · effectué le ${p.occurredOn}` : ""}{p.proofDocumentId ? " · pièce jointe (preuve du client, non bancaire)" : " · aucune pièce jointe"}</p>
+                <p className="text-xs text-muted">Déclaré le {frDate(p.declaredAt)}{p.payerName ? ` · payeur : ${p.payerName}` : ""}{p.occurredOn ? ` · effectué le ${p.occurredOn}` : ""}{p.proofDocumentId ? " · pièce jointe (preuve du client, non bancaire)" : " · aucune pièce jointe"}</p>
                 {p.status === "confirmed" && <p>Confirmé : <strong>{fmt(p.confirmedAmount ?? 0)}</strong> — vérifié par : {p.verificationMethod ? VERIFICATION_LABEL[p.verificationMethod] : "?"} ({p.confirmedAt ? frDate(p.confirmedAt) : ""}){p.confirmationNote ? ` — ${p.confirmationNote}` : ""}</p>}
                 {p.status === "rejected" && <p>Rejeté : {p.rejectionReason}</p>}
                 {p.status === "declared" && !terminal && (
-                  <div className="grid gap-3 border-t pt-3 lg:grid-cols-2" style={border}>
+                  <div className="grid gap-3 border-t pt-3 lg:grid-cols-2 border-line">
                     <form action={confirmPayment} className="grid gap-2">
                       <strong>Confirmer (acte humain, définitif)</strong>
                       <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="paymentId" value={p.id} />
@@ -448,7 +439,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
           </ul>
         )}
         {accepted && !terminal && ["deposit_expected", "deposit_partial", "deposit_confirmed", "ready_for_onboarding", "balance_expected"].includes(opp.status) && (
-          <form action={declarePayment} encType="multipart/form-data" className="grid gap-2 rounded-lg border p-4 text-sm sm:grid-cols-2 lg:grid-cols-3" style={border}>
+          <form action={declarePayment} encType="multipart/form-data" className="card card-pad grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <strong className="sm:col-span-2 lg:col-span-3">Déclarer un paiement reçu (il ne compte pas tant qu&apos;il n&apos;est pas confirmé)</strong>
             <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={accepted.id} />
             <label className="grid gap-1">Nature<select name="kind" className={field} style={border}><option value="deposit">Acompte</option><option value="balance">Solde</option></select></label>
@@ -467,12 +458,12 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
       <Block id="handoff" title="Transfert vers Client Onboarding" hint="Conditions : devis accepté, accord enregistré, acompte confirmé par un humain, informations du projet confirmées, points bloquants levés. Aucune infrastructure n'est créée ici.">
         {missingHandoff.length > 0 && <p className="text-sm text-amber-700 dark:text-amber-300">Informations encore à confirmer pour le transfert : {missingHandoff.map((f) => FIELD_LABEL[f]).join(", ")}.</p>}
         {openBlockers.length > 0 && <p className="text-sm text-amber-700 dark:text-amber-300">{openBlockers.length} point(s) bloquant(s) ouvert(s).</p>}
-        {handoffs.length === 0 ? <p className="text-sm" style={{ color: "var(--muted)" }}>Aucun dossier préparé.</p> : (
+        {handoffs.length === 0 ? <p className="text-sm text-muted">Aucun dossier préparé.</p> : (
           <ul className="grid gap-3">
             {handoffs.map((h) => (
-              <li key={h.id} className="grid gap-2 rounded-lg border p-3 text-sm" style={border}>
+              <li key={h.id} className="card card-pad grid gap-2 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2"><span><strong>Dossier {h.contractVersion}</strong> · préparé par {h.preparedByKind === "agent" ? "l'agent" : "un humain"} le {frDate(h.createdAt)} · empreinte {h.dossierHash.slice(0, 12)}…</span><span className={`chip ${h.status === "validated" ? "chip-excellent" : h.status === "draft" ? "chip-needs_improvement" : "chip-unknown"}`}>{h.status === "validated" ? "Validé par un humain" : h.status === "draft" ? "Brouillon" : h.status === "superseded" ? "Remplacé" : "Retiré"}</span></div>
-                <details><summary className="cursor-pointer underline">Contenu du dossier</summary><pre className="mt-2 max-h-96 overflow-auto rounded-md border p-3 text-xs" style={border}>{JSON.stringify(h.dossier, null, 2)}</pre></details>
+                <details><summary className="cursor-pointer underline">Contenu du dossier</summary><pre className="mt-2 max-h-96 overflow-auto rounded-md border p-3 text-xs border-line">{JSON.stringify(h.dossier, null, 2)}</pre></details>
                 {h.status === "draft" && !terminal && (
                   <div className="flex flex-wrap items-end gap-3">
                     <form action={validateHandoff} className="grid gap-2"><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="handoffId" value={h.id} /><label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="check mt-1" /> J&apos;ai relu ce dossier : il est complet et fidèle au devis accepté.</label><div><SubmitButton variant="primary">Valider le transfert</SubmitButton></div></form>
@@ -486,8 +477,8 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
       </Block>
 
       <Block id="documents" title="Documents" hint="Pièces jointes enregistrées (preuves du client, non bancaires). Téléchargement uniquement.">
-        {documents.length === 0 ? <p className="text-sm" style={{ color: "var(--muted)" }}>Aucun document.</p> : (
-          <ul className="grid gap-1 text-sm">{documents.map((d) => <li key={d.id}><a href={`/sales/${id}/document/${d.id}`} className="underline">{d.filename}</a> <span className="text-xs" style={{ color: "var(--muted)" }}>· {d.kind} · {(d.sizeBytes / 1024).toFixed(0)} Ko · SHA-256 {d.sha256.slice(0, 12)}… · {frDate(d.createdAt)}</span></li>)}</ul>
+        {documents.length === 0 ? <p className="text-sm text-muted">Aucun document.</p> : (
+          <ul className="grid gap-1 text-sm">{documents.map((d) => <li key={d.id}><a href={`/sales/${id}/document/${d.id}`} className="underline">{d.filename}</a> <span className="text-xs text-muted">· {d.kind} · {(d.sizeBytes / 1024).toFixed(0)} Ko · SHA-256 {d.sha256.slice(0, 12)}… · {frDate(d.createdAt)}</span></li>)}</ul>
         )}
       </Block>
 
@@ -500,7 +491,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
                   <td data-label="Date" className="whitespace-nowrap">{frDate(e.createdAt)}</td>
                   <td data-label="Acte">{e.entity} · {e.action}</td>
                   <td data-label="Auteur">{e.actorKind === "human" ? "humain" : e.actorKind === "agent" ? "agent" : "système"}</td>
-                  <td data-label="Détail" className="break-all" style={{ color: "var(--muted)" }}>{Object.keys(e.data).length ? JSON.stringify(e.data).slice(0, 200) : ""}</td>
+                  <td data-label="Détail" className="break-all text-muted">{Object.keys(e.data).length ? JSON.stringify(e.data).slice(0, 200) : ""}</td>
                 </tr>
               ))}
             </tbody>

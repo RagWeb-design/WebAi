@@ -12,6 +12,7 @@ import { PublicationChip, ReviewChip, ShareChip, VerdictChip, bytesFr, frDate } 
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
 import { DataTable } from "@/components/ui/data-table";
+import { FoldSection } from "@/components/ui/fold-section";
 
 export const dynamic = "force-dynamic";
 
@@ -34,17 +35,7 @@ const CONDITIONS: { code: RefusalCode; label: string }[] = [
   { code: "no_share_authorization", label: "Autorisation de partage explicite en vigueur" },
 ];
 
-function Block({ id, title, hint, children }: { id: string; title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="grid min-w-0 gap-3">
-      <div>
-        <h2 id={id} className="text-lg font-semibold">{title}</h2>
-        {hint && <p className="text-sm" style={{ color: "var(--muted)" }}>{hint}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
+const Block = FoldSection;
 
 const field = "w-full min-w-0 rounded-md border bg-transparent px-2 py-2 text-sm";
 const border = { borderColor: "var(--line)" } as const;
@@ -77,10 +68,10 @@ export default async function PublisherDetail({ params, searchParams }: { params
 
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <nav aria-label="Fil d'Ariane" className="text-sm"><Link href="/publisher" className="underline" style={{ color: "var(--muted)" }}>← Publisher</Link></nav>
+      <nav aria-label="Fil d'Ariane" className="text-sm"><Link href="/publisher" className="underline text-muted">← Publisher</Link></nav>
       <header className="grid gap-2">
         <h1 className="text-2xl font-semibold">{loaded.build.siteName}</h1>
-        <p className="text-sm" style={{ color: "var(--muted)" }}>
+        <p className="text-sm text-muted">
           {SECTOR_LABEL_FR[loaded.business.sector as Sector] ?? loaded.business.sector} · version {loaded.build.version} · générée le {frDate(loaded.build.createdAt)}
           {loaded.config.expiresAt ? ` · la démonstration expire le ${frDate(loaded.config.expiresAt)}` : ""}
         </p>
@@ -103,7 +94,7 @@ export default async function PublisherDetail({ params, searchParams }: { params
             return (
               <li key={c.code} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2">
                 <span aria-label={bad ? "Non satisfaite" : "Satisfaite"} className={`font-bold ${bad ? "text-rose-600" : "text-emerald-600"}`}>{bad ? "✕" : "✓"}</span>
-                <span className="min-w-0 break-words">{c.label}{bad ? <span className="block text-xs" style={{ color: "var(--muted)" }}>{bad}</span> : null}</span>
+                <span className="min-w-0 break-words">{c.label}{bad ? <span className="block text-xs text-muted">{bad}</span> : null}</span>
               </li>
             );
           })}
@@ -139,7 +130,7 @@ export default async function PublisherDetail({ params, searchParams }: { params
         {shares.length > 0 && (
           <details className="text-sm"><summary className="cursor-pointer">Historique des autorisations ({shares.length})</summary>
             <ul className="mt-2 grid gap-1">{shares.map((s) => (
-              <li key={s.id} style={{ color: "var(--muted)" }}>{frDate(s.grantedAt)} → {frDate(s.expiresAt)} · {s.status === "revoked" ? `révoquée le ${frDate(s.revokedAt!)}${s.revokeReason ? ` (${s.revokeReason})` : ""}` : "accordée"}</li>
+              <li className="text-muted" key={s.id}>{frDate(s.grantedAt)} → {frDate(s.expiresAt)} · {s.status === "revoked" ? `révoquée le ${frDate(s.revokedAt!)}${s.revokeReason ? ` (${s.revokeReason})` : ""}` : "accordée"}</li>
             ))}</ul>
           </details>
         )}
@@ -151,10 +142,10 @@ export default async function PublisherDetail({ params, searchParams }: { params
           <SubmitButton variant="primary" disabled={!gates.ok}>
             {hasActive ? "Préparer à nouveau l'export" : "Préparer l'export ZIP"}
           </SubmitButton>
-          {!gates.ok && <span className="ml-3 text-sm" style={{ color: "var(--muted)" }}>Conditions non réunies (voir ci-dessus).</span>}
+          {!gates.ok && <span className="ml-3 text-sm text-muted">Conditions non réunies (voir ci-dessus).</span>}
         </form>
         {states.length === 0 ? (
-          <p className="text-sm" style={{ color: "var(--muted)" }}>Aucun export préparé.</p>
+          <p className="text-sm text-muted">Aucun export préparé.</p>
         ) : (
           <DataTable>
               <thead>
@@ -163,10 +154,10 @@ export default async function PublisherDetail({ params, searchParams }: { params
               <tbody>
                 {states.map(({ p, state }) => (
                   <tr key={p.id}>
-                    <td data-label="État"><PublicationChip state={state} />{p.deactivateReason && <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{p.deactivateReason}</div>}</td>
+                    <td data-label="État"><PublicationChip state={state} />{p.deactivateReason && <div className="mt-1 text-xs text-muted">{p.deactivateReason}</div>}</td>
                     <td data-label="Créé" className="text-xs tabular-nums">{frDate(p.createdAt)}</td>
                     <td data-label="Expire" className="text-xs tabular-nums">{frDate(p.expiresAt)}</td>
-                    <td data-label="Contenu" className="text-xs">{p.fileCount} fichiers · {bytesFr(p.packageBytes)}<div className="break-all" style={{ color: "var(--muted)" }}>SHA-256 <code>{p.packageSha256}</code></div></td>
+                    <td data-label="Contenu" className="text-xs">{p.fileCount} fichiers · {bytesFr(p.packageBytes)}<div className="break-all text-muted">SHA-256 <code>{p.packageSha256}</code></div></td>
                     <td data-label="Actions">
                       {state === "active" ? (
                         <div className="grid gap-2">
@@ -178,7 +169,7 @@ export default async function PublisherDetail({ params, searchParams }: { params
                             <SubmitButton variant="secondary" size="sm">Désactiver</SubmitButton>
                           </form>
                         </div>
-                      ) : <span className="text-xs" style={{ color: "var(--muted)" }}>indisponible</span>}
+                      ) : <span className="text-xs text-muted">indisponible</span>}
                     </td>
                   </tr>
                 ))}
@@ -202,16 +193,16 @@ export default async function PublisherDetail({ params, searchParams }: { params
 
       <Block id="history" title="Historique" hint="Journal en ajout seul : chaque autorisation, export, téléchargement, refus, désactivation et expiration.">
         {events.length === 0 ? (
-          <p className="text-sm" style={{ color: "var(--muted)" }}>Aucun événement.</p>
+          <p className="text-sm text-muted">Aucun événement.</p>
         ) : (
           <ol className="grid gap-2 text-sm">
             {events.map((e) => (
-              <li key={e.id} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-3 border-t pt-2" style={border}>
-                <span className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>{frDate(e.createdAt)}</span>
-                <span className="min-w-0 break-words"><strong>{EVENT_FR[e.kind]}</strong> <span className="text-xs" style={{ color: "var(--muted)" }}>· {ACTOR_FR[e.actorKind]}{e.actorId ? ` ${e.actorId.slice(0, 8)}` : ""}</span>
-                  {Array.isArray(e.detail["reasons"]) ? <span className="block text-xs" style={{ color: "var(--muted)" }}>{(e.detail["reasons"] as string[]).join(" ")}</span> : null}
-                  {typeof e.detail["reason"] === "string" ? <span className="block text-xs" style={{ color: "var(--muted)" }}>{e.detail["reason"]}</span> : null}
-                  {typeof e.detail["message"] === "string" ? <span className="block text-xs" style={{ color: "var(--muted)" }}>{e.detail["message"]}</span> : null}
+              <li key={e.id} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-3 border-t pt-2 border-line">
+                <span className="text-xs tabular-nums text-muted">{frDate(e.createdAt)}</span>
+                <span className="min-w-0 break-words"><strong>{EVENT_FR[e.kind]}</strong> <span className="text-xs text-muted">· {ACTOR_FR[e.actorKind]}{e.actorId ? ` ${e.actorId.slice(0, 8)}` : ""}</span>
+                  {Array.isArray(e.detail["reasons"]) ? <span className="block text-xs text-muted">{(e.detail["reasons"] as string[]).join(" ")}</span> : null}
+                  {typeof e.detail["reason"] === "string" ? <span className="block text-xs text-muted">{e.detail["reason"]}</span> : null}
+                  {typeof e.detail["message"] === "string" ? <span className="block text-xs text-muted">{e.detail["message"]}</span> : null}
                 </span>
               </li>
             ))}

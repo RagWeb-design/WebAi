@@ -40,10 +40,10 @@ export function CategoryBars({ categories }: { categories: Record<string, Catego
               {c.evaluated && c.score !== null ? (
                 <span className="tabular-nums">
                   <strong>{c.score}</strong>
-                  <span style={{ color: "var(--muted)" }}> / 100</span>
+                  <span className="text-muted"> / 100</span>
                 </span>
               ) : (
-                <span style={{ color: "var(--muted)" }}>non évaluée</span>
+                <span className="text-muted">non évaluée</span>
               )}
             </div>
             <div
@@ -53,7 +53,7 @@ export function CategoryBars({ categories }: { categories: Record<string, Catego
             >
               {c.evaluated && c.score !== null && <span style={{ width: `${c.score}%` }} />}
             </div>
-            <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>
+            <p className="mt-1 text-xs text-muted">
               {c.evaluated
                 ? `${Math.round(c.coverage * 100)} % des contrôles vérifiés, ${CONFIDENCE_FR[c.confidence]}`
                 : "Trop peu d'éléments vérifiables : cette catégorie n'entre pas dans la note globale."}

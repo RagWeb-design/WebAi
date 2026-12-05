@@ -28,7 +28,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       </PageHeader>
       <Notice ok={sp.ok} error={sp.error} />
       <form method="get" className="flex flex-wrap items-end gap-2" aria-label="Filtrer par type">
-        <label className="grid gap-1 text-sm"><span style={muted}>Type</span>
+        <label className="grid gap-1 text-sm"><span className="text-muted">Type</span>
           <select name="type" defaultValue={type ?? ""} className={field} style={border}><option value="">Tous</option>{TYPES.map((t) => <option key={t} value={t}>{APPROVAL_TYPE_LABEL[t]}</option>)}</select></label>
         <SubmitButton variant="secondary">Filtrer</SubmitButton>
       </form>
@@ -41,7 +41,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           <ul className="grid gap-2">{other.map((i) => (
             <li key={i.key}><Card className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0"><p className="text-sm font-medium"><span className="chip chip-unknown mr-2">{APPROVAL_TYPE_LABEL[i.type]}</span>{i.title}{i.amount ? ` · ${money(i.amount.value, i.amount.currency)}` : ""}</p>
-                <p className="text-xs" style={muted}>{agentName(i.agentId)} · {i.businessName ?? "—"} · {frDate(i.createdAt)} — {i.description}</p></div>
+                <p className="text-xs text-muted">{agentName(i.agentId)} · {i.businessName ?? "—"} · {frDate(i.createdAt)} — {i.description}</p></div>
               <Link href={i.link} className={btn} style={border}>Ouvrir le module</Link>
             </Card></li>
           ))}</ul>
@@ -52,10 +52,10 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           <DataTable><thead><tr><th className="p-3">Date</th><th className="p-3">Objet</th><th className="p-3">Décision</th><th className="p-3">Par</th><th className="p-3">Appliquée</th><th className="p-3">Validité</th><th className="p-3">Motif</th></tr></thead><tbody>
             {history.map((h) => (
               <tr key={h.id} className="last:border-0">
-                <td data-label="Date" className="p-3">{frDate(h.at)}</td><td data-label="Objet" className="p-3">{APPROVAL_TYPE_LABEL[h.type]}<div className="font-mono text-xs" style={muted}>{h.version.slice(0, 10)}…</div></td>
-                <td data-label="Décision" className="p-3">{APPROVAL_DECISION_LABEL[h.decision]}</td><td data-label="Par" className="p-3">{h.decidedByName ?? "—"}<div className="text-xs" style={muted}>{h.role}</div></td>
+                <td data-label="Date" className="p-3">{frDate(h.at)}</td><td data-label="Objet" className="p-3">{APPROVAL_TYPE_LABEL[h.type]}<div className="font-mono text-xs text-muted">{h.version.slice(0, 10)}…</div></td>
+                <td data-label="Décision" className="p-3">{APPROVAL_DECISION_LABEL[h.decision]}</td><td data-label="Par" className="p-3">{h.decidedByName ?? "—"}<div className="text-xs text-muted">{h.role}</div></td>
                 <td data-label="Appliquée" className="p-3">{h.executed ? "Oui" : "Non (consignée)"}</td>
-                <td data-label="Validité" className="p-3">{h.stillValid === null ? "—" : h.stillValid ? <span className="chip chip-excellent">Valide</span> : <span className="chip chip-poor" title={h.invalidReason ?? ""}>Invalidée</span>}{h.stillValid === false && <div className="text-xs" style={muted}>{h.invalidReason}</div>}</td>
+                <td data-label="Validité" className="p-3">{h.stillValid === null ? "—" : h.stillValid ? <span className="chip chip-excellent">Valide</span> : <span className="chip chip-poor" title={h.invalidReason ?? ""}>Invalidée</span>}{h.stillValid === false && <div className="text-xs text-muted">{h.invalidReason}</div>}</td>
                 <td data-label="Motif" className="p-3">{h.reason ?? "—"}</td>
               </tr>
             ))}
@@ -73,20 +73,20 @@ function Item({ item: i, canDecide, agent }: { item: ApprovalItem; canDecide: bo
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-semibold"><span className="chip chip-good mr-2">{APPROVAL_TYPE_LABEL[i.type]}</span>{i.title}{i.amount ? ` · ${money(i.amount.value, i.amount.currency)}` : ""}</p>
-          <p className="text-xs" style={muted}>{agent} · {i.businessName ?? "—"} · créée le {frDate(i.createdAt)}</p>
+          <p className="text-xs text-muted">{agent} · {i.businessName ?? "—"} · créée le {frDate(i.createdAt)}</p>
         </div>
         <Link href={i.link} className="text-sm underline">Voir dans le module</Link>
       </div>
       <p className="text-sm">{i.description}</p>
       {i.risks.length > 0 && <ul className="list-disc pl-5 text-sm" style={{ color: "var(--c-needs)" }}>{i.risks.map((r) => <li key={r}>{r}</li>)}</ul>}
       {i.staleDecision && <p className="rounded-md border px-3 py-2 text-sm" style={{ borderColor: "var(--c-needs)" }}>Une décision antérieure portait sur une <strong>version précédente</strong> de cet objet : elle est invalidée, l&apos;objet est à décider de nouveau.</p>}
-      {i.decision && <p className="text-sm" style={muted}>Dernière décision pour cette version : <strong>{APPROVAL_DECISION_LABEL[i.decision.decision]}</strong> le {frDate(i.decision.at)}{i.decision.reason ? ` — ${i.decision.reason}` : ""}.</p>}
+      {i.decision && <p className="text-sm text-muted">Dernière décision pour cette version : <strong>{APPROVAL_DECISION_LABEL[i.decision.decision]}</strong> le {frDate(i.decision.at)}{i.decision.reason ? ` — ${i.decision.reason}` : ""}.</p>}
       {canDecide ? (
-        <form action={decide} className="grid gap-2 border-t pt-3" style={border}>
+        <form action={decide} className="grid gap-2 border-t pt-3 border-line">
           <input type="hidden" name="type" value={i.type} /><input type="hidden" name="objectId" value={i.objectId} /><input type="hidden" name="version" value={i.version ?? ""} />
-          <label className="grid gap-1 text-sm"><span style={muted}>Motif (obligatoire pour refuser, demander une correction ou suspendre)</span><textarea name="reason" rows={2} maxLength={1000} className={field} style={border} /></label>
+          <label className="grid gap-1 text-sm"><span className="text-muted">Motif (obligatoire pour refuser, demander une correction ou suspendre)</span><textarea name="reason" rows={2} maxLength={1000} className={field} style={border} /></label>
           <Confirm text="Je confirme que ma décision porte sur la version affichée (empreinte ci-dessous)." />
-          <p className="font-mono text-xs" style={muted}>version : {i.version}</p>
+          <p className="font-mono text-xs text-muted">version : {i.version}</p>
           <div className="flex flex-wrap gap-2">
             {suspended ? <SubmitButton variant="secondary" name="decision" value="released">Lever la suspension</SubmitButton> : (<>
               <SubmitButton variant="primary" name="decision" value="approved">Approuver</SubmitButton>

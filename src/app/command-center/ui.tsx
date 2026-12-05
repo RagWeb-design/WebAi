@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeader as BasePageHeader, Section as BaseSection } from "@/components/ui/page";
 import type { AgentView } from "@/agents/agency-orchestrator/registry";
 import {
   HEALTH_LABEL, INCIDENT_STATUS_LABEL, OPERATIONAL_LABEL, SEVERITY_LABEL, TASK_STATUS_LABEL,
@@ -45,32 +46,16 @@ export function Notice({ ok, error }: { ok?: string | undefined; error?: string 
   );
 }
 export function PageHeader({ title, children, actions }: { title: string; children?: React.ReactNode; actions?: React.ReactNode }) {
-  return (
-    <header className="flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        {children && <p className="mt-1 max-w-2xl text-sm" style={muted}>{children}</p>}
-      </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </header>
-  );
+  return <BasePageHeader title={title} description={children} actions={actions} />;
 }
 export function Section({ id, title, hint, children, aside }: { id: string; title: string; hint?: string | undefined; children: React.ReactNode; aside?: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="grid min-w-0 [&>*]:min-w-0 gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div><h2 id={id} className="text-lg font-semibold">{title}</h2>{hint && <p className="text-sm" style={muted}>{hint}</p>}</div>
-        {aside}
-      </div>
-      {children}
-    </section>
-  );
+  return <BaseSection id={id} title={title} hint={hint} actions={aside}>{children}</BaseSection>;
 }
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm" style={{ ...border, ...muted }}>{children}</p>;
+  return <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--line-strong)] bg-[var(--surface)] px-4 py-8 text-center text-sm text-[var(--muted)]">{children}</p>;
 }
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-lg border p-4 ${className}`} style={surface}>{children}</div>;
+  return <div className={`card card-pad min-w-0 ${className}`}>{children}</div>;
 }
 export function Stat({ label, value, note, href, tone }: { label: string; value: React.ReactNode; note?: string | undefined; href?: string | undefined; tone?: "bad" | "warn" | "good" | undefined }) {
   const color = tone === "bad" ? "var(--c-poor)" : tone === "warn" ? "var(--c-needs)" : tone === "good" ? "var(--c-excellent)" : "var(--fg)";
@@ -81,7 +66,7 @@ export function Stat({ label, value, note, href, tone }: { label: string; value:
       {note && <dd className="text-xs" style={muted}>{note}</dd>}
     </>
   );
-  return href ? <Link href={href} className="block min-w-0 rounded-lg border p-3 transition hover:shadow-sm focus-visible:outline focus-visible:outline-2" style={surface}>{body}</Link> : <div className="min-w-0 rounded-lg border p-3" style={surface}>{body}</div>;
+  return href ? <Link href={href} className="card block min-w-0 p-3 transition-shadow hover:shadow-[var(--shadow-md)] sm:p-4">{body}</Link> : <div className="card min-w-0 p-3 sm:p-4">{body}</div>;
 }
 export const StatGrid = ({ children }: { children: React.ReactNode }) => <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{children}</dl>;
 
@@ -110,7 +95,7 @@ export function AgentLine({ v }: { v: AgentView }) {
 }
 export function Denied({ permission, role }: { permission: string; role: string | null }) {
   return (
-    <div role="alert" className="rounded-lg border border-rose-600/50 p-5 text-sm">
+    <div role="alert" className="rounded-[var(--radius-lg)] border border-[var(--danger)]/50 bg-[var(--danger-soft)] p-5 text-sm">
       <p className="font-semibold">Accès refusé</p>
       <p className="mt-1" style={muted}>Cette page demande le droit « {permission} ». Rôle actuel : {role ?? "aucun (non inscrit ou désactivé)"}. La tentative est consignée.</p>
     </div>

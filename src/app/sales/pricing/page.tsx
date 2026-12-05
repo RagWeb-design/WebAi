@@ -7,13 +7,14 @@ import { saveCurrency, saveDiscount, saveItem, saveMethod, savePrice, saveSettin
 import { border, btn, btnStrong, field, money } from "../ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page";
 
 export const dynamic = "force-dynamic";
 
 function Block({ id, title, hint, children }: { id: string; title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="grid min-w-0 gap-3">
-      <div><h2 id={id} className="text-lg font-semibold">{title}</h2>{hint && <p className="text-sm" style={{ color: "var(--muted)" }}>{hint}</p>}</div>
+      <div><h2 id={id} className="text-lg font-semibold">{title}</h2>{hint && <p className="text-sm text-muted">{hint}</p>}</div>
       {children}
     </section>
   );
@@ -28,19 +29,14 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const active = currencies.filter((c) => c.active);
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <nav aria-label="Fil d'Ariane" className="text-sm"><Link href="/sales" className="underline" style={{ color: "var(--muted)" }}>← Ventes</Link></nav>
-      <header>
-        <h1 className="text-2xl font-semibold">Tarifs et réglages</h1>
-        <p className="mt-1 max-w-2xl text-sm" style={{ color: "var(--muted)" }}>
-          Les prix sont ceux que <strong>vous</strong> fixez : l&apos;agent n&apos;en invente aucun et ne les modifie pas. Chaque devise a ses propres tarifs : aucun taux de change n&apos;est supposé,
-          rien n&apos;est converti. Toute modification de tarif est consignée (ancien montant, nouveau montant, auteur).
-        </p>
-      </header>
+      <nav aria-label="Fil d'Ariane" className="text-sm"><Link href="/sales" className="underline text-muted">← Ventes</Link></nav>
+      <PageHeader title="Tarifs et réglages" description={<>Les prix sont ceux que <strong>vous</strong> fixez : l&apos;agent n&apos;en invente aucun et ne les modifie pas. Chaque devise a ses propres tarifs : aucun taux de change n&apos;est supposé,
+          rien n&apos;est converti. Toute modification de tarif est consignée (ancien montant, nouveau montant, auteur).</>} />
       {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
       {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
       <Block id="settings" title="Réglages commerciaux">
-        <form action={saveSettings} className="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-2 lg:grid-cols-3" style={border}>
+        <form action={saveSettings} className="card card-pad grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <label className="grid gap-1">Devise par défaut<select name="defaultCurrency" defaultValue={settings.defaultCurrency} className={field} style={border}>{active.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}</select></label>
           <label className="grid gap-1">Acompte par défaut (%, minimum {settings.minDepositBps / 100} % non réductible)<input type="number" name="defaultDepositPercent" min={settings.minDepositBps / 100} max={100} step="0.01" defaultValue={settings.defaultDepositBps / 100} className={field} style={border} /></label>
           <label className="grid gap-1">Validité d&apos;un devis (jours)<input type="number" name="quoteValidityDays" min={1} max={365} defaultValue={settings.quoteValidityDays} className={field} style={border} /></label>
@@ -57,16 +53,16 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         {catalog.length === 0 && <p className="rounded-lg border p-4 text-sm" style={{ ...border, color: "var(--muted)" }}>Le catalogue est vide : aucun prix n&apos;est pré-rempli. Ajoutez vos prestations ci-dessous ; sans tarif, l&apos;agent ne prépare aucun devis chiffré.</p>}
         <ul className="grid gap-3">
           {catalog.map((it) => (
-            <li key={it.id} className="grid gap-3 rounded-lg border p-4 text-sm" style={border}>
+            <li key={it.id} className="card card-pad grid gap-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span><strong>{it.label}</strong> <code className="text-xs">{it.code}</code> <span className="text-xs" style={{ color: "var(--muted)" }}>· {PRICE_KIND_LABEL[it.kind]} · {BILLING_LABEL[it.billing]}{it.includedPages ? ` · ${it.includedPages} page(s) incluses` : ""}{it.projectTypes.length ? ` · ${it.projectTypes.map((t) => PROJECT_TYPE_LABEL[t]).join(", ")}` : ""}</span></span>
+                <span><strong>{it.label}</strong> <code className="text-xs">{it.code}</code> <span className="text-xs text-muted">· {PRICE_KIND_LABEL[it.kind]} · {BILLING_LABEL[it.billing]}{it.includedPages ? ` · ${it.includedPages} page(s) incluses` : ""}{it.projectTypes.length ? ` · ${it.projectTypes.map((t) => PROJECT_TYPE_LABEL[t]).join(", ")}` : ""}</span></span>
                 <span className={`chip ${it.active ? "chip-excellent" : "chip-unknown"}`}>{it.active ? "actif" : "inactif"}</span>
               </div>
               <div className="flex flex-wrap gap-3">
                 {active.map((c) => (
                   <form key={c.code} action={savePrice} className="flex items-end gap-2">
                     <input type="hidden" name="itemId" value={it.id} /><input type="hidden" name="currency" value={c.code} />
-                    <label className="grid gap-0.5 text-xs">Tarif {c.code}{it.prices[c.code] !== undefined && <span style={{ color: "var(--muted)" }}> (actuel : {money(it.prices[c.code]!, currencies, c.code)})</span>}
+                    <label className="grid gap-0.5 text-xs">Tarif {c.code}{it.prices[c.code] !== undefined && <span className="text-muted"> (actuel : {money(it.prices[c.code]!, currencies, c.code)})</span>}
                       <input name="amount" required inputMode="decimal" placeholder={it.prices[c.code] !== undefined ? String(it.prices[c.code]! / 10 ** c.minorUnits) : "non défini"} className="input w-36" />
                     </label>
                     <SubmitButton variant="secondary">Fixer</SubmitButton>
@@ -76,7 +72,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             </li>
           ))}
         </ul>
-        <details className="rounded-lg border p-4" style={border}>
+        <details className="card card-pad">
           <summary className="cursor-pointer text-sm font-medium underline">Ajouter ou modifier une prestation</summary>
           <form action={saveItem} className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <label className="grid gap-1">Code (existant = modification)<input name="code" required pattern="[a-z0-9_]{2,40}" className={field} style={border} /></label>
@@ -96,8 +92,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       </Block>
 
       <Block id="discounts" title="Remises autorisées" hint="Seules ces remises existent. L'agent ne peut appliquer que celles marquées « applicable par l'agent », dans la limite du plafond ci-dessus.">
-        <ul className="grid gap-1 text-sm">{discounts.map((d) => <li key={d.code}><strong>{d.label}</strong> <code className="text-xs">{d.code}</code> — {d.percentBps / 100} % · {d.agentApplicable ? "applicable par l'agent" : "humain seulement"} · {d.active ? "active" : "inactive"}</li>)}{discounts.length === 0 && <li style={{ color: "var(--muted)" }}>Aucune remise.</li>}</ul>
-        <form action={saveDiscount} className="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-2 lg:grid-cols-5 lg:items-end" style={border}>
+        <ul className="grid gap-1 text-sm">{discounts.map((d) => <li key={d.code}><strong>{d.label}</strong> <code className="text-xs">{d.code}</code> — {d.percentBps / 100} % · {d.agentApplicable ? "applicable par l'agent" : "humain seulement"} · {d.active ? "active" : "inactive"}</li>)}{discounts.length === 0 && <li className="text-muted">Aucune remise.</li>}</ul>
+        <form action={saveDiscount} className="card card-pad grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
           <label className="grid gap-1">Code<input name="code" required pattern="[a-z0-9_]{2,40}" className={field} style={border} /></label>
           <label className="grid gap-1">Libellé<input name="label" required className={field} style={border} /></label>
           <label className="grid gap-1">Pourcentage<input type="number" name="percent" min={0.01} max={100} step="0.01" required className={field} style={border} /></label>
@@ -108,7 +104,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
       <Block id="methods" title="Moyens de paiement" hint="Instructions affichées à l'équipe. N'inscrivez ici aucun identifiant de connexion ; aucun paiement n'est exécuté par la plateforme.">
         <ul className="grid gap-1 text-sm">{methods.map((m) => <li key={m.code}><strong>{m.label}</strong> <code className="text-xs">{m.code}</code> · {m.active ? "actif" : "inactif"}{m.instructions ? ` — ${m.instructions}` : ""}</li>)}</ul>
-        <form action={saveMethod} className="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-2 lg:grid-cols-4 lg:items-end" style={border}>
+        <form action={saveMethod} className="card card-pad grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
           <label className="grid gap-1">Code<input name="code" required pattern="[a-z0-9_]{2,40}" className={field} style={border} /></label>
           <label className="grid gap-1">Libellé<input name="label" required className={field} style={border} /></label>
           <label className="grid gap-1">Type<select name="kind" className={field} style={border}><option value="bank_transfer">Virement bancaire</option><option value="mobile_money">Mobile Money</option><option value="orange_money">Orange Money</option><option value="other">Autre</option></select></label>
@@ -120,7 +116,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
       <Block id="currencies" title="Devises" hint="GNF, USD et EUR sont prévues. Aucun taux de change : chaque devise se tarife séparément.">
         <ul className="grid gap-1 text-sm">{currencies.map((c) => <li key={c.code}><strong>{c.code}</strong> — {c.name} ({c.symbol}, {c.minorUnits} décimale(s)) · {c.active ? "active" : "inactive"}</li>)}</ul>
-        <form action={saveCurrency} className="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-2 lg:grid-cols-5 lg:items-end" style={border}>
+        <form action={saveCurrency} className="card card-pad grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
           <label className="grid gap-1">Code ISO<input name="code" required pattern="[A-Z]{3}" className={field} style={border} /></label>
           <label className="grid gap-1">Nom<input name="name" required className={field} style={border} /></label>
           <label className="grid gap-1">Symbole<input name="symbol" required className={field} style={border} /></label>

@@ -8,6 +8,7 @@ import { CompletenessChip, ScoreBar, frDate } from "./ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
 import { DataTable } from "@/components/ui/data-table";
+import { PageHeader } from "@/components/ui/page";
 
 export const dynamic = "force-dynamic";
 
@@ -37,20 +38,12 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Research</h1>
-          <p className="mt-1 max-w-2xl text-sm" style={{ color: "var(--muted)" }}>
-            Dossier de faits vérifiés pour chaque prospect. Chaque information est confirmée (avec sa preuve), supposée (avec ses fondements) ou inconnue : rien n&apos;est inventé.
-            La complétude mesure la quantité d&apos;informations fiables, pas la qualité de l&apos;entreprise.
-          </p>
-        </div>
-        <form action={runPendingResearch}>
-          <SubmitButton variant="primary" disabled={stats.pending === 0}>
+      <PageHeader title="Research" description={<>Dossier de faits vérifiés pour chaque prospect. Chaque information est confirmée (avec sa preuve), supposée (avec ses fondements) ou inconnue : rien n&apos;est inventé.
+            La complétude mesure la quantité d&apos;informations fiables, pas la qualité de l&apos;entreprise.</>} actions={<><form action={runPendingResearch}>
+          <SubmitButton variant="primary" disabled={stats.pending === 0} pendingLabel="Recherche en cours…">
             {stats.pending === 0 ? "Aucune recherche en attente" : `Rechercher les ${Math.min(stats.pending, 5)} prochains prospects`}
           </SubmitButton>
-        </form>
-      </header>
+        </form></>} />
 
       {sp.error && (
         <UiNotice tone="error">
@@ -63,14 +56,14 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
         </UiNotice>
       )}
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-4" style={{ borderColor: "var(--line)" }}>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-4 border-line">
         {metrics.map((m) => (
           <div key={m.label}>
-            <dt className="text-sm" style={{ color: "var(--muted)" }}>
+            <dt className="text-sm text-muted">
               {m.label}
             </dt>
             <dd className="mt-0.5 text-2xl font-semibold tabular-nums">{m.value}</dd>
-            <dd className="text-xs" style={{ color: "var(--muted)" }}>
+            <dd className="text-xs text-muted">
               {m.note}
             </dd>
           </div>
@@ -120,7 +113,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
               Filtrer
             </SubmitButton>
             {filtered && (
-              <Link href="/research" className="text-sm underline" style={{ color: "var(--muted)" }}>
+              <Link href="/research" className="text-sm underline text-muted">
                 Réinitialiser
               </Link>
             )}
@@ -156,7 +149,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
                       <Link href={`/research/${r.id}`} className="font-medium underline-offset-2 hover:underline">
                         {r.name}
                       </Link>
-                      <div className="text-xs" style={{ color: "var(--muted)" }}>
+                      <div className="text-xs text-muted">
                         {r.city ?? "ville inconnue"}, {SECTOR_LABEL_FR[r.sector as Sector] ?? r.sector}
                       </div>
                     </td>
@@ -166,15 +159,15 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
                     <td data-label="Complétude" className="w-40">
                       <div className="mb-1 text-sm tabular-nums">
                         <strong>{r.completeness}</strong>
-                        <span style={{ color: "var(--muted)" }}> / 100</span>
+                        <span className="text-muted"> / 100</span>
                       </div>
                       <ScoreBar score={r.completeness} label={`Complétude de ${r.name}`} />
                     </td>
                     <td data-label="Confirmés" className="tabular-nums">{r.confirmed}</td>
                     <td data-label="Hypothèses" className="tabular-nums">{r.inferred}</td>
                     <td data-label="Inconnus" className="tabular-nums">{r.unknown}</td>
-                    <td data-label="Contradictions" className="tabular-nums">{r.conflicts > 0 ? <span className="chip chip-conflict">{r.conflicts}</span> : <span style={{ color: "var(--muted)" }}>0</span>}</td>
-                    <td data-label="Recherché le" className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>
+                    <td data-label="Contradictions" className="tabular-nums">{r.conflicts > 0 ? <span className="chip chip-conflict">{r.conflicts}</span> : <span className="text-muted">0</span>}</td>
+                    <td data-label="Recherché le" className="text-xs tabular-nums text-muted">
                       {frDate(r.createdAt)}
                     </td>
                   </tr>
@@ -182,7 +175,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
               </tbody>
             </DataTable>
         )}
-        <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>
+        <p className="mt-2 text-xs text-muted">
           {rows.length} résultat(s). {SORT_LABEL[filters.sort]}.
         </p>
       </section>

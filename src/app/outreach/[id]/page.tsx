@@ -13,6 +13,7 @@ import { cancelFollowup, decide, editMessage, logReply, markSent, prepareMessage
 import { MessageChip, StatusChip, frDate } from "../ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
+import { FoldSection } from "@/components/ui/fold-section";
 
 export const dynamic = "force-dynamic";
 
@@ -20,17 +21,7 @@ const border = { borderColor: "var(--line)" } as const;
 const field = "w-full min-w-0 rounded-md border bg-transparent px-2 py-2 text-sm";
 const btn = "rounded-md border px-3 py-1.5 text-sm font-medium";
 
-function Block({ id, title, hint, children }: { id: string; title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="grid min-w-0 gap-3">
-      <div>
-        <h2 id={id} className="text-lg font-semibold">{title}</h2>
-        {hint && <p className="text-sm" style={{ color: "var(--muted)" }}>{hint}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
+const Block = FoldSection;
 
 const SEV_FR: Record<string, string> = { critical: "critique", major: "majeur", minor: "mineur", info: "info" };
 
@@ -61,10 +52,10 @@ export default async function OutreachDetail({ params, searchParams }: { params:
 
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <nav aria-label="Fil d'Ariane" className="text-sm"><Link href="/outreach" className="underline" style={{ color: "var(--muted)" }}>← Outreach</Link></nav>
+      <nav aria-label="Fil d'Ariane" className="text-sm"><Link href="/outreach" className="underline text-muted">← Outreach</Link></nav>
       <header className="grid gap-2">
         <h1 className="text-2xl font-semibold">{base.prospect.name}</h1>
-        <p className="text-sm" style={{ color: "var(--muted)" }}>
+        <p className="text-sm text-muted">
           {base.prospect.city ?? "ville inconnue"}, {SECTOR_LABEL_FR[base.prospect.sector as Sector] ?? base.prospect.sector} · statut commercial : {PIPELINE_LABEL[pipeline as LeadStatus] ?? pipeline}
           {base.prospect.websiteUrl ? <> · site : {base.prospect.websiteDomain}</> : " · aucun site connu"}
         </p>
@@ -75,7 +66,7 @@ export default async function OutreachDetail({ params, searchParams }: { params:
           {base.demo && <Link href={`/publisher/${base.demo.buildId}`} className="text-sm underline">Démonstration v{base.demo.version}</Link>}
         </div>
         <p className="rounded-md border px-3 py-2 text-sm" style={{ ...border, background: "var(--surface)" }}>
-          <strong>Aucun message n&apos;est envoyé depuis cette plateforme.</strong> <span style={{ color: "var(--muted)" }}>Aucun compte WhatsApp, e-mail ou SMS n&apos;est connecté : vous envoyez vous-même le message validé, puis vous le déclarez « envoyé manuellement ».</span>
+          <strong>Aucun message n&apos;est envoyé depuis cette plateforme.</strong> <span className="text-muted">Aucun compte WhatsApp, e-mail ou SMS n&apos;est connecté : vous envoyez vous-même le message validé, puis vous le déclarez « envoyé manuellement ».</span>
         </p>
       </header>
 
@@ -87,9 +78,9 @@ export default async function OutreachDetail({ params, searchParams }: { params:
         <Block id="profile" title="Prospect et coordonnées">
           <div className="rounded-lg border p-4 text-sm" style={{ ...border, background: "var(--surface)" }}>
             <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1">
-              <dt style={{ color: "var(--muted)" }}>Source</dt><dd>{base.prospect.source}</dd>
-              <dt style={{ color: "var(--muted)" }}>Téléphone</dt><dd>{base.prospect.phoneE164 ?? "inconnu"}</dd>
-              <dt style={{ color: "var(--muted)" }}>Coordonnées</dt>
+              <dt className="text-muted">Source</dt><dd>{base.prospect.source}</dd>
+              <dt className="text-muted">Téléphone</dt><dd>{base.prospect.phoneE164 ?? "inconnu"}</dd>
+              <dt className="text-muted">Coordonnées</dt>
               <dd>{base.contacts.length === 0 ? "aucune" : base.contacts.map((c) => `${c.channel} ${c.value}${c.optedOut ? " (désinscrit)" : ""}${c.isPublicProfessional ? "" : " (privé)"}`).join(" · ")}</dd>
             </dl>
           </div>
@@ -99,10 +90,10 @@ export default async function OutreachDetail({ params, searchParams }: { params:
             <div className="rounded-lg border p-4 text-sm" style={{ ...border, background: "var(--surface)" }}>
               <p><strong>{base.audit.classification}</strong>{base.audit.overallScore !== null ? ` · note ${base.audit.overallScore}/100` : " · non notée"}{base.audit.transportUnverified ? " · mode instantané (transport non vérifié)" : ""}</p>
               <ul className="mt-2 grid gap-1">
-                {findings.selected.slice(0, 5).map((f) => <li key={f.id}><span className="font-medium">{f.title}</span> <span className="text-xs" style={{ color: "var(--muted)" }}>({SEV_FR[f.severity]}, confiance {f.confidence}) — {f.evidence}</span></li>)}
-                {findings.selected.length === 0 && <li style={{ color: "var(--muted)" }}>Aucun constat utilisable dans un message.</li>}
+                {findings.selected.slice(0, 5).map((f) => <li key={f.id}><span className="font-medium">{f.title}</span> <span className="text-xs text-muted">({SEV_FR[f.severity]}, confiance {f.confidence}) — {f.evidence}</span></li>)}
+                {findings.selected.length === 0 && <li className="text-muted">Aucun constat utilisable dans un message.</li>}
               </ul>
-              {findings.excluded.length > 0 && <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>{findings.excluded.length} constat(s) écarté(s) : information, confiance faible ou état technique.</p>}
+              {findings.excluded.length > 0 && <p className="mt-2 text-xs text-muted">{findings.excluded.length} constat(s) écarté(s) : information, confiance faible ou état technique.</p>}
             </div>
           ) : <p className="rounded-lg border p-4 text-sm" style={{ ...border, color: "var(--muted)" }}>Pas d&apos;audit : aucun problème ne sera évoqué.</p>}
         </Block>
@@ -110,13 +101,13 @@ export default async function OutreachDetail({ params, searchParams }: { params:
           {base.dossier ? (
             <div className="rounded-lg border p-4 text-sm" style={{ ...border, background: "var(--surface)" }}>
               <p>Complétude {base.dossier.completeness}/100 · {counts.CONFIRMED} confirmé(s), {counts.INFERRED} hypothèse(s), {counts.UNKNOWN} inconnu(s){conflicts > 0 ? ` · ${conflicts} contradiction(s) non utilisée(s)` : ""}.</p>
-              <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>Offres confirmées : {base.dossier.facts.filter((f) => /^offer\./.test(f.key) && f.status === "CONFIRMED" && !f.conflict && f.value).slice(0, 4).map((f) => f.value).join(", ") || "aucune"}</p>
+              <p className="mt-1 text-xs text-muted">Offres confirmées : {base.dossier.facts.filter((f) => /^offer\./.test(f.key) && f.status === "CONFIRMED" && !f.conflict && f.value).slice(0, 4).map((f) => f.value).join(", ") || "aucune"}</p>
             </div>
           ) : <p className="rounded-lg border p-4 text-sm" style={{ ...border, color: "var(--muted)" }}>Pas de dossier de recherche.</p>}
         </Block>
         <Block id="demo" title="Démonstration">
           <div className="rounded-lg border p-4 text-sm" style={{ ...border, background: "var(--surface)" }}>
-            {base.demo ? <p>Version {base.demo.version} · {base.demo.validated ? "validée par un humain" : "non validée"} · export : {base.demo.exportActive ? "actif" : "aucun"}. {mode === "none" ? "Elle ne sera pas mentionnée dans les messages." : mode === "available" ? "Les messages proposent de la présenter." : "Les messages proposent de l'envoyer ou de la montrer."}</p> : <p style={{ color: "var(--muted)" }}>Aucune démonstration : les messages proposent d&apos;en préparer une.</p>}
+            {base.demo ? <p>Version {base.demo.version} · {base.demo.validated ? "validée par un humain" : "non validée"} · export : {base.demo.exportActive ? "actif" : "aucun"}. {mode === "none" ? "Elle ne sera pas mentionnée dans les messages." : mode === "available" ? "Les messages proposent de la présenter." : "Les messages proposent de l'envoyer ou de la montrer."}</p> : <p className="text-muted">Aucune démonstration : les messages proposent d&apos;en préparer une.</p>}
           </div>
         </Block>
       </div>
@@ -140,7 +131,7 @@ export default async function OutreachDetail({ params, searchParams }: { params:
       </Block>
 
       <Block id="messages" title={`Messages (${live.length})`} hint="Chaque message est lié à ses sources. Un texte modifié doit être validé à nouveau ; seul un message validé peut être déclaré envoyé.">
-        {live.length === 0 ? <p className="text-sm" style={{ color: "var(--muted)" }}>Aucun message préparé.</p> : (
+        {live.length === 0 ? <p className="text-sm text-muted">Aucun message préparé.</p> : (
           <div className="grid gap-4">
             {live.map((m: MessageRow) => {
               const blockers = validationBlockers(m.checks);
@@ -150,20 +141,20 @@ export default async function OutreachDetail({ params, searchParams }: { params:
               return (
                 <article key={m.id} className="grid min-w-0 gap-3 rounded-lg border p-4" style={{ ...border, background: "var(--surface)" }}>
                   <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <strong>{CHANNEL_LABEL[m.channel]}</strong><span style={{ color: "var(--muted)" }}>· {KIND_LABEL[m.kind]} · {VARIANT_LABEL[m.variant]}</span><MessageChip status={m.status} />
+                    <strong>{CHANNEL_LABEL[m.channel]}</strong><span className="text-muted">· {KIND_LABEL[m.kind]} · {VARIANT_LABEL[m.variant]}</span><MessageChip status={m.status} />
                     {m.editedByHuman && <span className="chip chip-unknown">modifié par un humain</span>}
                   </div>
-                  <p className="text-xs" style={{ color: "var(--muted)" }}>À envoyer à : {to} · préparé le {frDate(m.createdAt)}{m.validatedAt ? ` · validé le ${frDate(m.validatedAt)}` : ""}{m.sentAt ? ` · envoyé le ${frDate(m.sentAt)}` : ""}</p>
-                  {m.subject && <p className="text-sm"><span style={{ color: "var(--muted)" }}>Objet :</span> <strong>{m.subject}</strong></p>}
-                  <pre className="whitespace-pre-wrap break-words rounded-md border p-3 font-sans text-sm" style={border}>{m.body}</pre>
+                  <p className="text-xs text-muted">À envoyer à : {to} · préparé le {frDate(m.createdAt)}{m.validatedAt ? ` · validé le ${frDate(m.validatedAt)}` : ""}{m.sentAt ? ` · envoyé le ${frDate(m.sentAt)}` : ""}</p>
+                  {m.subject && <p className="text-sm"><span className="text-muted">Objet :</span> <strong>{m.subject}</strong></p>}
+                  <pre className="whitespace-pre-wrap break-words rounded-md border p-3 font-sans text-sm border-line">{m.body}</pre>
                   {(blockers.length > 0 || m.checks.warnings.length > 0) && (
                     <ul className="grid gap-1 text-xs">
                       {blockers.map((b) => <li key={b} className="text-rose-700 dark:text-rose-300">✕ {b}</li>)}
-                      {m.checks.warnings.filter((w) => w.code !== "placeholders").map((w) => <li key={w.code + w.message} style={{ color: "var(--muted)" }}>! {w.message}</li>)}
+                      {m.checks.warnings.filter((w) => w.code !== "placeholders").map((w) => <li className="text-muted" key={w.code + w.message}>! {w.message}</li>)}
                     </ul>
                   )}
                   <details className="text-xs"><summary className="cursor-pointer">Sources de chaque affirmation</summary>
-                    <ul className="mt-1 grid gap-1" style={{ color: "var(--muted)" }}>
+                    <ul className="mt-1 grid gap-1 text-muted">
                       {(g.findings ?? []).map((f) => <li key={f.id}>Constat <code>{f.id}</code> : {f.evidence}</li>)}
                       {(g.facts ?? []).map((f) => <li key={f.id}>Fait confirmé <code>{f.key}</code> : {f.value}</li>)}
                       {(g.policyClaims ?? []).map((c) => <li key={c}>Affirmation de politique commerciale : <code>{c}</code></li>)}
@@ -171,7 +162,7 @@ export default async function OutreachDetail({ params, searchParams }: { params:
                       {(g.findings ?? []).length + (g.facts ?? []).length + (g.policyClaims ?? []).length === 0 && <li>Aucune affirmation sur le prospect : introduction neutre.</li>}
                     </ul>
                   </details>
-                  {revisionsOf.get(m.id) && <details className="text-xs"><summary className="cursor-pointer">Révisions ({revisionsOf.get(m.id)!.length})</summary><ol className="mt-1 grid gap-1" style={{ color: "var(--muted)" }}>{revisionsOf.get(m.id)!.map((r) => <li key={r.revision}>#{r.revision} · {r.authorKind === "human" ? "humain" : "agent"} · {frDate(r.createdAt)}</li>)}</ol></details>}
+                  {revisionsOf.get(m.id) && <details className="text-xs"><summary className="cursor-pointer">Révisions ({revisionsOf.get(m.id)!.length})</summary><ol className="mt-1 grid gap-1 text-muted">{revisionsOf.get(m.id)!.map((r) => <li key={r.revision}>#{r.revision} · {r.authorKind === "human" ? "humain" : "agent"} · {frDate(r.createdAt)}</li>)}</ol></details>}
                   {(m.status === "pending_validation" || m.status === "validated" || m.status === "rejected") && (
                     <details className="text-sm"><summary className="cursor-pointer font-medium">Modifier le texte</summary>
                       <form action={editMessage} className="mt-2 grid gap-2">
@@ -202,9 +193,9 @@ export default async function OutreachDetail({ params, searchParams }: { params:
                     )}
                   </div>
                   {m.status === "validated" && (
-                    <form action={markSent} className="grid gap-2 rounded-md border p-3 text-sm" style={border}>
+                    <form action={markSent} className="grid gap-2 rounded-md border p-3 text-sm border-line">
                       <input type="hidden" name="businessId" value={id} /><input type="hidden" name="messageId" value={m.id} />
-                      <p style={{ color: "var(--muted)" }}>Copiez le texte, envoyez-le vous-même ({CHANNEL_LABEL[m.channel]}), puis déclarez-le ici.</p>
+                      <p className="text-muted">Copiez le texte, envoyez-le vous-même ({CHANNEL_LABEL[m.channel]}), puis déclarez-le ici.</p>
                       <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" required className="check mt-1" /><span>Je confirme avoir envoyé ce message moi-même, tel que validé.</span></label>
                       <label className="grid gap-1">Note (facultatif)<input name="note" maxLength={1000} className={field} style={border} /></label>
                       <div><SubmitButton variant="secondary">Déclarer « envoyé manuellement »</SubmitButton></div>
@@ -215,7 +206,7 @@ export default async function OutreachDetail({ params, searchParams }: { params:
             })}
           </div>
         )}
-        {history.length > 0 && <details className="text-sm"><summary className="cursor-pointer">Messages remplacés ({history.length})</summary><ul className="mt-2 grid gap-1 text-xs" style={{ color: "var(--muted)" }}>{history.map((m) => <li key={m.id}>{CHANNEL_LABEL[m.channel]} · {KIND_LABEL[m.kind]} · {VARIANT_LABEL[m.variant]} · {frDate(m.createdAt)}</li>)}</ul></details>}
+        {history.length > 0 && <details className="text-sm"><summary className="cursor-pointer">Messages remplacés ({history.length})</summary><ul className="mt-2 grid gap-1 text-xs text-muted">{history.map((m) => <li key={m.id}>{CHANNEL_LABEL[m.channel]} · {KIND_LABEL[m.kind]} · {VARIANT_LABEL[m.variant]} · {frDate(m.createdAt)}</li>)}</ul></details>}
       </Block>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -243,12 +234,12 @@ export default async function OutreachDetail({ params, searchParams }: { params:
         </Block>
 
         <Block id="followups" title="Relances" hint="Proposées selon les délais de la campagne. Toute relance est validée par un humain avant envoi ; jamais après un refus, une réponse ou une opposition.">
-          {followups.length === 0 ? <p className="text-sm" style={{ color: "var(--muted)" }}>Aucune relance programmée (elle se programme à l&apos;envoi d&apos;un premier message).</p> : (
+          {followups.length === 0 ? <p className="text-sm text-muted">Aucune relance programmée (elle se programme à l&apos;envoi d&apos;un premier message).</p> : (
             <ul className="grid gap-2 text-sm">
               {followups.map((f) => (
                 <li key={f.id} className="grid gap-1 rounded-lg border p-3" style={{ ...border, background: "var(--surface)" }}>
                   <div><strong>Relance n°{f.sequenceNo}</strong> · {f.status === "scheduled" ? "programmée" : f.status === "proposed" ? "proposée" : f.status === "drafted" ? "brouillon à valider" : f.status === "done" ? "terminée" : "annulée"} · échéance {frDate(f.dueAt)}</div>
-                  {f.cancelReason && <div className="text-xs" style={{ color: "var(--muted)" }}>{f.cancelReason}</div>}
+                  {f.cancelReason && <div className="text-xs text-muted">{f.cancelReason}</div>}
                   {["scheduled", "proposed", "drafted"].includes(f.status) && (
                     <form action={cancelFollowup} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="businessId" value={id} /><input type="hidden" name="followupId" value={f.id} />
@@ -263,18 +254,18 @@ export default async function OutreachDetail({ params, searchParams }: { params:
           <form action={prepareMessages} className="flex flex-wrap items-center gap-3 text-sm">
             <input type="hidden" name="businessId" value={id} /><input type="hidden" name="intent" value="follow_up" />
             <SubmitButton variant="secondary" disabled={!kindsByEligibility.find((k) => k.kind === "follow_up")!.e.ok}>Préparer une relance maintenant</SubmitButton>
-            {!kindsByEligibility.find((k) => k.kind === "follow_up")!.e.ok && <span className="text-xs" style={{ color: "var(--muted)" }}>{kindsByEligibility.find((k) => k.kind === "follow_up")!.e.reason}</span>}
+            {!kindsByEligibility.find((k) => k.kind === "follow_up")!.e.ok && <span className="text-xs text-muted">{kindsByEligibility.find((k) => k.kind === "follow_up")!.e.reason}</span>}
           </form>
         </Block>
       </div>
 
       <Block id="comms" title="Historique des communications" hint="Messages envoyés (déclarés par un humain) et réponses reçues (saisies par un humain).">
-        {comms.length === 0 ? <p className="text-sm" style={{ color: "var(--muted)" }}>Aucune communication.</p> : (
+        {comms.length === 0 ? <p className="text-sm text-muted">Aucune communication.</p> : (
           <ol className="grid gap-2 text-sm">
             {comms.map((c) => (
-              <li key={c.id} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-3 border-t pt-2" style={border}>
-                <span className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>{frDate(c.occurredAt)}</span>
-                <span className="min-w-0 break-words"><strong>{c.direction === "outbound" ? "Envoyé" : "Reçu"}</strong> · {CHANNEL_LABEL[c.channel]}<span className="block whitespace-pre-wrap text-xs" style={{ color: "var(--muted)" }}>{c.summary.slice(0, 400)}{c.summary.length > 400 ? "…" : ""}</span></span>
+              <li key={c.id} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-3 border-t pt-2 border-line">
+                <span className="text-xs tabular-nums text-muted">{frDate(c.occurredAt)}</span>
+                <span className="min-w-0 break-words"><strong>{c.direction === "outbound" ? "Envoyé" : "Reçu"}</strong> · {CHANNEL_LABEL[c.channel]}<span className="block whitespace-pre-wrap text-xs text-muted">{c.summary.slice(0, 400)}{c.summary.length > 400 ? "…" : ""}</span></span>
               </li>
             ))}
           </ol>
@@ -284,14 +275,14 @@ export default async function OutreachDetail({ params, searchParams }: { params:
       <Block id="audit-log" title="Journal d'audit" hint="Ajout seul : préparation, validation (avec l'empreinte du texte), rejet, modification, envoi déclaré, réponse, décision, relance.">
         <ol className="grid gap-2 text-sm">
           {audit.map((a) => (
-            <li key={a.id} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-3 border-t pt-2" style={border}>
-              <span className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>{frDate(a.createdAt)}</span>
-              <span className="min-w-0 break-words"><strong>{a.action}</strong> <span className="text-xs" style={{ color: "var(--muted)" }}>· {a.actorKind === "human" ? `humain ${a.actorId?.slice(0, 8)}` : a.actorKind === "agent" ? "agent" : "système"}</span></span>
+            <li key={a.id} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-3 border-t pt-2 border-line">
+              <span className="text-xs tabular-nums text-muted">{frDate(a.createdAt)}</span>
+              <span className="min-w-0 break-words"><strong>{a.action}</strong> <span className="text-xs text-muted">· {a.actorKind === "human" ? `humain ${a.actorId?.slice(0, 8)}` : a.actorKind === "agent" ? "agent" : "système"}</span></span>
             </li>
           ))}
-          {audit.length === 0 && <li style={{ color: "var(--muted)" }}>Aucune entrée.</li>}
+          {audit.length === 0 && <li className="text-muted">Aucune entrée.</li>}
         </ol>
-        {validations.length > 0 && <p className="text-xs" style={{ color: "var(--muted)" }}>{validations.length} décision(s) de validation enregistrée(s), chacune liée à l&apos;empreinte SHA-256 du texte exact.</p>}
+        {validations.length > 0 && <p className="text-xs text-muted">{validations.length} décision(s) de validation enregistrée(s), chacune liée à l&apos;empreinte SHA-256 du texte exact.</p>}
       </Block>
     </div>
   );

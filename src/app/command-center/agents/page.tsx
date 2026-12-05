@@ -17,9 +17,9 @@ export default async function AgentsPage() {
           <tbody>
             {views.map((v) => (
               <tr key={v.def.id} className="last:border-0">
-                <td data-label="Agent" className="p-3"><Link href={`/command-center/agents/${v.def.id}`} className="font-medium underline-offset-2 hover:underline">{v.def.number}. {v.def.name}</Link><div className="text-xs" style={muted}>{v.def.id}</div></td>
+                <td data-label="Agent" className="p-3"><Link href={`/command-center/agents/${v.def.id}`} className="font-medium underline-offset-2 hover:underline">{v.def.number}. {v.def.name}</Link><div className="text-xs text-muted">{v.def.id}</div></td>
                 <td data-label="Autonomie" className="p-3">{v.def.autonomy}</td>
-                <td data-label="État" className="p-3"><OperationalChip state={v.operational} /><div className="mt-1 text-xs" style={muted}>{v.stats.running} en cours · {v.stats.queued} en file{v.stats.held ? ` · ${v.stats.held} suspendue(s)` : ""}</div></td>
+                <td data-label="État" className="p-3"><OperationalChip state={v.operational} /><div className="mt-1 text-xs text-muted">{v.stats.running} en cours · {v.stats.queued} en file{v.stats.held ? ` · ${v.stats.held} suspendue(s)` : ""}</div></td>
                 <td data-label="Santé" className="p-3"><HealthChip state={v.health} /></td>
                 <td data-label="Tâches exécutées" className="p-3 text-right tabular-nums">{v.stats.total.done}</td>
                 <td data-label="Réussite" className="p-3 text-right tabular-nums">{fmtPct(v.successRate)}</td>
@@ -30,7 +30,7 @@ export default async function AgentsPage() {
             ))}
           </tbody>
         </DataTable>
-      <p className="text-xs" style={muted}>L&apos;orchestrateur n&apos;est pas un neuvième agent : il supervise ces huit agents sans exécuter leurs tâches ni élargir leurs autorisations.</p>
+      <p className="text-xs text-muted">L&apos;orchestrateur n&apos;est pas un neuvième agent : il supervise ces huit agents sans exécuter leurs tâches ni élargir leurs autorisations.</p>
     </div>
   );
 }

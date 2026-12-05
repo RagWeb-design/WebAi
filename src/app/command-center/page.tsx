@@ -66,10 +66,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </StatGrid>
         <Card>
           <h3 className="mb-2 text-sm font-semibold">Dernières activités</h3>
-          {runs.length === 0 ? <p className="text-sm" style={muted}>Aucune exécution tracée pour l&apos;instant.</p> : (
+          {runs.length === 0 ? <p className="text-sm text-muted">Aucune exécution tracée pour l&apos;instant.</p> : (
             <ul className="grid gap-1 text-sm">
               {runs.map((r) => (
-                <li key={r.id} className="flex flex-wrap justify-between gap-2"><span>{STEP_LABEL[r.step as JobStep]} · {r.businessName ?? "—"} · tentative {r.attempt}</span><span style={muted}>{r.outcome ?? "en cours"} · {frDate(r.startedAt)}</span></li>
+                <li key={r.id} className="flex flex-wrap justify-between gap-2"><span>{STEP_LABEL[r.step as JobStep]} · {r.businessName ?? "—"} · tentative {r.attempt}</span><span className="text-muted">{r.outcome ?? "en cours"} · {frDate(r.startedAt)}</span></li>
               ))}
             </ul>
           )}
@@ -86,7 +86,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <Stat label="Solde restant dû" value={fin.remaining.length ? fin.remaining.map((m) => money(m.amount, m.currency)).join(" · ") : "—"} note="devis acceptés − confirmé" />
           </>)}
         </StatGrid>
-        {!fin && <p className="text-xs" style={muted}>Les montants sont réservés aux rôles disposant du droit financier.</p>}
+        {!fin && <p className="text-xs text-muted">Les montants sont réservés aux rôles disposant du droit financier.</p>}
       </Section>
 
       <Section id="operational" title="Activité opérationnelle">
@@ -98,10 +98,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </Section>
 
       <Section id="history" title="Historique d'activité" hint="Actes humains et passes de l'orchestrateur (ajout seul).">
-        {activity.length === 0 ? <Card><p className="text-sm" style={muted}>Aucune activité consignée.</p></Card> : (
-          <Card><ul className="grid gap-1 text-sm">{activity.map((a, i) => <li key={i} className="flex flex-wrap justify-between gap-2"><span>{a.kind}</span><span style={muted}>{frDate(a.at)}</span></li>)}</ul></Card>
+        {activity.length === 0 ? <Card><p className="text-sm text-muted">Aucune activité consignée.</p></Card> : (
+          <Card><ul className="grid gap-1 text-sm">{activity.map((a, i) => <li key={i} className="flex flex-wrap justify-between gap-2"><span>{a.kind}</span><span className="text-muted">{frDate(a.at)}</span></li>)}</ul></Card>
         )}
-        <p className="text-xs" style={muted}><Link href="/command-center/agents" className="underline">Registre des agents</Link> · <Link href="/command-center/workflow" className="underline">Flux de travail</Link></p>
+        <p className="text-xs text-muted"><Link href="/command-center/agents" className="underline">Registre des agents</Link> · <Link href="/command-center/workflow" className="underline">Flux de travail</Link></p>
       </Section>
     </div>
   );
