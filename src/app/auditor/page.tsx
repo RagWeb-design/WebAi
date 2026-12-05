@@ -3,6 +3,7 @@ import { CLASSIFICATION_LABEL_FR, PRIORITY_LABEL_FR, type Classification, type P
 import { getAppDb } from "@/db/app-db";
 import { runPendingAudits } from "./actions";
 import { AuditList } from "./audit-list";
+import { PageHeader, StatCard } from "@/components/ui";
 import { getStats, listAudits, type Filters } from "./data";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
@@ -36,19 +37,17 @@ export default async function AuditorPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Auditor</h1>
-          <p className="mt-1 max-w-2xl text-sm" style={{ color: "var(--muted)" }}>
-            État de la présence en ligne de chaque prospect, avec preuves et recommandations. Un critère impossible à vérifier n&apos;est jamais compté comme un défaut.
-          </p>
-        </div>
-        <form action={runPendingAudits}>
-          <SubmitButton variant="primary" disabled={stats.pending === 0}>
-            {stats.pending === 0 ? "Aucune analyse en attente" : `Analyser les ${Math.min(stats.pending, 5)} prochains sites`}
-          </SubmitButton>
-        </form>
-      </header>
+      <PageHeader
+        title="Auditor"
+        description="État de la présence en ligne de chaque prospect, avec preuves et recommandations. Un critère impossible à vérifier n'est jamais compté comme un défaut."
+        actions={
+          <form action={runPendingAudits}>
+            <SubmitButton variant="primary" disabled={stats.pending === 0} pendingLabel="Analyse en cours… (peut durer plusieurs minutes)">
+              {stats.pending === 0 ? "Aucune analyse en attente" : stats.pending === 1 ? "Analyser le prochain site" : `Analyser les ${Math.min(stats.pending, 5)} prochains sites`}
+            </SubmitButton>
+          </form>
+        }
+      />
 
       {sp.error && (
         <UiNotice tone="error">
@@ -61,19 +60,11 @@ export default async function AuditorPage({ searchParams }: { searchParams: Prom
         </UiNotice>
       )}
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-4" style={{ borderColor: "var(--line)" }}>
+      <section aria-label="Indicateurs" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {metrics.map((m) => (
-          <div key={m.label}>
-            <dt className="text-sm" style={{ color: "var(--muted)" }}>
-              {m.label}
-            </dt>
-            <dd className="mt-0.5 text-2xl font-semibold tabular-nums">{m.value}</dd>
-            <dd className="text-xs" style={{ color: "var(--muted)" }}>
-              {m.note}
-            </dd>
-          </div>
+          <StatCard key={m.label} label={m.label} value={m.value} note={m.note} tone={m.label === "En échec" && Number(m.value) > 0 ? "danger" : undefined} />
         ))}
-      </dl>
+      </section>
 
       <section aria-labelledby="list">
         <h2 id="list" className="sr-only">

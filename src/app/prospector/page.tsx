@@ -1,11 +1,12 @@
+import Link from "next/link";
+import { FileSearch, Search } from "lucide-react";
 import { SECTORS, SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
 import { loadProspectingEnv } from "@/core/env";
-import { STATUS_LABEL_FR, type LeadStatus } from "@/core/status";
+import { LEAD_STATUSES, STATUS_LABEL_FR, type LeadStatus } from "@/core/status";
 import { getAppDb } from "@/db/app-db";
-import { launchSearch } from "./actions";
+import { Avatar, Badge, Card, DataTable, EmptyState, FlashNotices, PageHeader, Section } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { Notice as UiNotice } from "@/components/ui/notice";
-import { DataTable } from "@/components/ui/data-table";
+import { launchSearch } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ interface BusinessRow {
   status: LeadStatus;
   source: string;
   city: string | null;
+  audit_id: string | null;
 }
 
 interface RunRow {
@@ -30,34 +32,38 @@ interface RunRow {
   campaign: string;
 }
 
-function webPresence(b: BusinessRow): { label: string; tone: "ok" | "warn" | "bad" } {
+function webPresence(b: Pick<BusinessRow, "website_url" | "facebook_url">): { label: string; tone: "ok" | "warn" | "danger" } {
   if (b.website_url) {
-    return b.website_url.startsWith("http://")
-      ? { label: "Site en http (non sécurisé)", tone: "warn" }
-      : { label: "Site web", tone: "ok" };
+    return b.website_url.startsWith("http://") ? { label: "Site en http (non sécurisé)", tone: "warn" } : { label: "Site web", tone: "ok" };
   }
   if (b.facebook_url) return { label: "Page Facebook seulement", tone: "warn" };
-  return { label: "Aucun site", tone: "bad" };
+  return { label: "Aucun site", tone: "danger" };
 }
 
-const TONE = {
-  ok: "border-emerald-600/40 text-emerald-700 dark:text-emerald-300",
-  warn: "border-amber-600/50 text-amber-700 dark:text-amber-300",
-  bad: "border-rose-600/50 text-rose-700 dark:text-rose-300",
-} as const;
+const MAX_ROWS = 200;
 
 export default async function ProspectorPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
+  const q = (sp.q ?? "").trim().slice(0, 80);
+  const status = (LEAD_STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as LeadStatus) : "";
+  const sector = (SECTORS as readonly string[]).includes(sp.sector ?? "") ? (sp.sector as Sector) : "";
+  const filtered = q !== "" || status !== "" || sector !== "";
   const { db } = await getAppDb();
-  const [businesses, runs] = await Promise.all([
+  const [businesses, runs, total] = await Promise.all([
     db.query<BusinessRow>(
-      `select id, name, sector, sector_confidence, website_url, facebook_url, phone_e164, status, source, city
-         from agency.businesses order by created_at desc, name limit 200`,
+      `select b.id, b.name, b.sector, b.sector_confidence, b.website_url, b.facebook_url, b.phone_e164, b.status, b.source, b.city, a.id as audit_id
+         from agency.businesses b
+         left join lateral (select id from agency.audits where business_id = b.id and classification is not null order by fetched_at desc limit 1) a on true
+        where ($1::text = '' or b.name ilike '%' || $1 || '%' or coalesce(b.city, '') ilike '%' || $1 || '%' or coalesce(b.website_domain, '') ilike '%' || $1 || '%')
+          and ($2::text = '' or b.status = $2) and ($3::text = '' or b.sector = $3)
+        order by b.created_at desc, b.name limit ${MAX_ROWS}`,
+      [q, status, sector],
     ),
     db.query<RunRow>(
       `select r.id, r.status, r.counters, r.started_at, c.name as campaign
          from agency.runs r join agency.campaigns c on c.id = r.campaign_id order by r.started_at desc limit 5`,
     ),
+    db.query<{ n: number }>("select count(*)::int as n from agency.businesses"),
   ]);
 
   let provider = "fixture";
@@ -68,141 +74,151 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
   }
   const paid = provider === "google_places";
   const last = runs.rows[0];
+  const allCount = Number(total.rows[0]?.n ?? 0);
 
   return (
-    <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <header>
-        <h1 className="text-2xl font-semibold">Prospector</h1>
-        <p className="mt-1 max-w-2xl text-sm" style={{ color: "var(--muted)" }}>
-          Recherche d&apos;entreprises, sans doublon ni prospect exclu. Chaque nouveau prospect est enregistré avec ses faits sourcés puis transmis à
-          l&apos;audit.
-        </p>
-      </header>
+    <div className="grid min-w-0 gap-8 [&>*]:min-w-0">
+      <PageHeader
+        title="Prospector"
+        description="Recherche d'entreprises, sans doublon ni prospect exclu. Chaque nouveau prospect est enregistré avec ses faits sourcés puis transmis à l'audit."
+      />
 
-      {sp.error && (
-        <UiNotice tone="error">
-          {sp.error}
-        </UiNotice>
-      )}
-      {sp.ok && last && (
-        <UiNotice tone="ok">
-          Recherche terminée : {last.counters.created ?? 0} nouveau(x), {last.counters.duplicates ?? 0} doublon(s), {last.counters.suppressed ?? 0} exclu(s),{" "}
-          {last.counters.invalid ?? 0} invalide(s), {last.counters.errors ?? 0} erreur(s).
-        </UiNotice>
+      <FlashNotices error={sp.error} ok={sp.ok && last ? `Recherche terminée : ${last.counters.created ?? 0} nouveau(x), ${last.counters.duplicates ?? 0} doublon(s), ${last.counters.suppressed ?? 0} exclu(s), ${last.counters.invalid ?? 0} invalide(s), ${last.counters.errors ?? 0} erreur(s).` : undefined} />
+
+      <Section id="launch" title="Lancer une recherche" actions={<Badge>source : {paid ? "Google Places (payant)" : "données de test fictives"}</Badge>}>
+        <Card>
+          <form action={launchSearch} className="grid gap-4 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end">
+            <label className="grid gap-1.5 text-sm font-medium">
+              Secteur
+              <select name="sector" defaultValue="any" className="input">
+                <option value="any">Tous les secteurs</option>
+                {SECTORS.filter((s) => s !== "unknown").map((s) => (
+                  <option key={s} value={s}>{SECTOR_LABEL_FR[s]}</option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+              Ville
+              <input name="city" required defaultValue="Conakry" className="input" />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+              Maximum
+              <input name="limit" type="number" min={1} max={200} defaultValue={20} className="input" />
+            </label>
+            <SubmitButton variant="primary">Lancer</SubmitButton>
+            {paid && (
+              <label className="flex items-start gap-2 text-sm sm:col-span-4">
+                <input type="checkbox" name="confirmPaid" value="yes" className="check mt-1" />
+                Je confirme que cette recherche est facturée par Google.
+              </label>
+            )}
+          </form>
+        </Card>
+      </Section>
+
+      {runs.rows.length > 0 && (
+        <Section id="runs" title="Dernières exécutions">
+          <Card className="p-0 sm:p-0">
+            <ul className="divide-y divide-[var(--line)] text-sm">
+              {runs.rows.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3">
+                  <span className="font-medium">{r.campaign}</span>
+                  <span className="text-[var(--muted)]">
+                    {new Date(r.started_at).toLocaleString("fr-FR")} · {r.status === "succeeded" ? "terminée" : r.status} · {r.counters.found ?? 0} trouvé(s), {r.counters.created ?? 0} nouveau(x)
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </Section>
       )}
 
-      <section aria-labelledby="launch" className="rounded-lg border p-4" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="launch" className="font-medium">
-            Lancer une recherche
-          </h2>
-          <span className="rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>
-            source : {paid ? "Google Places (payant)" : "données de test fictives"}
-          </span>
-        </div>
-        <form action={launchSearch} className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end">
-          <label className="grid gap-1 text-sm">
-            Secteur
-            <select name="sector" defaultValue="any" className="input">
-              <option value="any">Tous les secteurs</option>
-              {SECTORS.filter((s) => s !== "unknown").map((s) => (
-                <option key={s} value={s}>
-                  {SECTOR_LABEL_FR[s]}
-                </option>
+      <Section id="results" title={`Prospects enregistrés (${filtered ? `${businesses.rows.length} sur ${allCount}` : allCount})`}>
+        <form method="get" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_minmax(0,12rem)_auto] sm:items-end">
+          <label className="grid gap-1.5 text-sm font-medium">
+            Rechercher
+            <span className="relative block">
+              <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
+              <input name="q" defaultValue={q} placeholder="Nom, ville ou site" className="input pl-9" />
+            </span>
+          </label>
+          <label className="grid gap-1.5 text-sm font-medium">
+            Statut
+            <select name="status" defaultValue={status} className="input">
+              <option value="">Tous</option>
+              {LEAD_STATUSES.map((s) => (
+                <option key={s} value={s}>{STATUS_LABEL_FR[s]}</option>
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-sm">
-            Ville
-            <input name="city" required defaultValue="Conakry" className="input" />
+          <label className="grid gap-1.5 text-sm font-medium">
+            Secteur
+            <select name="sector" defaultValue={sector} className="input">
+              <option value="">Tous</option>
+              {SECTORS.map((s) => (
+                <option key={s} value={s}>{SECTOR_LABEL_FR[s]}</option>
+              ))}
+            </select>
           </label>
-          <label className="grid gap-1 text-sm">
-            Maximum
-            <input
-              name="limit" type="number" min={1} max={200} defaultValue={20}
-              className="input"
-            />
-          </label>
-          <SubmitButton variant="primary">
-            Lancer
-          </SubmitButton>
-          {paid && (
-            <label className="flex items-start gap-2 text-sm sm:col-span-4">
-              <input type="checkbox" name="confirmPaid" value="yes" className="check mt-1" />
-              Je confirme que cette recherche est facturée par Google.
-            </label>
-          )}
+          <div className="flex items-center gap-3">
+            <button type="submit" className="btn">Filtrer</button>
+            {filtered && <Link href="/prospector" className="inline-flex min-h-10 items-center text-sm text-[var(--muted)] underline">Réinitialiser</Link>}
+          </div>
         </form>
-      </section>
 
-      {runs.rows.length > 0 && (
-        <section aria-labelledby="runs">
-          <h2 id="runs" className="mb-2 font-medium">
-            Dernières exécutions
-          </h2>
-          <ul className="grid gap-1 text-sm" style={{ color: "var(--muted)" }}>
-            {runs.rows.map((r) => (
-              <li key={r.id}>
-                <span className="font-medium" style={{ color: "var(--fg)" }}>
-                  {r.campaign}
-                </span>{" "}
-                · {new Date(r.started_at).toLocaleString("fr-FR")} · {r.status === "succeeded" ? "terminée" : r.status} · {r.counters.found ?? 0} trouvé(s),{" "}
-                {r.counters.created ?? 0} nouveau(x)
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section aria-labelledby="results">
-        <h2 id="results" className="mb-2 font-medium">
-          Prospects enregistrés ({businesses.rows.length})
-        </h2>
         {businesses.rows.length === 0 ? (
-          <p className="text-sm" style={{ color: "var(--muted)" }}>
-            Aucun prospect pour l&apos;instant. Lancez une recherche ci-dessus.
-          </p>
+          <EmptyState title={filtered ? "Aucun prospect ne correspond à ces filtres" : "Aucun prospect pour l'instant"}>
+            {filtered ? "Modifiez ou réinitialisez les filtres." : "Lancez une recherche ci-dessus : les prospects trouvés apparaîtront ici."}
+          </EmptyState>
         ) : (
           <DataTable>
-              <thead>
-                <tr>
-                  <th>Entreprise</th>
-                  <th>Secteur</th>
-                  <th>Présence web</th>
-                  <th>Téléphone</th>
-                  <th>Statut</th>
-                </tr>
-              </thead>
-              <tbody>
-                {businesses.rows.map((b) => {
-                  const w = webPresence(b);
-                  const conf = Math.round(Number(b.sector_confidence) * 100);
-                  return (
-                    <tr key={b.id}>
-                      <td data-label="Entreprise">
-                        <div className="font-medium">{b.name}</div>
-                        <div className="text-xs" style={{ color: "var(--muted)" }}>
-                          {b.city ?? "ville inconnue"} · {b.source}
-                        </div>
-                      </td>
-                      <td data-label="Secteur">
-                        {SECTOR_LABEL_FR[b.sector]}
-                        <div className="text-xs" style={{ color: "var(--muted)" }}>
-                          confiance {conf} %{conf < 70 ? " · à vérifier" : ""}
-                        </div>
-                      </td>
-                      <td data-label="Présence web">
-                        <span className={`rounded-full border px-2 py-0.5 text-xs ${TONE[w.tone]}`}>{w.label}</span>
-                      </td>
-                      <td data-label="Téléphone" className="tabular-nums">{b.phone_e164 ?? <span style={{ color: "var(--muted)" }}>non renseigné</span>}</td>
-                      <td data-label="Statut">{STATUS_LABEL_FR[b.status]}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </DataTable>
+            <thead>
+              <tr>
+                <th>Entreprise</th>
+                <th>Secteur</th>
+                <th>Présence web</th>
+                <th>Téléphone</th>
+                <th>Statut</th>
+                <th><span className="sr-only">Rapport</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {businesses.rows.map((b) => {
+                const w = webPresence(b);
+                const conf = Math.round(Number(b.sector_confidence) * 100);
+                return (
+                  <tr key={b.id}>
+                    <td data-label="Entreprise">
+                      <div className="flex items-center gap-3">
+                        <span className="max-md:hidden"><Avatar name={b.name} size={36} /></span>
+                        <span className="min-w-0">
+                          <span className="block font-medium">{b.name}</span>
+                          <span className="block text-xs text-[var(--muted)]">{b.city ?? "ville inconnue"} · {b.source}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td data-label="Secteur">
+                      {SECTOR_LABEL_FR[b.sector]}
+                      <div className="text-xs text-[var(--muted)]">confiance {conf} %{conf < 70 ? " · à vérifier" : ""}</div>
+                    </td>
+                    <td data-label="Présence web"><Badge tone={w.tone}>{w.label}</Badge></td>
+                    <td data-label="Téléphone" className="tabular-nums">{b.phone_e164 ?? <span className="text-[var(--muted)]">non renseigné</span>}</td>
+                    <td data-label="Statut">{STATUS_LABEL_FR[b.status]}</td>
+                    <td className="cell-actions text-right">
+                      {b.audit_id ? (
+                        <Link href={`/auditor/${b.audit_id}`} className="btn btn-sm whitespace-nowrap" aria-label={`Voir le rapport d'audit : ${b.name}`}><FileSearch size={15} aria-hidden />Rapport d&apos;audit</Link>
+                      ) : (
+                        <span className="text-xs text-[var(--muted)]">pas encore audité</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </DataTable>
         )}
-      </section>
+        {allCount > businesses.rows.length && !filtered && <p className="text-xs text-[var(--muted)]">Les {MAX_ROWS} prospects les plus récents sont affichés.</p>}
+      </Section>
     </div>
   );
 }

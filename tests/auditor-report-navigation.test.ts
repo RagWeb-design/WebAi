@@ -68,12 +68,12 @@ describe("liste des audits : ouvrir un rapport", () => {
     expect(desktop).toMatch(/Voir le rapport/);
   });
 
-  it("sur mobile : cartes empilées sans défilement horizontal ; sur ordinateur : tableau (chaque vue est masquée là où elle ne convient pas)", async () => {
+  it("sur téléphone et tablette : cartes sans défilement horizontal ; dès 1024 px : tableau (chaque vue est masquée là où elle ne convient pas)", async () => {
     const html = await renderList();
     const classOf = (view: string) => new RegExp(`<[a-z]+[^>]*data-view="${view}"[^>]*class="([^"]*)"`).exec(html)?.[1]?.split(" ") ?? [];
-    expect(classOf("mobile")).toContain("md:hidden"); // visible seulement sous 768 px
+    expect(classOf("mobile")).toContain("lg:hidden"); // cartes sous 1024 px (téléphone : une colonne, tablette : deux)
     expect(classOf("mobile")).not.toContain("hidden");
-    expect(classOf("desktop")).toEqual(expect.arrayContaining(["hidden", "md:block"])); // masqué sous 768 px, tableau dès 768 px
+    expect(classOf("desktop")).toEqual(expect.arrayContaining(["hidden", "lg:block"])); // masqué sous 1024 px, tableau dès 1024 px
     // la carte entière est cliquable : le lien du bouton recouvre la carte (lien étiré)
     expect(html).toMatch(/after:absolute after:inset-0/);
   });
@@ -81,7 +81,7 @@ describe("liste des audits : ouvrir un rapport", () => {
   it("le bouton est une cible tactile d'au moins 44 px", async () => {
     const html = await renderList();
     const mobile = html.slice(html.indexOf('data-view="mobile"'), html.indexOf('data-view="desktop"'));
-    const tag = /<a\b[^>]*>Voir le rapport<\/a>/.exec(mobile)?.[0] ?? "";
+    const tag = /<a\b[^>]*>Voir le rapport(?:<svg[\s\S]*?<\/svg>)?<\/a>/.exec(mobile)?.[0] ?? "";
     expect(tag).toContain('href="/auditor/');
     expect(tag).toMatch(/class="[^"]*\bmin-h-11\b/); // 44 px
   });
@@ -95,7 +95,9 @@ describe("liste des audits : ouvrir un rapport", () => {
     const html = await renderList();
     expect((html.match(/Journal Exemple/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect((html.match(/Conakry/g) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect((html.match(/\/ 100/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    // la note est affichée dans les deux vues : anneau accessible (« Note : N sur 100 ») sur cartes, « N / 100 » dans le tableau
+    expect((html.match(/Note : \d+ sur 100/g) ?? []).length).toBeGreaterThanOrEqual(1);
+    expect((html.match(/\/ 100/g) ?? []).length).toBeGreaterThanOrEqual(1);
   });
 
   it("ne lance rien et ne modifie rien : le rendu de la liste ne crée ni audit ni tâche", async () => {

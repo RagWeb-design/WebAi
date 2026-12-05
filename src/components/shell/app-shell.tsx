@@ -76,7 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <button type="button" onClick={() => setOpen(true)} aria-label="Ouvrir le menu" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-[var(--nav-active)]">
           <Menu size={22} aria-hidden />
         </button>
-        <Link href="/" className="min-w-0 flex-1 truncate">
+        <Link href="/" className="flex min-h-11 min-w-0 flex-1 items-center truncate">
           {pathname === "/" ? <Brand /> : <span className="text-base font-semibold">{sectionTitle(pathname)}</span>}
         </Link>
         <Link href="/command-center/notifications" aria-label="Notifications" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-[var(--nav-active)]">

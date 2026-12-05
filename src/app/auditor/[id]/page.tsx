@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
+import { Avatar, PageHeader, ScoreRing } from "@/components/ui";
 import type { PageEvidence } from "@/agents/website-auditor/evidence";
 import { CLASSIFICATION_LABEL_FR, type Finding } from "@/agents/website-auditor/types";
 import { STATUS_LABEL_FR, type LeadStatus } from "@/core/status";
@@ -33,24 +34,27 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
 
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-10">
-      <div>
-        <Link href="/auditor" className="text-sm underline-offset-2 hover:underline" style={{ color: "var(--muted)" }}>
-          Retour à la liste
-        </Link>
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold">{b.name}</h1>
-            <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-              {b.city ?? "Ville inconnue"}, {SECTOR_LABEL_FR[b.sector as Sector] ?? b.sector} (confiance {Math.round(b.sectorConfidence * 100)} %)
-              {b.phone ? `, ${b.phone}` : ""}. Statut du prospect : {STATUS_LABEL_FR[b.status as LeadStatus] ?? b.status}.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+      <PageHeader
+        breadcrumbs={[{ label: "Auditor", href: "/auditor" }, { label: b.name }]}
+        title={
+          <span className="flex items-center gap-3">
+            <Avatar name={b.name} size={44} />
+            <span className="min-w-0">{b.name}</span>
+          </span>
+        }
+        description={
+          <>
+            {b.city ?? "Ville inconnue"}, {SECTOR_LABEL_FR[b.sector as Sector] ?? b.sector} (confiance {Math.round(b.sectorConfidence * 100)} %)
+            {b.phone ? `, ${b.phone}` : ""}. Statut du prospect : {STATUS_LABEL_FR[b.status as LeadStatus] ?? b.status}.
+          </>
+        }
+        meta={
+          <>
             <ClassChip value={a.classification} />
             <PriorityChip value={a.priority} />
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {sp.error && (
         <UiNotice tone="error">
@@ -63,7 +67,8 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
         </UiNotice>
       )}
 
-      <nav aria-label="Sections du rapport" className="-mt-4 flex flex-wrap gap-2 text-sm">
+      <nav aria-label="Sections du rapport" data-own-toc className="sticky top-14 z-20 -mx-4 overflow-x-auto border-b border-[var(--line)] bg-[var(--bg)]/95 px-4 py-2 backdrop-blur md:static md:mx-0 md:overflow-visible md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <div className="flex w-max gap-2 text-sm md:w-auto md:flex-wrap">
         {[
           { href: "#site", label: "Notes" },
           { href: "#priority", label: "Priorité" },
@@ -72,13 +77,14 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
           ...(limitations.length > 0 ? [{ href: "#limits", label: "Limites" }] : []),
           { href: "#history", label: "Historique" },
         ].map((l) => (
-          <a key={l.href} href={l.href} className="btn">
+          <a key={l.href} href={l.href} className="inline-flex min-h-10 items-center whitespace-nowrap rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 font-medium hover:bg-[var(--surface-2)]">
             {l.label}
           </a>
         ))}
+        </div>
       </nav>
 
-      <section aria-labelledby="site" className="grid gap-6 border-y py-6 md:grid-cols-[16rem_1fr]" style={{ borderColor: "var(--line)" }}>
+      <section aria-labelledby="site" className="card card-pad grid gap-6 md:grid-cols-[16rem_1fr] md:gap-10">
         <div>
           <h2 id="site" className="text-sm" style={{ color: "var(--muted)" }}>
             Note globale
@@ -92,13 +98,13 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
             </>
           ) : (
             <>
-              <p className="mt-1 text-5xl font-semibold tabular-nums">
-                {a.overall}
-                <span className="text-xl font-normal" style={{ color: "var(--muted)" }}> / 100</span>
-              </p>
-              <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-                {a.confidence ? CONFIDENCE_FR[a.confidence] : ""}. Grille {a.rubricVersion}.
-              </p>
+              <div className="mt-2 flex items-center gap-4">
+                <ScoreRing value={a.overall} size={96} label="Note globale" />
+                <p className="text-sm" style={{ color: "var(--muted)" }}>
+                  <span className="block text-xl font-bold tabular-nums text-[var(--fg)]">{a.overall} / 100</span>
+                  {a.confidence ? CONFIDENCE_FR[a.confidence] : ""}. Grille {a.rubricVersion}.
+                </p>
+              </div>
             </>
           )}
           <dl className="mt-5 grid gap-2 text-sm">
@@ -138,7 +144,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
         </div>
       </section>
 
-      <section aria-labelledby="priority">
+      <section aria-labelledby="priority" className="card card-pad">
         <h2 id="priority" className="text-lg font-semibold">
           Priorité commerciale
         </h2>
@@ -203,9 +209,9 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
               <h3 className="mb-2 text-sm font-medium">
                 {SEVERITY_LABEL[g.sev]} ({g.items.length})
               </h3>
-              <ul className="divide-y rounded-lg border" style={{ borderColor: "var(--line)" }}>
+              <ul className="card divide-y divide-[var(--line)] overflow-hidden">
                 {g.items.map((f: Finding) => (
-                  <li key={f.id} className="grid gap-1.5 p-4 text-sm" style={{ borderColor: "var(--line)" }}>
+                  <li key={f.id} className="grid gap-1.5 p-4 text-sm">
                     <div className="flex flex-wrap items-center gap-2">
                       <SeverityChip value={f.severity} />
                       <span className="font-medium">{f.title}</span>
@@ -239,7 +245,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
           <h2 id="evidence" className="text-lg font-semibold">
             Preuves relevées sur la page d&apos;accueil
           </h2>
-          <details className="mt-2 rounded-lg border p-4 text-sm" style={{ borderColor: "var(--line)" }}>
+          <details className="card card-pad mt-2 text-sm">
             <summary className="cursor-pointer font-medium">Ce que l&apos;auditeur a réellement lu</summary>
             <dl className="mt-3 grid min-w-0 gap-2 break-words [&>*]:min-w-0">
               <div><dt className="text-xs" style={{ color: "var(--muted)" }}>Titre de la page</dt><dd>{evidence.title ?? "(aucun)"}</dd></div>
@@ -264,7 +270,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
       )}
 
       {limitations.length > 0 && (
-        <section aria-labelledby="limits">
+        <section aria-labelledby="limits" className="card card-pad">
           <h2 id="limits" className="text-lg font-semibold">
             Limites de l&apos;analyse
           </h2>
@@ -284,7 +290,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
           <form action={rerunAudit}>
             <input type="hidden" name="businessId" value={b.id} />
             <input type="hidden" name="auditId" value={a.id} />
-            <SubmitButton variant="secondary">
+            <SubmitButton variant="secondary" pendingLabel="Analyse en cours…">
               Relancer l&apos;analyse
             </SubmitButton>
           </form>

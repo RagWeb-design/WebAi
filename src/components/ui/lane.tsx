@@ -21,7 +21,7 @@ export function ProspectLane({ steps }: { steps: LaneStep[] }) {
             <span className={`relative z-10 inline-flex size-[1.65rem] items-center justify-center rounded-full border-2 ${on ? "border-[var(--primary-2)] bg-[var(--primary)] text-white" : "border-[var(--line-strong)] bg-[var(--surface)] text-transparent"}`}>
               <Check size={14} aria-hidden strokeWidth={3} />
             </span>
-            <span className="max-w-full truncate px-0.5 text-[0.7rem] font-semibold leading-tight sm:text-xs">{s.label}</span>
+            <span className="max-w-full text-[0.66rem] font-semibold leading-tight tracking-tight sm:text-xs">{s.label}</span>
             <span className="text-[0.7rem] tabular-nums text-[var(--muted)] sm:text-xs">({s.count})</span>
           </li>
         );

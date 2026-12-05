@@ -173,7 +173,7 @@
   .btn-ghost:hover { background: var(--primary-soft); }
   .btn-sm { min-height: 2.125rem; padding: 0.25rem 0.75rem; font-size: 0.8125rem; }
   .btn-block { width: 100%; }
-  @media (pointer: coarse) { .btn { min-height: var(--tap); } .btn-sm { min-height: 2.5rem; } }
+  @media (pointer: coarse) { .btn, .btn-sm { min-height: var(--tap); } }
   .btn[data-pending="true"] { position: relative; color: transparent !important; }
   .btn[data-pending="true"]::after {
     content: ""; position: absolute; width: 1.1rem; height: 1.1rem; border-radius: 999px;

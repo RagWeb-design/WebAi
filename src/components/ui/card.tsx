@@ -9,15 +9,15 @@ export function StatCard({ label, value, note, tone, href }: { label: string; va
   const color = tone === "danger" ? "var(--danger-text)" : tone === "warn" ? "var(--warning-text)" : tone === "ok" ? "var(--success)" : "var(--fg)";
   const body = (
     <>
-      <p className="text-sm text-[var(--muted)]">{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums" style={{ color }}>{value}</p>
-      {note && <p className="mt-0.5 text-xs text-[var(--muted)]">{note}</p>}
+      <p className="text-[0.8125rem] leading-tight text-[var(--muted)] sm:text-sm">{label}</p>
+      <p className="mt-1 text-xl font-bold tabular-nums sm:text-2xl" style={{ color }}>{value}</p>
+      {note && <p className={`mt-0.5 text-xs text-[var(--muted)] ${tone ? "" : "max-sm:hidden"}`}>{note}</p>}
     </>
   );
   return href ? (
-    <a href={href} className="card card-pad block min-w-0 transition-shadow hover:shadow-[var(--shadow-md)]">{body}</a>
+    <a href={href} className="card block min-w-0 p-3 transition-shadow hover:shadow-[var(--shadow-md)] sm:p-5">{body}</a>
   ) : (
-    <div className="card card-pad min-w-0">{body}</div>
+    <div className="card min-w-0 p-3 sm:p-5">{body}</div>
   );
 }
 

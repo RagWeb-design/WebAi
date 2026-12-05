@@ -7,7 +7,7 @@ import { cx } from "./cx";
 export function DataTable({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={cx("overflow-hidden rounded-[var(--radius-lg)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-sm)] max-md:border-0 max-md:bg-transparent max-md:shadow-none", className)}>
-      <div className="md:overflow-x-auto">
+      <div className="relative md:overflow-x-auto">
         <table className="data-table">{children}</table>
       </div>
     </div>
