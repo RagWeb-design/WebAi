@@ -1,4 +1,5 @@
 import type { Browser, BrowserContext, Route } from "playwright-core"; // types seulement : le module n'est chargé qu'au lancement (absent des fonctions Vercel)
+import { launchChromium } from "@/runners/chromium";
 import type { BrowserOutcome, BrowserResult, ResourceEntry, ViewportMetrics } from "./capture";
 import type { FetchSuccess, SafeFetcher } from "./safe-fetch";
 import type { ScreenshotStore } from "./screenshots";
@@ -162,8 +163,7 @@ export class PlaywrightAnalyzer implements BrowserAnalyzer {
 
   private async getBrowser(): Promise<Browser> {
     if (this.browser?.isConnected()) return this.browser;
-    const { chromium } = await import("playwright-core"); // chargement différé : importé seulement quand le navigateur est activé
-    this.browser = await chromium.launch({ headless: true });
+    this.browser = await launchChromium(); // chargement différé : playwright-core n'est importé que quand le navigateur est activé
     return this.browser;
   }
 

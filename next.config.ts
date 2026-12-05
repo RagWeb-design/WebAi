@@ -14,7 +14,15 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // PGlite est un module WASM chargé côté serveur uniquement (base de développement locale) ; pg est le client PostgreSQL de production.
   // playwright-core ne doit pas être empaqueté : le navigateur n'existe pas dans une fonction Vercel (voir docs/DEPLOYMENT-VERCEL.md).
-  serverExternalPackages: ["@electric-sql/pglite", "pg", "playwright-core"],
+  serverExternalPackages: ["@electric-sql/pglite", "pg", "playwright-core", "@sparticuz/chromium"],
+  // Chromium serverless (Vercel) : les fichiers lus à l'exécution (binaire compressé, browsers.json de Playwright) ne sont pas suivis automatiquement.
+  outputFileTracingIncludes: {
+    "/api/worker/tick": ["./node_modules/@sparticuz/chromium/bin/**/*", "./node_modules/playwright-core/**/*"],
+    "/auditor": ["./node_modules/@sparticuz/chromium/bin/**/*", "./node_modules/playwright-core/**/*"],
+    "/auditor/*": ["./node_modules/@sparticuz/chromium/bin/**/*", "./node_modules/playwright-core/**/*"],
+    "/builder": ["./node_modules/@sparticuz/chromium/bin/**/*", "./node_modules/playwright-core/**/*"],
+    "/builder/*": ["./node_modules/@sparticuz/chromium/bin/**/*", "./node_modules/playwright-core/**/*"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: COMMON_HEADERS }];
   },

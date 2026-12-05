@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GATE_HEADER, MIN_PASSWORD_LENGTH, checkBasicAuth, gateIsValid, gateToken, readAccessConfig } from "@/core/access";
 import { proxy } from "@/proxy";
+import { resetTickReplayCache, tickSignature } from "@/core/tick-auth";
 import { foreignPublicTables, foreignSchemas, parseTarget, targetRefusals } from "@/db/remote-guard";
 
 const cfg = { user: "agence", password: "un-mot-de-passe-de-recette-long" };
@@ -68,13 +69,28 @@ describe("proxy.ts : garde de toute l'application", () => {
     expect(ok.status).toBe(200);
     expect(ok.headers.get("x-middleware-request-x-agency-gate")).toBe(gateToken(cfg));
   });
-  it("la route de traitement planifié (/api/worker/tick) est derrière la même garde : 401 sans identifiants valides, y compris avec un en-tête forgé", () => {
+  it("route de traitement planifié : signature HMAC dédiée, jamais le mot de passe d'accès ; la signature n'ouvre aucune autre route", () => {
     stub("production", true);
-    const tick = (headers: Record<string, string> = {}) => new NextRequest("http://localhost/api/worker/tick", { method: "POST", headers });
-    expect(proxy(tick()).status).toBe(401);
-    expect(proxy(tick({ [GATE_HEADER]: gateToken(cfg) })).status).toBe(401);
-    expect(proxy(tick({ authorization: basic(cfg.user, "faux") })).status).toBe(401);
-    expect(proxy(tick({ authorization: basic(cfg.user, cfg.password) })).status).toBe(200);
+    const secret = "s".repeat(40);
+    vi.stubEnv("WORKER_TICK_SECRET", secret);
+    resetTickReplayCache();
+    const now = String(Math.floor(Date.now() / 1000));
+    const tick = (headers: Record<string, string> = {}, method = "POST", path = "/api/worker/tick") => new NextRequest(`http://localhost${path}`, { method, headers });
+    const signed = (ts = now, sec = secret, path = "/api/worker/tick") => ({ "x-tick-timestamp": ts, "x-tick-signature": tickSignature(sec, ts, "POST", path) });
+    expect(proxy(tick()).status).toBe(401);                                                                  // rien
+    expect(proxy(tick({ authorization: basic(cfg.user, cfg.password) })).status).toBe(401);                   // le mot de passe d'accès n'ouvre PAS cette route
+    expect(proxy(tick({ [GATE_HEADER]: gateToken(cfg) })).status).toBe(401);                                  // en-tête forgé
+    expect(proxy(tick(signed(now, "x".repeat(40)))).status).toBe(401);                                        // mauvais secret
+    expect(proxy(tick(signed(String(Number(now) - 600)))).status).toBe(401);                                  // horodatage hors fenêtre
+    expect(proxy(tick(signed(), "GET")).status).toBe(401);                                                    // seulement POST
+    const ok = proxy(tick(signed()));
+    expect(ok.status).toBe(200);                                                                              // signature valide : passe, avec le jeton interne
+    expect(proxy(tick(signed())).status).toBe(401);                                                           // la même signature n'est pas rejouable
+    // une signature valide pour le chemin du tick n'ouvre aucune autre route
+    const other = new NextRequest("http://localhost/sales", { method: "POST", headers: signed() });
+    expect(proxy(other).status).toBe(401);
+    vi.stubEnv("WORKER_TICK_SECRET", "court");                                                                // secret trop court : route fermée
+    expect(proxy(tick(signed(now, "court"))).status).toBe(401);
   });
   it("un en-tête forgé sans identifiants valides ne donne rien", () => {
     stub("production", true);
