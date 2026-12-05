@@ -27,9 +27,9 @@ Supabase PostgreSQL ── pg_cron (toutes les 5 min) ── pg_net : POST ─�
 
 - **Tout est dans les comptes existants** : Supabase (planificateur et base) et Vercel (calcul). Rien ne tourne sur votre appareil.
 - **Une seule file** (`agency.jobs`), mêmes agents, mêmes règles que les boutons de l'interface et que le worker Docker. Prospector, Research, Auditor, Builder, Publisher, Outreach, Sales et la préparation de dossier client sont traités ; `provision` reste inatteignable.
-- **Route `/api/worker/tick`** (POST) : remet en file les tâches à bail expiré, traite des tâches tant qu'il reste au moins 75 s sur 240 s, puis rend la main ; elle ne renvoie que des compteurs. Elle est derrière la **même garde HTTP Basic** que toute l'application (testé) : aucun contournement n'est introduit.
+- **Route `/api/worker/tick`** (POST) : remet en file les tâches à bail expiré, traite des tâches tant qu'il reste au moins 75 s sur 240 s, puis rend la main ; elle ne renvoie que des compteurs. Elle s'authentifie par **signature HMAC-SHA256 horodatée** avec un secret technique dédié (`WORKER_TICK_SECRET`), jamais avec le mot de passe d'accès : le proxy refuse tout autre appel (Basic compris), accepte uniquement POST sur ce chemin, impose une fenêtre de ±120 s et refuse une signature déjà vue ; la route recontrôle la signature elle-même. Une signature ne vaut pour aucune autre route. Si le secret est absent ou trop court, la route est fermée. Tout est testé.
 - **Reprise automatique** : une tâche interrompue garde un bail qui expire, puis revient en file à la passe suivante ; les erreurs passagères sont réessayées (essais bornés) ; le planificateur ne s'arrête jamais sur une erreur.
-- **Planification** : `deploy/supabase/schedule-worker-tick.sql` (toutes les 5 minutes ; le secret HTTP Basic et, si besoin, le secret de contournement Vercel sont rangés dans Vault, jamais dans le dépôt).
+- **Planification** : `deploy/supabase/schedule-worker-tick.sql` (toutes les 5 minutes ; le secret technique et, si besoin, le secret de contournement Vercel sont rangés dans Vault, jamais dans le dépôt). La signature calculée par PostgreSQL (`pgcrypto`) a été comparée à celle de l'application : identique.
 - **Validation humaine inchangée** : rien n'est publié, partagé ni envoyé sans validation d'un humain.
 - **Interface responsive** : vérifiée à 360, 375, 768 et 1280 px sur 10 pages (sans débordement), indépendante du traitement.
 
@@ -44,14 +44,14 @@ Supabase PostgreSQL ── pg_cron (toutes les 5 min) ── pg_net : POST ─�
 | Chromium | **non disponible sur Vercel tel quel** (voir §4) : sans lui, l'Auditor n'effectue pas de rendu et le Builder enregistre ses versions en « partielles » à la 3e tentative |
 | Vérification de la planification | `pg_cron` n'alerte pas ; l'état se lit dans `cron.job_run_details` et dans la file |
 
-Point de conformité à connaître : **l'offre Hobby de Vercel est réservée à un usage personnel non commercial.** L'application actuelle (et ce choix) repose dessus. Une activité commerciale devra passer à une offre adaptée ; je ne le fais pas.
+**Conformité Vercel Hobby : NON confirmée.** La documentation de Vercel limite l'offre Hobby à un usage **personnel et non commercial** (relevé dans les résultats de recherche ; la page elle-même n'a pas pu être lue depuis l'environnement). Une agence qui travaille pour des clients relève très probablement d'un usage commercial : cette architecture ne doit donc **pas** être présentée comme durablement conforme. Pour l'exploiter commercialement, il faut soit une confirmation écrite de Vercel, soit une offre adaptée (payante), soit un autre hébergement. De plus, les tâches planifiées natives de Vercel ne tournent qu'en production : le planificateur Supabase est indispensable à cette conception.
 
-## 4. Chromium dans la fonction Vercel (étape suivante)
+## 4. Chromium dans la fonction Vercel
 
-Le seul moyen gratuit d'avoir Chromium sur Vercel est `@sparticuz/chromium` (build compressé conçu pour les fonctions serverless, environ 78 Mo décompressés, sous la limite de taille d'une fonction). Son installation a été **refusée par le garde-fou de la session** (nouvelle dépendance) : elle n'est pas faite. Elle demande :
-1. votre accord pour ajouter la dépendance `@sparticuz/chromium` (version exacte épinglée) ;
-2. un lanceur Chromium commun aux deux agents, la configuration de traçage Next.js (les fichiers binaires de la fonction) et les variables `CHROMIUM_PROVIDER` et `*_BROWSER_ENABLED` sur Vercel Preview ;
-3. un essai réel sur Vercel (non vérifiable depuis l'environnement de développement) : risques connus : taille de fonction, bibliothèques système sur Node 22, version de Chromium différente de celle attendue par Playwright.
+Installé : `@sparticuz/chromium` **153.0.0** (version épinglée, alignée sur le Chromium 153 attendu par Playwright 1.63 ; licence MIT ; ajoute une vingtaine de dépendances indirectes à surveiller). Lanceur commun `src/runners/chromium.ts` (`CHROMIUM_PROVIDER=sparticuz`), chargé à la demande. Configuration du traçage Next.js : le binaire compressé et `browsers.json` de Playwright sont inclus dans les routes concernées.
+- **Vérifié** : le build réussit sur Vercel ; la taille tracée des routes (175 Mo décompressés) est sous la limite d'environ 250 Mo ; le lanceur est testé.
+- **Non vérifié** : l'exécution réelle de Chromium sur Vercel (démarrage, mémoire, captures). Elle se constate en lançant l'Auditor et le Builder sur le Preview ; sans quoi le Builder retombe en version « partielle ».
+- Risques connus : bibliothèques système sur Node 22, mémoire de la fonction, durée du démarrage à froid.
 
 ## 5. Mise en service (après autorisations)
 
