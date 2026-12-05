@@ -1,77 +1,121 @@
-# Architecture 24 h/24 : worker avec Chromium hébergé
+# Architecture 24 h/24 : worker hébergé avec Chromium
 
-Objectif : WebAI fonctionne sans dépendre d'un ordinateur personnel. L'interface (Vercel) est accessible depuis tout appareil ; les tâches qui exigent un navigateur (rendu des sites de l'Auditor, captures, validation navigateur du Builder) s'exécutent sur une infrastructure distante.
+Objectif : WebAI fonctionne sans dépendre d'un ordinateur ou d'un téléphone. L'interface (Vercel) est accessible depuis tout appareil ; les traitements, dont ceux qui exigent un navigateur, tournent sur un serveur distant permanent. **Aucun service n'est souscrit à ce jour** ; ce document prépare la décision.
 
-## Vue d'ensemble
-
-```
-Téléphone / tablette / PC / Mac ──► Vercel (interface Next.js, accès protégé, SSR)
-                                        │  écrit les demandes                │ lit les résultats
-                                        ▼                                    ▲
-                              Supabase (PostgreSQL) : file unique agency.jobs, fichiers, dossiers
-                                        ▲                                    │
-                                        │ claim_job / complete_job / fail_job (rôle app_web → app_prospecting)
-                              Worker externe (Node 22 + Chromium)
-                              Prospector · Research · Auditor · Builder
-```
-
-- **Une seule file** : `agency.jobs`. Le worker réclame les mêmes tâches que les boutons de l'interface (bail, idempotence, essais bornés). Rien n'est dupliqué.
-- **Reprise après erreur** : une tâche en échec passager revient en file avec un délai ; un worker tué en cours de tâche laisse un bail qui expire, et la passe suivante la remet en file (`agency.requeue_expired_jobs`). La boucle (`src/runners/worker-loop.ts`, testée) survit à une base injoignable : attente exponentielle bornée (5 min), puis reprise.
-- **Validation humaine inchangée** : le worker génère, analyse, capture ; il ne peut ni publier, ni partager, ni toucher aux paiements, ni créer une tâche `provision` (rôle `app_prospecting` seulement ; `app_production` inatteignable).
-- **Sécurité** : un seul rôle de connexion, `app_web`, sans droit propre ; TLS vérifié (certificat public Supabase fourni dans `docs/certs/`) ; refus de démarrer avec un rôle propriétaire ou une clé d'infrastructure ; aucun secret dans le dépôt ni dans l'image.
-- **Interface responsive** : l'interface est servie par Vercel, indépendamment du worker ; elle ne dépend ni d'un poste ni d'une machine d'utilisateur.
-
-## Où s'exécute le worker : comparatif
-
-Prix et limites **indicatifs, à confirmer** sur les pages des fournisseurs (relevés à la date de rédaction, sources en bas de page).
-
-| Option | Coût | Chromium | Disponibilité | Limites et risques | État |
-|---|---|---|---|---|---|
-| **A. GitHub Actions** (dépôt public) | gratuit | oui (exécuteur Ubuntu) | passes toutes les 10 min, au mieux (retards possibles) | planification seulement depuis la **branche par défaut** ; désactivée après 60 jours sans activité du dépôt ; secret `DATABASE_URL` dans GitHub Actions | **implémentée** (`.github/workflows/worker.yml`) |
-| **B. Serveur gratuit permanent** (Oracle Cloud « Always Free », ARM 4 cœurs / 24 Go) | gratuit | oui (conteneur) | 24 h/24, passes toutes les 20 s | compte avec carte bancaire de vérification ; capacité souvent indisponible ; offre à vérifier | **prêt** (`Dockerfile.worker`, `deploy/worker/docker-compose.yml`), à créer par vous |
-| **C. VPS bon marché** (Hetzner, environ 4 à 6 €/mois) | payant | oui | 24 h/24 | abonnement à valider | **prêt**, non souscrit |
-| **D. Conteneur géré** (Fly.io, environ 6 $/mois pour 1 Go ; Railway, Render) | payant | oui | 24 h/24, redémarrage automatique | abonnement à valider ; 2 Go conseillés pour Chromium | **prêt**, non souscrit |
-| **E. Fonctions Vercel + Chromium allégé** | gratuit | partiel | passes seulement à la demande ; Vercel Cron : production seulement, 1 passage par jour sur l'offre gratuite | 300 s par exécution ; exclut la production | non retenue |
-| Poste personnel | gratuit | oui | dépend du poste | **refusé** | exclu |
-
-### Recommandation
-
-1. **Maintenant, gratuit : option A.** Passes planifiées avec Chromium, sans serveur à gérer.
-2. **Pour un vrai 24 h/24 à latence faible : option B si Oracle est disponible, sinon C** (environ 5 €/mois) avec le même conteneur. Le choix et le budget sont à valider par vous.
-
-## Option A : mise en service (GitHub Actions)
-
-Fichier : `.github/workflows/worker.yml`. À chaque passe (toutes les 10 minutes) : Node 22, `npm ci`, Chromium, contrôle de la configuration, puis `npm run agent:worker -- --once --max-minutes 20`. Les passes ne se chevauchent pas (`concurrency`).
-
-Deux réglages, à faire une fois :
-
-1. **Secret** : Settings > Secrets and variables > Actions > New repository secret, nom `DATABASE_URL`, valeur = chaîne du pooler pour `app_web` (`postgresql://app_web.<réf>:<mot de passe>@<hôte du pooler>:6543/postgres`). Le secret est chiffré par GitHub, masqué dans les journaux, et **non transmis aux exécutions déclenchées par des forks**.
-2. **Planification** : GitHub ne déclenche les passes planifiées que depuis le fichier présent sur la **branche par défaut** (`main`). Tant que `main` n'est pas modifiée, le worker ne s'exécute que lors d'un `push` touchant le worker sur `deployment/vercel-production` (une passe par modification) ou par un lancement manuel. Pour activer la planification, il faut copier **ce seul fichier** sur `main` (aucun code applicatif) : décision réservée à l'utilisateur.
-
-Limites : retards possibles des passes planifiées ; désactivation automatique après 60 jours sans activité du dépôt (un commit suffit à la réactiver).
-
-## Options B, C, D : serveur permanent (conteneur)
-
-Image : `Dockerfile.worker` (Node 22, Chromium à la version exacte de `playwright-core`, utilisateur sans privilège, aucun secret dans l'image). Sur le serveur :
+## 1. Architecture
 
 ```
-git clone --branch deployment/vercel-production https://github.com/RagWeb-design/WebAi.git
-cd WebAi
-printf 'DATABASE_URL=%s\n' '<chaîne du pooler pour app_web>' > deploy/worker/worker.env && chmod 600 deploy/worker/worker.env
-docker compose -f deploy/worker/docker-compose.yml up -d --build
+Appareils (Android, iPhone, Windows, Mac, tablettes)
+        │ HTTPS, accès protégé
+        ▼
+Vercel : interface Next.js (SSR, responsive)  ── écrit les demandes, lit les résultats ──┐
+                                                                                          ▼
+                                                              Supabase PostgreSQL (eu-central-1) : file unique agency.jobs
+                                                                                          ▲  claim_job / complete_job / fail_job
+                                                                                          │  rôle app_web → app_prospecting, TLS vérifié
+Serveur permanent (conteneur Docker, Chromium) ───────────────────────────────────────────┘
+   boucle : reprise des baux expirés → traitement → pause 20 s   ·   sonde /healthz   ·   chien de garde   ·   redémarrage automatique
 ```
 
-Le conteneur redémarre seul (`unless-stopped`), est en lecture seule, sans capacité Linux, limité à 2 Go de mémoire. Journaux : `docker compose -f deploy/worker/docker-compose.yml logs -f`.
+- **Une seule file** (`agency.jobs`) : le worker réclame les mêmes tâches que les boutons de l'interface (bail, idempotence, essais bornés). Rien n'est dupliqué.
+- **Modules couverts** par le worker : Prospector (`discover`), Research (`research`), Auditor (`audit`, avec rendu Chromium et captures), Builder (`build_demo`, avec validation navigateur), Publisher (`publish_demo`, `purge_demo`), Outreach (`draft_outreach`), Sales (`follow_up`), préparation de dossier client (`prepare_package`). `provision` reste hors de portée (zone production, rôle `app_production` inatteignable).
+- **Validation humaine inchangée** : le worker génère, analyse, capture ; il ne publie rien, ne partage rien, ne touche ni aux paiements ni aux envois.
+- **Interface responsive** : servie par Vercel, indépendante du worker ; 10 pages vérifiées sans débordement à 360, 375, 768 et 1280 px.
 
-## Vérification (quel que soit l'hébergement)
+## 2. Supervision et reprise automatique (sans migration)
 
-1. Dans Supabase, une session `app_web` apparaît pendant l'exécution (`pg_stat_activity`).
-2. Les tâches `discover`, `research`, `audit`, `build_demo` passent de `queued` à `done` ; les captures apparaissent dans `agency.file_objects` ; les versions du Builder dans `agency.site_builds`, **complètes** (non « partielles »).
-3. Un arrêt brutal du worker laisse une tâche `running` dont le bail expire ; la passe suivante la remet en file.
+| Mécanisme | Rôle | Où |
+|---|---|---|
+| Boucle résiliente | une panne de base ou de réseau n'arrête pas le worker : attente 40 s, 80 s… plafonnée à 5 min, puis reprise | `src/runners/worker-loop.ts` (testée) |
+| Reprise des tâches interrompues | à chaque passe, les tâches dont le bail a expiré (worker tué en route) sont remises en file ou échouées selon leurs essais | `agency.requeue_expired_jobs` |
+| Chien de garde | aucun signe d'activité pendant 15 min (Chromium ou base figés) : le processus s'arrête (code 3) | `src/runners/worker-health.ts` (testé) |
+| Redémarrage automatique | Docker relance le conteneur après arrêt, panne, ou redémarrage du serveur ; unité systemd au démarrage | `restart: unless-stopped`, `webai-worker.service` |
+| Sonde de santé | `/healthz` interne : 200 actif, 503 figé ou base injoignable ; sondée par Docker, jamais publiée | `HEALTHCHECK` |
+| Signal de vie externe (facultatif) | `HEARTBEAT_URL` (HTTPS) appelée après chaque passe réussie : un service de surveillance gratuit peut vous prévenir s'il cesse | `worker-health.ts` |
+| État de la file | tâches par étape, plus ancienne en attente, baux expirés, dernière tâche terminée ; code de sortie non nul si la file n'avance pas | `scripts/worker-status.ts` |
+| Incidents applicatifs | échecs, tâches bloquées, délais dépassés restent visibles dans le Centre de contrôle (supervision existante) | `/command-center/monitoring` |
 
-## Ce qui n'a pas pu être vérifié
+Limite assumée : sans migration, aucune table de « battements » n'est ajoutée ; la vie du worker se lit par la sonde, le signal de vie externe et l'état de la file.
 
-- L'image Docker n'a pas été construite ni exécutée (pas de démon Docker dans l'environnement de développement) ; le workflow GitHub n'a pas été exécuté (son API n'est pas accessible depuis cet environnement) ; aucun serveur n'a été créé.
-- Vérifié : la boucle du worker (tests unitaires, reprise après panne, arrêt propre, code de sortie), les refus de configuration (rôle propriétaire, variable d'infrastructure, base injoignable).
+## 3. Sécurité
 
-Sources : [GitHub Actions, planification et inactivité](https://github.com/orgs/community/discussions/185355), [tarifs Fly.io](https://fly.io/docs/pricing/), [Oracle Cloud Always Free](https://www.servethehome.com/oracle-cloud-giving-away-ampere-arm-a1-instances-always-free/).
+- Un seul rôle de connexion, `app_web`, sans droit propre, qui n'endosse que `app_prospecting` (et `app_admin`, inutilisé par le worker) ; jamais `app_production` ni `postgres`.
+- Refus au démarrage : rôle propriétaire, variable d'infrastructure (jetons Vercel, clé de service Supabase, clés de paiement).
+- TLS vérifié avec le certificat public Supabase (`docs/certs/`).
+- Conteneur : utilisateur sans privilège, système de fichiers en lecture seule, aucune capacité Linux, `no-new-privileges`, limites de mémoire et de processus, **aucun port publié**.
+- Serveur : pare-feu `ufw` (seul SSH entrant), mises à jour de sécurité automatiques, fichier d'échange.
+- Secret : saisi sans écho sur le serveur (`worker.env`, droits 600), jamais dans git, jamais dans l'image, jamais dans une conversation. Compte d'hébergeur : authentification à deux facteurs recommandée.
+
+## 4. Compatibilité ARM64 / x86_64
+
+| Élément | x86_64 | ARM64 | Vérifié |
+|---|---|---|---|
+| Code du worker (TypeScript, `pg`, aucun module natif) | oui | oui | indépendant de l'architecture |
+| Image `node:22-bookworm-slim` | oui | oui | image officielle multi-architecture (non vérifiée ici : pas de démon Docker) |
+| Chromium de `playwright-core` 1.63.0 | oui | oui | le registre de Playwright fournit des builds Linux **x64 et arm64** pour Ubuntu 22.04 / 24.04 et Debian 12 |
+| Exécution réelle de Chromium | **oui** (les tests navigateur du dépôt passent sur cette machine x86_64) | **non testé** | aucune machine ARM disponible |
+| Scripts d'installation | oui | oui | refus de toute autre architecture ; `dpkg --print-architecture` pour le dépôt Docker |
+
+Conclusion : x86_64 est le chemin le mieux éprouvé ; ARM64 est pris en charge par Playwright et Node mais **n'a pas été exécuté** : à valider par un premier démarrage (`docker compose ps` doit afficher `healthy`, et une tâche `audit` doit produire des captures).
+
+## 5. Oracle Cloud Always Free : étude
+
+**Ce que l'offre permet** (sources officielles et presse spécialisée, voir bas de page) : une instance Ampere A1 (ARM) `VM.Standard.A1.Flex` ; des reports indiquent qu'Oracle a **réduit** les quotas gratuits A1 de moitié (1 500 heures-OCPU et 9 000 Go-heures par mois, soit environ 2 OCPU / 12 Go en continu), au lieu des 4 OCPU / 24 Go historiques ; les petites machines AMD gratuites (1 Go) sont **trop petites pour Chromium**.
+
+**Dimensionnement retenu** : 2 OCPU / 12 Go (marge pour Chromium, Node et le système), Ubuntu 24.04 ARM64, région d'origine **Allemagne centrale (Francfort)**, proche de Supabase eu-central-1. La région d'origine se choisit à l'inscription et ne change plus.
+
+**Risques réels**
+1. **Récupération des instances inactives** : Oracle peut reprendre une instance Always Free dont le CPU (95e centile) reste sous 20 % pendant 7 jours. Un worker en attente est précisément dans ce cas. Parade connue : passer le compte en « Pay As You Go » (aucun frais tant qu'on reste dans les limites gratuites, mais un moyen de paiement est lié au compte) ; cette parade est un engagement financier à valider par vous.
+2. **Capacité** : la création d'instances A1 échoue souvent (« Out of host capacity ») ; l'obtention peut demander plusieurs jours de tentatives.
+3. **Compte** : inscription avec carte bancaire de vérification ; des utilisateurs signalent des suspensions de comptes gratuits sans préavis (retours communautaires, non vérifiés ici). Une suspension coupe le worker, pas l'interface ni la base.
+4. **Limites modifiables** : l'offre a déjà changé ; elle peut changer encore.
+5. **ARM64** : chemin non testé (§4).
+
+## 6. VPS économique (alternative)
+
+Référence étudiée : **Hetzner Cloud**, 4 Go de mémoire, Allemagne.
+
+| Plan | Architecture | Prix mensuel indicatif | Remarque |
+|---|---|---|---|
+| CX23 (2 vCPU, 4 Go, 40 Go) | x86_64 | environ 5,5 à 6 € HT, + 0,50 € pour l'IPv4 | les sources divergent selon la date de la hausse de 2026 |
+| CAX11 (2 vCPU ARM, 4 Go, 40 Go) | ARM64 | environ 6 à 6,5 € | même remarque |
+
+Trafic inclus : 20 To par mois en Europe. **Disponibilité** : des rapports signalent des périodes où les plans « cost-optimized » ne se commandent pas ; à confirmer au moment de la commande. D'autres hébergeurs équivalents existent (non étudiés en détail) ; l'installation est identique sur tout Ubuntu 22.04/24.04 ou Debian 12.
+
+## 7. Comparatif final
+
+| Critère | Oracle Always Free (A1) | VPS Hetzner (CX23) |
+|---|---|---|
+| Coût mensuel | 0 € (si limites respectées) ; 0 € avec Pay As You Go dans les limites | environ 6 à 6,5 € TTC hors TVA locale (indicatif) |
+| Coût annuel | 0 € | environ 70 à 80 € |
+| Engagement | carte bancaire (vérification) ; Pay As You Go pour éviter la reprise | abonnement mensuel résiliable, carte ou SEPA |
+| Ressources | 2 OCPU ARM / 12 Go (après réduction signalée) | 2 vCPU x86 / 4 Go |
+| Architecture | ARM64 (non testée) | x86_64 (éprouvée) |
+| Disponibilité de l'offre | capacité aléatoire, attente possible | commande immédiate en principe ; disponibilité à confirmer |
+| Risque d'arrêt imposé | élevé : reprise des instances inactives, suspensions rapportées | faible |
+| Prévisibilité | faible (offre qui évolue) | forte (prix fixe) |
+| Latence vers Supabase | Francfort : très faible | Allemagne : très faible |
+| Effort de mise en service | élevé (console Oracle, réseau, quotas) | faible |
+| Reprise après incident | identique (conteneur, `restart`, chien de garde) | identique |
+
+## 8. Recommandation
+
+1. **Pour un outil professionnel qui doit tourner sans surveillance : le VPS x86_64 (environ 6 €/mois).** Même image, même installation, risque d'interruption bien plus faible.
+2. **Oracle Always Free : tentative gratuite acceptable seulement** si vous acceptez la carte de vérification, le Pay As You Go (ou le risque de reprise), et l'incertitude de capacité. Les artefacts sont identiques ; on peut commencer par Oracle et basculer sur le VPS sans changer une ligne de code.
+3. Dans tous les cas, **aucune mise en service sans votre accord**, et la création du compte chez l'hébergeur vous revient (identité, paiement).
+
+## 9. Mise en service (après votre décision)
+
+1. Créer le serveur : Ubuntu 24.04 (ou 22.04, Debian 12), 4 Go de mémoire minimum, clé SSH ; coller `deploy/worker/cloud-init.yaml` dans « données utilisateur » pour l'installation automatique sans secret.
+2. Sur le serveur, une seule fois : `sudo bash /opt/webai/deploy/worker/install.sh` (ou, après cloud-init, créer `worker.env` puis `sudo systemctl start webai-worker`). La chaîne `DATABASE_URL` est saisie sans écho.
+3. Vérifier : `docker compose -f deploy/worker/docker-compose.yml ps` (healthy), `… exec worker npx tsx scripts/worker-status.ts` (file saine), et dans Supabase une session `app_web`.
+4. Mises à jour : `sudo bash deploy/worker/update.sh`.
+
+## 10. Ce qui n'a pas été vérifié
+
+- Aucune image n'a été construite et aucun conteneur démarré (pas de démon Docker dans l'environnement de développement) ; l'installation sur un serveur réel n'a pas été exécutée.
+- Aucun test sur ARM64.
+- Vérifié : boucle, reprise, chien de garde, sonde et signal de vie (tests unitaires) ; refus de configuration et codes de sortie ; syntaxe des scripts ; validation de la chaîne `DATABASE_URL` (refus de `postgres`, du mauvais port).
+- Les prix sont indicatifs et à confirmer sur les sites des fournisseurs.
+
+Sources : [Always Free Resources (Oracle)](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm), [Oracle réduit l'offre A1 (Linuxiac)](https://linuxiac.com/?p=214114), [limites de l'offre gratuite (InfoQ)](https://infoq.com/news/2026/07/oracle-cloud-free-tier-limits/), [Hetzner, ajustement des prix](https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/), [Hetzner Cloud 2026 (Bitdoze)](https://www.bitdoze.com/hetzner-cloud-cost-optimized-plans/).

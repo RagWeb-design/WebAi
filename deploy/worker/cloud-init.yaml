@@ -1,0 +1,8 @@
+#cloud-config
+# Premier démarrage d'un serveur (Oracle Cloud, VPS) : installe tout SAUF le secret. Aucune donnée sensible dans ce fichier.
+# Ensuite, créer /opt/webai/deploy/worker/worker.env (DATABASE_URL=…, droits 600) puis : sudo systemctl start webai-worker
+package_update: true
+packages: [git, curl]
+runcmd:
+  - [bash, -c, "git clone --depth 1 --branch deployment/vercel-production https://github.com/RagWeb-design/WebAi.git /opt/webai"]
+  - [bash, -c, "bash /opt/webai/deploy/worker/install.sh --no-secret > /var/log/webai-install.log 2>&1"]

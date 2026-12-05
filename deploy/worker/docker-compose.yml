@@ -1,21 +1,27 @@
-# Worker permanent sur un serveur (VPS, machine Oracle, etc.) : docker compose -f deploy/worker/docker-compose.yml up -d --build
-# Le fichier worker.env se crée SUR LE SERVEUR (jamais dans git) : DATABASE_URL=postgresql://app_web.<réf>:<mot de passe>@<pooler>:6543/postgres
+# Worker permanent sur un serveur (Oracle Cloud Always Free, VPS…). Voir docs/ARCHITECTURE-WORKER.md.
+# Le fichier worker.env se crée SUR LE SERVEUR par deploy/worker/install.sh (jamais dans git, droits 600).
 services:
   worker:
     build:
       context: ../..
       dockerfile: Dockerfile.worker
+    image: webai-worker:local
     env_file: ./worker.env
+    # Redémarrage automatique après panne, arrêt du processus (chien de garde) ou redémarrage du serveur.
     restart: unless-stopped
     init: true
+    stop_grace_period: 60s       # laisse finir la tâche en cours avant l'arrêt ; sinon son bail expire et la tâche reprend
     read_only: true
-    tmpfs: [/tmp]
+    tmpfs:
+      - /tmp:size=512m
+      - /home/worker:size=256m,uid=10001,gid=10001
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
-    # Chromium a besoin de mémoire partagée ; limites pour qu'un site pathologique n'écrase pas le serveur.
+    # Chromium : mémoire partagée suffisante ; limites pour qu'un site pathologique n'écrase pas le serveur.
     shm_size: "1gb"
-    mem_limit: 2g
+    mem_limit: 3g
     pids_limit: 512
+    # Aucun port publié : la sonde (8080) n'est joignable que depuis le conteneur.
     logging:
       driver: json-file
-      options: { max-size: "10m", max-file: "3" }
+      options: { max-size: "10m", max-file: "5" }

@@ -1,6 +1,7 @@
-# Image du worker externe (Node 22 + Chromium). Voir docs/ARCHITECTURE-WORKER.md.
-# Construction : docker build -f Dockerfile.worker -t webai-worker .
-# Exécution    : docker run --env-file worker.env --restart unless-stopped webai-worker   (worker.env : voir .env.worker.example)
+# Image du worker externe : Node 22 + Chromium, multi-architecture (linux/amd64 et linux/arm64). Voir docs/ARCHITECTURE-WORKER.md.
+# Construction (architecture du serveur) : docker build -f Dockerfile.worker -t webai-worker .
+# Multi-architecture                      : docker buildx build --platform linux/amd64,linux/arm64 -f Dockerfile.worker -t webai-worker .
+# Exécution : docker compose -f deploy/worker/docker-compose.yml up -d --build
 FROM node:22-bookworm-slim
 
 ENV NODE_ENV=production \
@@ -12,12 +13,12 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --include=dev --no-audit --no-fund
 
-# Chromium et ses bibliothèques système, à la version exacte de playwright-core.
+# Chromium et ses bibliothèques système, à la version exacte de playwright-core (build Linux x64 ou arm64 selon la plateforme).
 RUN npx playwright-core install --with-deps chromium && rm -rf /var/lib/apt/lists/*
 
 COPY tsconfig.json ./
 COPY src ./src
-COPY scripts/worker.ts ./scripts/worker.ts
+COPY scripts/worker.ts scripts/worker-status.ts ./scripts/
 COPY docs/certs ./docs/certs
 
 # Utilisateur sans privilège ; aucun secret dans l'image (DATABASE_URL arrive par l'environnement à l'exécution).
@@ -26,7 +27,13 @@ USER worker
 
 ENV AUDITOR_BROWSER_ENABLED=true \
     BUILDER_BROWSER_ENABLED=true \
-    DATABASE_SSL_CA_FILE=/app/docs/certs/supabase-root-2021-ca.pem
+    WORKER_HEALTH_PORT=8080 \
+    WORKER_STALL_MINUTES=15
 
-# Boucle permanente : reprise seule après panne passagère (voir src/runners/worker-loop.ts).
+# Sonde interne (jamais publiée) : 200 si le worker est actif, 503 s'il est figé ou si la base est injoignable.
+HEALTHCHECK --interval=60s --timeout=5s --start-period=90s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+# Boucle permanente : reprise seule après panne passagère ; arrêt volontaire si figé (redémarré par Docker).
+STOPSIGNAL SIGTERM
 CMD ["npx", "tsx", "scripts/worker.ts", "--interval", "20"]

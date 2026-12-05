@@ -6,6 +6,7 @@ import { buildProspectingHandlers } from "@/runners/handlers";
 import { startProspectingRunner } from "@/runners/prospecting";
 import { processNextJob } from "@/runners/worker";
 import { runWorkerLoop } from "@/runners/worker-loop";
+import { WorkerHealth, pingHeartbeat, startHealthServer, startWatchdog } from "@/runners/worker-health";
 
 /**
  * Worker EXTERNE : traite la file unique `agency.jobs` depuis une machine qui possède Chromium (Vercel n'en fournit pas).
@@ -38,12 +39,25 @@ async function main(): Promise<number> {
   const log = (line: string) => console.log(`${stamp()} ${line}`);
   log(`Worker externe démarré (${flag("once") ? "une passe" : `toutes les ${intervalMs / 1000} s`}${maxMinutes ? `, ${maxMinutes} min maximum` : ""}).`);
 
+  // Supervision : sonde locale (WORKER_HEALTH_PORT), chien de garde (WORKER_STALL_MINUTES, 15 par défaut), signal de vie facultatif (HEARTBEAT_URL).
+  const health = new WorkerHealth();
+  const staleMs = Math.max(2, Number(process.env.WORKER_STALL_MINUTES ?? "15")) * 60_000;
+  const healthPort = Number(process.env.WORKER_HEALTH_PORT ?? "0");
+  if (healthPort > 0) startHealthServer(healthPort, health, staleMs);
+  if (!flag("once")) {
+    startWatchdog(health, staleMs, (idle) => {
+      console.error(`${stamp()} Worker figé depuis ${Math.round(idle / 1000)} s : arrêt pour redémarrage automatique (les tâches en cours reprennent à l'expiration de leur bail).`);
+      process.exit(3);
+    });
+  }
+
   const result = await runWorkerLoop({
-    async recover() { return Number((await db.query<{ n: number }>("select agency.requeue_expired_jobs() n")).rows[0]?.n ?? 0); },
+    async recover() { health.activity(); return Number((await db.query<{ n: number }>("select agency.requeue_expired_jobs() n")).rows[0]?.n ?? 0); },
     async handle(shouldStop) {
       let handled = 0;
       for (;;) {
         const r = await processNextJob({ db, handlers, allowedSteps: runner.allowedSteps, workerId });
+        health.activity();
         if (!r) break;
         handled += 1;
         log(`${r.step} ${r.jobId} → ${r.outcome}${r.error ? ` (${r.error})` : ""}`);
@@ -51,7 +65,10 @@ async function main(): Promise<number> {
       }
       return handled;
     },
-  }, { once: flag("once"), intervalMs, maxRuntimeMs: maxMinutes ? maxMinutes * 60_000 : undefined, log }, stopSignal);
+  }, {
+    once: flag("once"), intervalMs, maxRuntimeMs: maxMinutes ? maxMinutes * 60_000 : undefined, log,
+    onPass: ({ ok, handled }) => { health.passDone(ok, handled); if (ok) void pingHeartbeat(process.env.HEARTBEAT_URL); },
+  }, stopSignal);
 
   log(`Arrêt : ${result.passes} passe(s), ${result.handled} tâche(s) traitée(s), ${result.recovered} reprise(s) de bail, ${result.failedPasses} passe(s) en échec.`);
   await close();

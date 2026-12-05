@@ -23,6 +23,8 @@ export interface LoopOptions {
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   log?: (line: string) => void;
+  /** Appelé à la fin de chaque passe (supervision : sonde de santé, signal de vie). */
+  onPass?: (info: { ok: boolean; handled: number }) => void;
 }
 
 export interface LoopResult {
@@ -56,11 +58,13 @@ export async function runWorkerLoop(pass: LoopPass, opts: LoopOptions, stopSigna
       result.healthy = true;
       consecutiveFailures = 0;
       log(`Passe ${result.passes} : ${handled} tâche(s) traitée(s).`);
+      opts.onPass?.({ ok: true, handled });
     } catch (e) {
       result.failedPasses += 1;
       result.healthy = false;
       consecutiveFailures += 1;
       log(`Passe ${result.passes} en échec : ${(e as Error).message}`);
+      opts.onPass?.({ ok: false, handled: 0 });
     }
     if (opts.once || shouldStop()) break;
     const wait = consecutiveFailures === 0 ? opts.intervalMs : Math.min(maxBackoff, opts.intervalMs * 2 ** Math.min(consecutiveFailures, 10));
