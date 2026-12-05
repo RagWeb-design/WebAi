@@ -53,17 +53,48 @@ export class HunterClient {
 
 export interface FindEmailsResult { stored: number; skipped: number; creditsUsed: number }
 
+export const HUNTER_COOLDOWN_MS = 24 * 3600_000;
+export const HUNTER_INFLIGHT_MS = 60_000;
+
+export interface HunterEligibility {
+  allowed: boolean;
+  /** Raison lisible quand `allowed` est faux. */
+  reason?: string;
+  domain: string | null;
+  lastLookup: { at: string; stored: number; credits: number } | null;
+}
+
+/**
+ * Peut-on lancer une recherche pour ce prospect MAINTENANT ? Règles : service activé, site connu (Hunter cherche par domaine), prospect non exclu,
+ * pas de double clic (60 s), une recherche par prospect et par 24 h (Hunter ne refacture pas les doublons du mois, mais WebAI ne les relance pas).
+ * Ne consomme rien et n'appelle aucun service externe.
+ */
+export async function hunterEligibility(db: SqlClient, cfg: HunterConfig, businessId: string, now: Date = new Date()): Promise<HunterEligibility> {
+  const biz = (await db.query<{ website_domain: string | null }>("select website_domain from agency.businesses where id = $1", [businessId])).rows[0];
+  const domain = biz?.website_domain?.trim().toLowerCase() || null;
+  const last = (await db.query<{ at: string; data: { stored?: number; credits?: number } }>("select at, data from agency.events where type = 'hunter.emails_found' and business_id = $1 order by id desc limit 1", [businessId])).rows[0];
+  const lastLookup = last ? { at: new Date(last.at).toISOString(), stored: Number(last.data.stored ?? 0), credits: Number(last.data.credits ?? 0) } : null;
+  const deny = (reason: string): HunterEligibility => ({ allowed: false, reason, domain, lastLookup });
+  if (!cfg.enabled) return deny("Hunter est désactivé (HUNTER_ENABLED et HUNTER_API_KEY à renseigner dans Vercel). Aucun crédit n'est consommé.");
+  if (!biz) return deny("Prospect introuvable.");
+  if (!domain) return deny("Ce prospect n'a pas de site web connu : Hunter cherche par nom de domaine.");
+  if ((await db.query<{ s: boolean }>("select agency.is_suppressed($1) s", [businessId])).rows[0]?.s) return deny("Ce prospect est sur la liste d'exclusion : aucune recherche.");
+  const started = (await db.query<{ n: number }>("select count(*)::int n from agency.events where type = 'hunter.lookup_started' and business_id = $1 and at > $2::timestamptz", [businessId, new Date(now.getTime() - HUNTER_INFLIGHT_MS).toISOString()])).rows[0]!.n;
+  if (started > 0) return deny("Une recherche vient d'être lancée pour ce prospect : patientez une minute.");
+  if (lastLookup && now.getTime() - new Date(lastLookup.at).getTime() < HUNTER_COOLDOWN_MS) return deny("Une recherche a déjà été faite pour ce prospect il y a moins de 24 h : aucun crédit consommé.");
+  return { allowed: true, domain, lastLookup };
+}
+
 export class HunterService {
   constructor(private readonly deps: { db: SqlClient; client: HunterClient; guard: QuotaGuard; cfg: HunterConfig; now?: () => Date }) {}
 
   /** Cherche et enregistre les adresses d'un prospect. Lève `QuotaExhaustedError` (rien n'est envoyé) si le plafond serait dépassé. */
   async findEmailsForBusiness(businessId: string): Promise<FindEmailsResult> {
     const { db, client, guard, cfg } = this.deps;
-    if (!cfg.enabled) throw new PermanentError("Hunter est désactivé (HUNTER_ENABLED).");
-    const biz = (await db.query<{ website_domain: string | null }>("select website_domain from agency.businesses where id = $1", [businessId])).rows[0];
-    const domain = biz?.website_domain?.trim().toLowerCase();
-    if (!domain) throw new PermanentError("Ce prospect n'a pas de site web connu : Hunter cherche par nom de domaine.");
-    if ((await db.query<{ s: boolean }>("select agency.is_suppressed($1) s", [businessId])).rows[0]?.s) throw new PermanentError("Ce prospect est sur la liste d'exclusion : aucune recherche.");
+    const el = await hunterEligibility(db, cfg, businessId, (this.deps.now ?? (() => new Date()))());
+    if (!el.allowed || !el.domain) throw new PermanentError(el.reason ?? "Recherche impossible.");
+    const domain = el.domain;
+    await db.query("select agency.log_event('hunter.lookup_started', $1::uuid, '{}'::jsonb)", [businessId]); // anti double clic ; aucune donnée personnelle
 
     const limit = cfg.maxEmailsPerDomain;
     const before = await client.account(); // gratuit ; échec = refus

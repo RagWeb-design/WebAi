@@ -9,6 +9,10 @@ import { loadProspectingEnv } from "@/core/env";
 import { hashInput } from "@/core/jobs";
 import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
+import { loadIntegrationsConfig } from "@/integrations/config";
+import { HunterClient, HunterService } from "@/integrations/hunter";
+import { EventsQuotaLedger, QuotaGuard } from "@/integrations/quota";
+import { quotaRules } from "@/integrations/rules";
 import { processNextJob } from "@/runners/worker";
 
 /**
@@ -144,3 +148,32 @@ export async function updateCampaign(formData: FormData): Promise<void> {
   await finish("/outreach", async () => fromAdmin(await (await human()).updateCampaign(p.data!.campaignId, { delaysDays: delays, maxFollowups: p.data!.maxFollowups }), "Délais de relance mis à jour."));
 }
 
+// ---------- Hunter (offre gratuite) : acte humain explicite ----------
+
+/**
+ * « Trouver l'e-mail » (Hunter, offre gratuite) : ACTE HUMAIN EXPLICITE, un prospect à la fois. Aucun enrichissement automatique, aucune tâche de fond.
+ * Rôle `app_admin` avec l'identité de l'humain déclaré (le journal garde qui a déclenché la recherche). Un crédit n'est consommé qu'APRÈS la vérification
+ * du quota : compteur réel de Hunter lu d'abord, plafond de 50 crédits/mois jamais dépassé, refus si la lecture échoue.
+ * Appel externe unique et court (quelques secondes) : ce n'est pas une tâche longue ; les tâches longues passent par la file `agency.jobs`.
+ */
+export async function findEmail(formData: FormData): Promise<void> {
+  const id = z.string().uuid().safeParse(formData.get("businessId"));
+  if (!id.success) redirect("/outreach?error=Demande%20invalide.");
+  const businessId = id.data!;
+  let out: { ok: string } | { error: string };
+  try {
+    const cfg = loadIntegrationsConfig(process.env);
+    const { db, adminUserId } = await getAppDb();
+    const human = asRole(db, "app_admin", { adminUserId });
+    const overpassCap = Math.max(1, Math.min(100, Math.floor(Number(process.env["OVERPASS_DAILY_REQUEST_CAP"] ?? 20)) || 20));
+    const guard = new QuotaGuard(new EventsQuotaLedger(human), quotaRules(cfg, overpassCap));
+    if (!cfg.hunter.enabled || !cfg.hunter.apiKey) throw new Error("Hunter est désactivé : aucun crédit consommé.");
+    const r = await new HunterService({ db: human, client: new HunterClient(cfg.hunter.apiKey), guard, cfg: cfg.hunter }).findEmailsForBusiness(businessId);
+    out = { ok: r.stored > 0
+      ? `${r.stored} adresse(s) e-mail enregistrée(s) pour ce prospect (${r.skipped} écartée(s) : confiance faible, adresse nominative ou autre domaine). Crédits Hunter consommés : ${r.creditsUsed}.`
+      : `Aucune adresse exploitable trouvée (${r.skipped} écartée(s)). Crédits Hunter consommés : ${r.creditsUsed}.` };
+  } catch (e) {
+    out = { error: (e as Error).message.slice(0, 400) };
+  }
+  redirect(`/outreach/${businessId}?${new URLSearchParams(out).toString()}`);
+}

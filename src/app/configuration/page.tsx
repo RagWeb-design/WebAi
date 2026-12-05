@@ -1,7 +1,7 @@
 import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { loadIntegrationsConfig } from "@/integrations/config";
-import { EventsQuotaLedger, QuotaGuard, type QuotaUsage } from "@/integrations/quota";
+import { EventsQuotaLedger, QuotaGuard, type QuotaUsage, type UsageRow } from "@/integrations/quota";
 import { quotaRules } from "@/integrations/rules";
 import { Badge } from "@/components/ui/badge";
 import { Notice } from "@/components/ui/notice";
@@ -20,12 +20,14 @@ const BADGE: Record<ReadinessStatus, { label: string; tone: "ok" | "warn" | "inf
 };
 
 /** Lecture seule : état de préparation de la plateforme. Aucune valeur n'est modifiable ici et aucune clé n'est affichée. */
-async function loadUsage(): Promise<QuotaUsage[] | null> {
+async function loadUsage(): Promise<{ usage: QuotaUsage[]; history: UsageRow[]; labels: Map<string, string> } | null> {
   try {
     const { db } = await getAppDb();
     const cfg = loadIntegrationsConfig(process.env);
     const cap = Math.max(1, Math.min(100, Math.floor(Number(process.env["OVERPASS_DAILY_REQUEST_CAP"] ?? 20)) || 20));
-    return await new QuotaGuard(new EventsQuotaLedger(asRole(db, "app_prospecting")), quotaRules(cfg, cap)).usage();
+    const rules = quotaRules(cfg, cap);
+    const guard = new QuotaGuard(new EventsQuotaLedger(asRole(db, "app_prospecting")), rules);
+    return { usage: await guard.usage(), history: await guard.history(new Date(Date.now() - 14 * 86_400_000)), labels: new Map(rules.map((r) => [r.service, r.label])) };
   } catch {
     return null; // base indisponible : la page reste lisible
   }
@@ -33,7 +35,10 @@ async function loadUsage(): Promise<QuotaUsage[] | null> {
 
 export default async function ConfigurationPage() {
   const sections = evaluateReadiness(process.env);
-  const usage = await loadUsage();
+  const loaded = await loadUsage();
+  const usage = loaded?.usage ?? null;
+  const history = loaded?.history ?? [];
+  const estimated = history.reduce((n, r) => n + r.costMicros, 0) / 1e6;
   const todo = countTodo(sections);
   return (
     <div className="grid min-w-0 gap-6 [&>*]:min-w-0">
@@ -49,6 +54,18 @@ export default async function ConfigurationPage() {
               <li key={`${u.service}-${u.period}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-4">
                 <span className="min-w-0 break-words text-sm font-medium">{u.label} <span className="text-xs font-normal text-[var(--muted)]">({u.period === "day" ? "par jour" : "par mois"})</span></span>
                 <Badge tone={u.used >= u.limit ? "warn" : "neutral"}>{u.used} / {u.limit}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+      <Section id="cfg-history" title="Historique de consommation (14 jours)" hint={`Coût estimé sur la période : ${estimated.toFixed(2)} $ (offres gratuites : 0). Préparé pour un suivi par client, utilisateur et abonnement.`}>
+        {history.length === 0 ? <p className="text-sm text-[var(--muted)]">Aucune consommation enregistrée.</p> : (
+          <ul className="divide-y divide-[var(--line)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--line)] bg-[var(--surface)]">
+            {history.slice(0, 40).map((r) => (
+              <li key={`${r.day}-${r.service}-${r.scope}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm sm:px-4">
+                <span className="min-w-0 break-words">{r.day} · {loaded?.labels.get(r.service) ?? r.service}{r.provider ? ` (${r.provider})` : ""}{r.scope !== "global" ? ` [${r.scope}]` : ""}</span>
+                <Badge tone="neutral">{r.units} · {(r.costMicros / 1e6).toFixed(2)} $</Badge>
               </li>
             ))}
           </ul>

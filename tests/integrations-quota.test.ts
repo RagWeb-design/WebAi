@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { EventsQueryCache, EventsQuotaLedger, MemoryQuotaLedger, QUOTA_MARKER, QuotaExhaustedError, QuotaGuard, periodEnd, periodStart } from "@/integrations/quota";
+import { EventsQueryCache, EventsQuotaLedger, MemoryQuotaLedger, QUOTA_MARKER, QuotaExhaustedError, QuotaGuard, periodEnd, periodStart, scopeOf } from "@/integrations/quota";
 import { loadIntegrationsConfig, FREE_CEILINGS } from "@/integrations/config";
 import { quotaRules } from "@/integrations/rules";
 import { prospecting } from "./helpers/builder-db";
@@ -90,5 +90,46 @@ describe("compteur persistant (journal d'événements) et cache de requêtes", (
     expect(await cache.recent("autre", 60_000)).toBeNull();
     await new Promise((r) => setTimeout(r, 15));
     expect(await cache.recent("k", 1)).toBeNull(); // plus « fraîche » après son délai
+  });
+});
+
+describe("quotas par portée, fournisseur, historique, coût estimé et budget (prêt pour client / utilisateur / abonnement)", () => {
+  const rules = [
+    { service: "x", period: "month" as const, limit: 100, label: "appels X", provider: "fournisseur-x", unitCostMicros: 2000 },
+    { service: "x", period: "month" as const, limit: 3, label: "appels X (client 1)", scope: "client:1", provider: "fournisseur-x", unitCostMicros: 2000 },
+  ];
+  it("une portée client a son propre plafond sans bloquer les autres ; chaque consommation compte aussi au niveau global", async () => {
+    const ledger = new MemoryQuotaLedger();
+    const g = new QuotaGuard(ledger, rules);
+    for (let i = 0; i < 3; i++) await g.reserve("x", 1, { scopes: [scopeOf.client("1")] });
+    await expect(g.reserve("x", 1, { scopes: [scopeOf.client("1")] })).rejects.toThrow(/\[client:1\]/);
+    await expect(g.reserve("x", 1, { scopes: [scopeOf.client("2")] })).resolves.toBeUndefined(); // autre client : aucune règle propre, seul le global s'applique
+    expect(await ledger.used("x", new Date(0), "global")).toBe(4);
+    expect(await ledger.used("x", new Date(0), "client:1")).toBe(3);
+  });
+  it("coût estimé et fournisseur enregistrés ; historique par jour ; budget estimé = blocage automatique", async () => {
+    const ledger = new MemoryQuotaLedger();
+    const g = new QuotaGuard(ledger, [{ service: "p", period: "month", limit: 1000, label: "appels payants (simulation)", provider: "p", unitCostMicros: 10_000, budgetMicros: 50_000 }]);
+    for (let i = 0; i < 5; i++) await g.reserve("p"); // 5 × 0,01 $ = 0,05 $
+    const e = await g.reserve("p").catch((x) => x as Error);
+    expect(e).toBeInstanceOf(QuotaExhaustedError);
+    expect((e as Error).message).toMatch(/budget estimé.*0\.05\/0\.05 \$/);
+    const h = await g.history(new Date(0));
+    expect(h).toEqual([{ day: new Date().toISOString().slice(0, 10), service: "p", scope: "global", provider: "p", units: 5, costMicros: 50_000 }]);
+  });
+  it("même chose avec le journal persistant (base locale) : portée, fournisseur, coût et historique", async () => {
+    const db = await newTestDb();
+    try {
+      const reader = prospecting(db);
+      const g = new QuotaGuard(new EventsQuotaLedger(reader), rules);
+      await g.reserve("x", 2, { scopes: [scopeOf.client("1")] });
+      await g.reserve("x", 1);
+      const h = await g.history(new Date(0));
+      expect(h.map((r) => [r.scope, r.units, r.costMicros, r.provider]).sort()).toEqual([["client:1", 2, 4000, "fournisseur-x"], ["global", 3, 6000, "fournisseur-x"]].sort());
+      expect(await g.history(new Date(0), "client:1")).toHaveLength(1);
+      // anciennes lignes sans portée = global
+      await db.query("select agency.log_event('quota.use', null, '{\"service\":\"x\",\"units\":4}'::jsonb)");
+      expect(await new EventsQuotaLedger(reader).used("x", new Date(0))).toBe(7);
+    } finally { await db.close(); }
   });
 });

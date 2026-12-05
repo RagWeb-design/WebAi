@@ -14,6 +14,7 @@ import { MessageChip, StatusChip, frDate } from "../ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Notice as UiNotice } from "@/components/ui/notice";
 import { FoldSection } from "@/components/ui/fold-section";
+import { HunterPanel } from "./hunter-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +85,9 @@ export default async function OutreachDetail({ params, searchParams }: { params:
               <dd>{base.contacts.length === 0 ? "aucune" : base.contacts.map((c) => `${c.channel} ${c.value}${c.optedOut ? " (désinscrit)" : ""}${c.isPublicProfessional ? "" : " (privé)"}`).join(" · ")}</dd>
             </dl>
           </div>
+        </Block>
+        <Block id="hunter" title="Trouver l'e-mail" hint="Action explicite, un prospect à la fois, sur l'offre gratuite de Hunter (50 crédits par mois au plus).">
+          <HunterPanel db={asRole(db, "app_prospecting")} businessId={id} />
         </Block>
         <Block id="audit" title="Résultats de l'audit" hint="Seuls les constats vérifiés, assez graves et assez sûrs peuvent figurer dans un message.">
           {base.audit ? (

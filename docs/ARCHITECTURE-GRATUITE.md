@@ -61,10 +61,12 @@ Les pages officielles ne sont pas lisibles depuis l'environnement de développem
 ## 5. WhatsApp, analyse de sites, Supabase, Vercel
 Inchangés. WhatsApp : liens `wa.me`, envoi manuel, identité de l'expéditeur à confirmer (page Configuration). L'analyse de rendu avec Chromium n'est pas disponible dans les fonctions Vercel (limite existante : l'analyse statique reste active ; le rendu tourne sur un worker). L'usage commercial de Vercel Hobby n'est pas confirmé conforme (point permanent).
 
-## Décisions à prendre
-1. **E-mail à froid** : Resend gratuit l'interdit. Options : (a) Resend pour les seuls messages avec consentement ; (b) demander à Resend par écrit s'il autorise une première approche B2B ; (c) étudier un autre fournisseur gratuit (Brevo : 300/jour mais pied de page « Sent with Brevo » sur l'offre gratuite **[S]** ; politique à lire). Tant que ce n'est pas tranché, la prospection e-mail reste en brouillons, comme aujourd'hui.
-2. **Overpass et usage commercial** : l'instance publique recommande une instance auto-hébergée ou payante pour un usage commercial ou intensif **[S]**. Acceptez-vous de rester à très faible volume (20 recherches/jour, cache 7 jours) sur l'instance publique, en connaissance de cette réserve ? Une instance communautaire alternative peut être configurée si vous en identifiez une dont la politique vous convient.
-3. **Comptes gratuits à créer par vous** (je n'en crée aucun) : Groq (clé + choix du modèle + « zero data retention »), Hunter (clé). Aucune carte à saisir ; si un écran la demande, arrêtez-vous et dites-le-moi.
-4. **Activation sur le Preview** : définir dans Vercel (Preview) `PROSPECTOR_PROVIDER=openstreetmap` pour tester OSM (gratuit, sans clé), puis les variables Groq/Hunter quand les comptes existent. Je ne modifie aucune variable Vercel sans votre accord.
-5. **Branchement de Hunter** : bouton « Trouver l'e-mail » sur la fiche prospect, ou étape de l'assistant ? Aucune migration dans les deux cas.
-6. **WhatsApp** : valeurs réelles de `OUTREACH_SENDER_NAME` et `OUTREACH_AGENCY_NAME` (toujours en attente).
+## Décisions confirmées (et suite)
+1. **Resend** : autorisé **uniquement** pour les messages avec consentement explicite ; aucune prospection à froid. Demandes aux supports SES et Brevo : `docs/DEMANDE-SUPPORT-EMAIL.md` (à envoyer par vous).
+2. **OpenStreetMap** : test contrôlé à très faible volume sur Preview (cache, attribution, limites). Configuration préparée dans `docs/PREVIEW-RUNBOOK.md` ; **aucune variable Vercel modifiée sans accord explicite**.
+3. **Groq** retenu pour les tests : règles toujours prioritaires, modèle configurable, quotas stricts, repli sur les règles. Compte et clé : vous.
+4. **Comptes** : aucun compte créé par moi, aucun moyen de paiement. Groq et Hunter : vous.
+5. **Hunter** : bouton « Trouver l'e-mail » sur la fiche prospect (`/outreach/<id>`). Action humaine explicite, aucun enrichissement automatique, un crédit consommé seulement après vérification du quota (compteur réel lu, plafond 50). Une recherche par prospect et par 24 h, anti double clic.
+6. **WhatsApp** : `OUTREACH_SENDER_NAME` et `OUTREACH_AGENCY_NAME` restent vides jusqu'à nouvel ordre.
+7. **Quotas** : architecture commune étendue : portées (`global`, `client:<id>`, `user:<id>`, `subscription:<id>`), fournisseur, historique de consommation, coût estimé par unité, budget avec blocage automatique. L'application **par client/abonnement** exigera des tables (migration à autoriser) ; aujourd'hui seul le suivi existe, par chaînes de portée dans le journal d'événements.
+8. **Assistant** : interpréteur à règles synchrone conservé ; tâches longues uniquement via la file `agency.jobs` (aucun second moteur).

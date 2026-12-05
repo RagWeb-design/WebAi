@@ -81,7 +81,8 @@ describe("Hunter gratuit : jamais plus de 50 crédits", () => {
     await expect(make(down).findEmailsForBusiness(id)).rejects.toThrow();
     expect(down.calls.some((c) => c.url.includes("domain-search"))).toBe(false);
     const odd = fakeFetch(() => reply(200, { data: {} }));
-    await expect(make(odd).findEmailsForBusiness(id)).rejects.toThrow(/illisible/);
+    const other = await insertBusiness(db, { name: "Autre", normalized_name: "autre", website_domain: "autre.example.test", source: "manual" });
+    await expect(make(odd).findEmailsForBusiness(other)).rejects.toThrow(/illisible/);
     expect(odd.calls).toHaveLength(1);
   });
 
@@ -104,5 +105,48 @@ describe("Hunter gratuit : jamais plus de 50 crédits", () => {
     // le prospect lui-même devient exclu (is_suppressed via email) ou l'adresse est ignorée : dans les deux cas rien n'est stocké
     expect((await db.query("select 1 from agency.contacts where business_id = $1 and channel = 'email'", [id])).rows).toHaveLength(0);
     expect(r).toBeTruthy();
+  });
+});
+
+describe("Hunter : action humaine explicite, protections de la fiche prospect", () => {
+  it("éligibilité : désactivé, sans site, exclu, double clic (60 s) et une recherche par prospect et par 24 h ; rien n'est appelé", async () => {
+    const reader = prospecting(db);
+    const on = loadIntegrationsConfig({ HUNTER_API_KEY: KEY, HUNTER_ENABLED: "true" }).hunter;
+    const off = loadIntegrationsConfig({}).hunter;
+    const { hunterEligibility } = await import("@/integrations/hunter");
+    const id = await insertBusiness(db, { name: "Acme", normalized_name: "acme", website_domain: "acme.example.test", source: "manual" });
+    expect((await hunterEligibility(reader, off, id)).reason).toMatch(/désactivé/);
+    expect(await hunterEligibility(reader, on, id)).toMatchObject({ allowed: true, domain: "acme.example.test", lastLookup: null });
+    const noSite = await insertBusiness(db, { name: "Sans", normalized_name: "sans", source: "manual" });
+    expect((await hunterEligibility(reader, on, noSite)).reason).toMatch(/pas de site/);
+    await db.query("select agency.log_event('hunter.lookup_started', $1::uuid, '{}'::jsonb)", [id]);
+    expect((await hunterEligibility(reader, on, id)).reason).toMatch(/patientez une minute/);
+    // 2 minutes plus tard, la recherche précédente a abouti : une par 24 h
+    await db.query("select agency.log_event('hunter.emails_found', $1::uuid, '{\"stored\":1,\"credits\":1}'::jsonb)", [id]);
+    const later = new Date(Date.now() + 120_000);
+    const e = await hunterEligibility(reader, on, id, later);
+    expect(e.allowed).toBe(false);
+    expect(e.reason).toMatch(/moins de 24 h/);
+    expect(e.lastLookup).toMatchObject({ stored: 1, credits: 1 });
+    expect((await hunterEligibility(reader, on, id, new Date(Date.now() + 25 * 3600_000))).allowed).toBe(true);
+  });
+
+  it("le service applique la même règle : une 2e recherche immédiate est refusée AVANT tout appel (aucun crédit)", async () => {
+    const { id, make } = await setup();
+    await make(hunterApi(0)).findEmailsForBusiness(id);
+    const api = hunterApi(5);
+    await expect(make(api).findEmailsForBusiness(id)).rejects.toThrow(/moins de 24 h|patientez/);
+    expect(api.calls).toHaveLength(0);
+  });
+
+  it("fonctionne avec le rôle humain (app_admin + identité) : le journal enregistre la recherche", async () => {
+    const { asRole } = await import("@/db/role-client");
+    const cfg = loadIntegrationsConfig({ HUNTER_API_KEY: KEY, HUNTER_ENABLED: "true" });
+    const human = asRole(db, "app_admin", { adminUserId: db.adminId });
+    const id = await insertBusiness(db, { name: "Acme", normalized_name: "acme", website_domain: "acme.example.test", source: "manual" });
+    const api = hunterApi(0);
+    const svc = new HunterService({ db: human, client: new HunterClient(KEY, api.fetch), guard: new QuotaGuard(new EventsQuotaLedger(human), quotaRules(cfg, 20)), cfg: cfg.hunter });
+    expect(await svc.findEmailsForBusiness(id)).toMatchObject({ stored: 1 });
+    expect(Number((await db.query<{ n: string }>("select count(*) n from agency.events where type = 'hunter.emails_found'")).rows[0]!.n)).toBe(1);
   });
 });

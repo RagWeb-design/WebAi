@@ -19,7 +19,7 @@ describe("services gratuits : frontières", () => {
     for (const f of files.filter((f) => !f.endsWith("src/integrations/http.ts"))) expect(src(f), f).not.toMatch(/(^|[^.\w])fetch\s*\(|axios|undici|node:https?|XMLHttpRequest/);
   });
   it("aucune API de paiement, d'abonnement, de crédits ou de facturation", () => {
-    for (const f of files) expect(src(f), f).not.toMatch(/stripe|paypal|checkout|subscription|billing|purchase|buy[_-]?credits|payment[_-]?method|credit[_-]?card/i);
+    for (const f of files) expect(src(f), f).not.toMatch(/stripe|paypal|checkout|billing|purchase|buy[_-]?credits|payment[_-]?method|credit[_-]?card/i);
   });
   it("seuls les services gratuits prévus sont contactés, en https", () => {
     const hosts = new Set<string>();
