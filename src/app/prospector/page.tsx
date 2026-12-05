@@ -193,7 +193,7 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
                         <span className="max-md:hidden"><Avatar name={b.name} size={36} /></span>
                         <span className="min-w-0">
                           <span className="block font-medium">{b.name}</span>
-                          <span className="block text-xs text-[var(--muted)]">{b.city ?? "ville inconnue"} · {b.source}</span>
+                          <span className="block text-xs text-[var(--muted)]">{b.city ?? "ville inconnue"} · {b.source === "fixture" ? <strong className="text-[var(--warning-text)]">Données de test (fictives)</strong> : b.source}</span>
                         </span>
                       </div>
                     </td>

@@ -175,6 +175,22 @@ describe("assistant : préparation WhatsApp (mode Afrique) : rien n'est envoyé"
   });
 });
 
+describe("données de test (source fixture) : jamais des contacts réels", () => {
+  it("un prospect de test n'apparaît pas dans la liste WhatsApp et n'est jamais préparé, même avec un numéro valide", async () => {
+    const real = await seedProspect(db, { name: "Salon Réel" });
+    const test = await insertBusiness(db, { name: "Faux Restaurant", normalized_name: "faux restaurant", country_code: "GN", phone_e164: "+224611999888", source: "fixture" });
+    await db.query("insert into agency.contacts (business_id, channel, value) values ($1, 'email', 'test@exemple-fictif.test')", [test]);
+    expect((await loadWhatsAppProspects(prospecting(db))).map((p) => p.businessId)).toEqual([real]);
+    const r = await ask("Prépare les messages WhatsApp des 5 meilleurs prospects");
+    expect(r.steps[0]!.businessIds).not.toContain(test);
+    expect(await count("select count(*) n from agency.outreach_messages where business_id = $1", [test])).toBe(0);
+    expect(JSON.stringify(r)).toMatch(/source de test/);
+    const mail = await ask("Prépare une campagne email pour mes prospects", { zone: "all" as ZoneSelection });
+    expect(mail.steps[0]!.businessIds).not.toContain(test);
+    expect(await count("select count(*) n from agency.outreach_messages where business_id = $1", [test])).toBe(0);
+  });
+});
+
 describe("assistant : campagne e-mail (autres zones) : préparation seulement", () => {
   it("prépare des brouillons e-mail pour les entreprises hors Afrique et déclare que la campagne n'est pas créée", async () => {
     const eu = await seedProspect(db, { name: "Hôtel Europe" });

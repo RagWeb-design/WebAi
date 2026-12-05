@@ -8,7 +8,7 @@ import type { ProspectingEnv } from "@/core/env";
 import { hashInput, type JobStep } from "@/core/jobs";
 import type { SqlClient } from "@/db/sql";
 import { processNextJob, type Handlers } from "@/runners/worker";
-import { loadCandidates, loadWhatsAppProspects, type Candidate } from "./data";
+import { countTestProspects, loadCandidates, loadWhatsAppProspects, type Candidate } from "./data";
 import { planEmailCampaign, EXCLUSION_LABEL, DEFAULT_DAILY_LIMIT } from "./email-plan";
 import { interpret, type InterpretContext, type Intent, type Interpretation } from "./intents";
 import { ACTION_CLASS, CLASS_LABEL, classOf, planNeedsConfirmation, type ActionClass } from "./policy";
@@ -153,9 +153,16 @@ async function draftsFor(deps: OrchestratorDeps, req: AssistantRequest, idx: num
   return { done, blocked, jobIds };
 }
 
+/** Candidats à un contact. Les données de TEST (source `fixture`) sont écartées : elles ne deviennent jamais des contacts réels. */
 async function pickCandidates(deps: OrchestratorDeps, i: Intent, previousIds: readonly string[]): Promise<Candidate[]> {
   const scope = i.params.scope === "previous" && previousIds.length > 0 ? "ids" : i.params.scope === "new" ? "new" : "best";
-  return loadCandidates(deps.db, { scope, ids: previousIds, limit: 200 });
+  const all = await loadCandidates(deps.db, { scope, ids: previousIds, limit: 200 });
+  return all.filter((c) => !c.isTest);
+}
+
+async function testDataNotice(deps: OrchestratorDeps): Promise<ResultCard[]> {
+  const n = await countTestProspects(deps.db);
+  return n > 0 ? [{ type: "notice", tone: "info", text: `${n} entreprise(s) proviennent de la source de test (données fictives) : elles sont exclues de toute préparation de contact et ne sont jamais traitées comme de vrais prospects.` }] : [];
 }
 
 async function prepareWhatsApp(deps: OrchestratorDeps, i: Intent, req: AssistantRequest, idx: number, prev: readonly string[], paid: boolean): Promise<StepResult> {
@@ -168,7 +175,7 @@ async function prepareWhatsApp(deps: OrchestratorDeps, i: Intent, req: Assistant
   const wanted = Math.max(1, Math.min(MAX_DRAFTS_PER_REQUEST, i.params.count ?? 20));
   const batch = todo.slice(0, wanted);
   const notAfrica = all.length - africa.length;
-  const cards: ResultCard[] = [{ type: "links", links: [{ label: "Ouvrir la liste de prospection WhatsApp", href: "/outreach/whatsapp" }] }];
+  const cards: ResultCard[] = [{ type: "links", links: [{ label: "Ouvrir la liste de prospection WhatsApp", href: "/outreach/whatsapp" }] }, ...(await testDataNotice(deps))];
   if (batch.length === 0) {
     return step(i.kind, { status: africa.length === 0 ? "blocked" : "done", title, cards, summary: africa.length === 0
       ? `Aucune entreprise d'Afrique à contacter par WhatsApp parmi ${all.length} prospect(s)${notAfrica > 0 ? ` (${notAfrica} relèvent du mode e-mail ou d'un pays à qualifier)` : ""}.`
@@ -204,6 +211,7 @@ async function prepareEmail(deps: OrchestratorDeps, i: Intent, req: AssistantReq
     { label: "Éligibles", value: String(plan.eligible.length), note: `réparties sur ${plan.days} jour(s), ${plan.dailyLimit}/jour au plus` }, { label: "Exclus", value: String(plan.excluded.length) },
     { label: "Brouillons préparés", value: String(r.done.length) }, { label: "Refusés par Outreach", value: String(r.blocked.length) },
   ] }];
+  cards.push(...(await testDataNotice(deps)));
   if (byReason.size > 0) cards.push({ type: "list", title: "Pourquoi certaines entreprises sont exclues", rows: [...byReason].map(([label, n]) => ({ title: label, badge: String(n), tone: "neutral" as const })) });
   cards.push({ type: "notice", tone: "warn", text: `La campagne n'est PAS créée et aucun e-mail ne partira : l'enregistrement des campagnes (activation explicite, historique, désabonnements) demande de nouvelles tables, et aucun fournisseur d'envoi d'e-mails n'est connecté. Les brouillons sont dans Outreach, à relire. Volume prévu à l'activation : ${DEFAULT_DAILY_LIMIT} e-mails par jour au plus.` });
   cards.push({ type: "links", links: [{ label: "Relire les brouillons dans Outreach", href: "/outreach" }] });
