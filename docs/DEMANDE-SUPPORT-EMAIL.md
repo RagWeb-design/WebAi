@@ -4,6 +4,18 @@ Objectif : obtenir **par écrit** si une première approche B2B à faible volume
 
 Fournisseurs visés : **Amazon SES** (support AWS ; la demande d'accès « production » pose déjà ces questions) et **Brevo** (second fournisseur, offre gratuite à 300 e-mails/jour avec pied de page Brevo). Mailgun peut remplacer Brevo avec le même texte.
 
+## Ce qui est déjà rempli, et les 4 champs qui restent à vous
+Déjà intégrés dans les deux messages (d'après le fonctionnement réel de WebAI) : cas d'usage B2B, volumes (40/jour, 2 par domaine et par jour), origine des adresses (génériques, sources publiques ou outil de recherche, aucune liste achetée), pied de page (identité, adresse postale, désinscription), traitement des oppositions, validation humaine, absence de relance automatique, questions précises à poser.
+
+| Champ | À remplir | Pourquoi je ne le connais pas |
+|---|---|---|
+| `[AGENCY NAME]` / `[NOM DE L'AGENCE]` | nom de votre agence | `OUTREACH_AGENCY_NAME` est volontairement vide jusqu'à votre confirmation |
+| `[SUBDOMAIN]` | sous-domaine d'envoi prévu (par exemple `mail.votredomaine.com`) | aucun domaine n'est configuré ni acheté |
+| `[YOUR NAME]` | votre nom de signataire | `OUTREACH_SENDER_NAME` est vide |
+| `[CONTACT EMAIL]` | adresse où recevoir la réponse | information personnelle : je ne la connais pas et ne l'utilise jamais |
+
+Où l'envoyer : par le **canal de support de chaque fournisseur** (formulaire d'assistance AWS ou demande d'accès production SES ; centre d'aide Brevo). Il peut exiger un compte existant : si c'est le cas, ne créez pas de compte payant ; le compte gratuit suffit pour poser la question.
+
 Avant d'envoyer : remplacez les champs entre `[crochets]` par vos informations réelles. Restez exact : ne décrivez pas autre chose que ce que WebAI fait réellement (voir « Ce que WebAI fait »). Une description inexacte pourrait faire suspendre le compte plus tard.
 
 ## Ce que WebAI fait, ou fera avant le premier envoi (à reprendre fidèlement)

@@ -4,7 +4,9 @@ import { loadIntegrationsConfig } from "@/integrations/config";
 import { EventsQuotaLedger, QuotaGuard, type QuotaUsage, type UsageRow } from "@/integrations/quota";
 import { quotaRules } from "@/integrations/rules";
 import { Badge } from "@/components/ui/badge";
-import { Notice } from "@/components/ui/notice";
+import { FlashNotices, Notice } from "@/components/ui/notice";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { testConnection } from "./actions";
 import { PageHeader, Section } from "@/components/ui/page";
 import { countTodo, evaluateReadiness, type ReadinessStatus } from "@/workspace/readiness";
 
@@ -33,7 +35,9 @@ async function loadUsage(): Promise<{ usage: QuotaUsage[]; history: UsageRow[]; 
   }
 }
 
-export default async function ConfigurationPage() {
+export default async function ConfigurationPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  const icfg = loadIntegrationsConfig(process.env);
   const sections = evaluateReadiness(process.env);
   const loaded = await loadUsage();
   const usage = loaded?.usage ?? null;
@@ -46,6 +50,7 @@ export default async function ConfigurationPage() {
         title="Configuration"
         description="Ce qui est réellement configuré et ce qui reste à décider avant que la plateforme soit opérationnelle. Les valeurs se définissent dans les variables d'environnement du serveur ; aucune clé n'est affichée ici."
       />
+      <FlashNotices ok={sp.ok} error={sp.error} />
       <Notice tone={todo === 0 ? "ok" : "warn"}>{todo === 0 ? "Tous les éléments à renseigner le sont." : `${todo} élément(s) à renseigner. Aucune valeur n'est inventée : tant qu'elle manque, la fonction concernée reste limitée ou désactivée.`}</Notice>
       <Section id="cfg-quotas" title="Consommation des offres gratuites" hint="Plafonds de WebAI, plus bas que les offres gratuites. Atteint : arrêt propre, rien n'est facturé.">
         {usage === null ? <Notice tone="warn">Compteurs indisponibles pour le moment.</Notice> : (
@@ -86,6 +91,13 @@ export default async function ConfigurationPage() {
               </li>
             ))}
           </ul>
+          {((s.id === "assistant" && icfg.llm.apiKeyPresent) || (s.id === "hunter" && icfg.hunter.apiKeyPresent)) && (
+            <form action={testConnection} className="flex flex-wrap items-center gap-3">
+              <input type="hidden" name="service" value={s.id === "assistant" ? "groq" : "hunter"} />
+              <SubmitButton pendingLabel="Test en cours…">Tester la connexion {s.id === "assistant" ? "Groq" : "Hunter"}</SubmitButton>
+              <span className="text-xs text-[var(--muted)]">{s.id === "assistant" ? "Liste les modèles disponibles pour votre clé (aucune génération)." : "Lit le compteur de crédits (gratuit, aucun crédit consommé)."} La clé n&apos;est jamais affichée.</span>
+            </form>
+          )}
         </Section>
       ))}
     </div>

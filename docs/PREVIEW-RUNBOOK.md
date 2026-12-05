@@ -34,6 +34,19 @@ Retour arrière : supprimer `PROSPECTOR_PROVIDER` (retour automatique à la sour
 
 Rappels de politique : instance publique, une requête à la fois, User-Agent identifié, aucune nouvelle tentative immédiate, usage commercial intensif déconseillé par l'instance (volume volontairement minimal).
 
+## 2 bis. Tester sur le Preview sans communiquer le mot de passe
+
+**Pourquoi une authentification humaine est indispensable (constat vérifié).** Toute l'application est fermée par une porte d'accès propre à WebAI (`src/proxy.ts`, identifiants Basic). Les identifiants sont des variables Vercel de type *Sensitive* : l'API Vercel ne renvoie jamais leur valeur, **même à moi**, et seul vous la connaissez. Le lien de partage Vercel que j'utilise pour joindre un déploiement ne franchit que la protection *Vercel Authentication* : sur le Preview, il s'arrête sur la réponse 401 « Authentification requise » de la porte de WebAI (constaté sur `703a995`). Il n'existe donc aucun moyen légitime pour moi de naviguer sur le Preview sans ces identifiants, sauf à **ouvrir une deuxième entrée** dans l'application (point suivant), ce que je ne fais pas sans décision de votre part : ce serait un affaiblissement de la protection.
+
+**Trois voies, de la plus sûre à la plus intrusive :**
+| Voie | Principe | Statut |
+|---|---|---|
+| **C. Test réel depuis l'environnement d'exécution** | le même code (assistant → Prospector → Overpass), la même configuration (plafond 5, cache 7 jours), contre le **vrai** Overpass, avec une base locale ; ne touche ni le Preview ni Supabase | préparé : `REAL_OSM=1 npx vitest run tests/real-osm.test.ts` ; en attente de l'ouverture réseau (voir `docs/BILAN-TESTS.md`) |
+| **A. Test humain sur le Preview** (recommandée pour la dernière vérification) | **vous** ouvrez le Preview dans **votre** navigateur (vous saisissez vous-même vos identifiants ; rien n'est communiqué), puis suivez le protocole du § 2 ; ensuite `/configuration` affiche les compteurs et l'historique réels | 👤 à faire, 5 minutes |
+| **B. Auto-test signé temporaire** | une route unique, active seulement si `SELFTEST_ENABLED=true`, authentifiée par signature HMAC (même principe que la route de tâche planifiée), avec un secret que je génère et pose en *Sensitive* sans jamais l'afficher ; elle lance le seul scénario OSM et renvoie un rapport sans données ; supprimée après usage | **non construite** : nécessite votre autorisation explicite (nouvelle surface d'authentification) |
+
+**Ce que vous lisez à la fin du test humain (voie A)** : sur `/configuration`, « Consommation » doit afficher `5 / 5` pour les requêtes OpenStreetMap après les 5 recherches distinctes, « Historique » une ligne `overpass` par jour, et la 6e recherche une étape « Impossible actuellement ». Envoyez-moi ces chiffres (ou une capture) : aucun mot de passe n'est nécessaire.
+
 ## 3. Activation de Groq (quand vous aurez créé le compte et la clé)
 **Vous créez le compte et la clé ; la clé ne se saisit que dans Vercel (Preview, type Sensitive), jamais dans une conversation ni dans git.** Aucun moyen de paiement : si un écran en demande un, arrêtez-vous.
 | Variable | Valeur |
@@ -43,10 +56,12 @@ Rappels de politique : instance publique, une requête à la fois, User-Agent id
 | `ASSISTANT_LLM_MODEL` | un modèle listé dans **votre** console Groq (aucun modèle n'est codé en dur) |
 | `ASSISTANT_LLM_ENABLED` | `true` (dernière variable à poser) |
 | `ASSISTANT_LLM_DAILY_REQUESTS` / `ASSISTANT_LLM_DAILY_TOKENS` | facultatifs ; défauts 150 / 60 000, bornés par le code |
+**Vérifier la clé sans la montrer** : sur `/configuration`, le bouton « Tester la connexion Groq » (visible dès que la clé est posée, même avant `ASSISTANT_LLM_ENABLED`) liste les modèles disponibles pour votre clé (aide au choix de `ASSISTANT_LLM_MODEL`) ; aucune génération, 1 requête comptée.
+
 Dans la console Groq : activer « zero data retention » (paramètres de données). Tests : une commande simple (« Trouve 5 restaurants à Conakry ») **ne consomme aucun quota** ; une demande libre consomme 1 requête ; au-delà du plafond ou en cas de panne : retour aux règles avec explication. Retour arrière : `ASSISTANT_LLM_ENABLED=false`.
 
 ## 4. Activation de Hunter (quand vous aurez créé le compte gratuit et la clé)
-Variables Preview : `HUNTER_API_KEY` (secret), `HUNTER_ENABLED=true`, facultatif `HUNTER_MONTHLY_CREDITS_CAP` (défaut 40, maximum 50). Ensuite, sur la fiche d'un prospect (`/outreach/<id>`), le bloc « Trouver l'e-mail » affiche les crédits du mois et un bouton ; **chaque recherche exige votre clic**, une par prospect et par 24 h, et se bloque d'elle-même si le plafond est atteint. Retour arrière : `HUNTER_ENABLED=false`.
+**Vérifier la clé sans la montrer** : bouton « Tester la connexion Hunter » sur `/configuration` (visible dès que la clé est posée) : lit le compteur de crédits (gratuit, aucun crédit consommé). Variables Preview : `HUNTER_API_KEY` (secret), `HUNTER_ENABLED=true`, facultatif `HUNTER_MONTHLY_CREDITS_CAP` (défaut 40, maximum 50). Ensuite, sur la fiche d'un prospect (`/outreach/<id>`), le bloc « Trouver l'e-mail » affiche les crédits du mois et un bouton ; **chaque recherche exige votre clic**, une par prospect et par 24 h, et se bloque d'elle-même si le plafond est atteint. Retour arrière : `HUNTER_ENABLED=false`.
 
 ## 5. Assistant, tâches longues et file de travaux
 Aucun second moteur n'a été créé. L'interpréteur à **règles** reste synchrone pour les actions rapides ; l'appel au modèle, s'il est activé, est un seul appel court (8 s maximum, 20 s au plus) dans la requête, avec repli sur les règles. Toute tâche longue (recherche, audit, génération, préparation de messages) passe **uniquement** par la file existante `agency.jobs` (`agency.enqueue_job` puis le runner existant) : c'est déjà le cas de toutes les actions de l'assistant. Le bouton Hunter est un appel externe unique et court, pas une tâche longue.
