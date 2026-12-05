@@ -6,7 +6,7 @@ function loaders() {
   const launches: unknown[] = [];
   const l: ChromiumLoaders = {
     playwright: async () => ({ chromium: { launch: async (o) => { launches.push(o); return { fake: true } as never; } } }),
-    sparticuz: async () => ({ args: ["--single-process"], executablePath: async () => "/tmp/chromium" }),
+    sparticuz: async () => ({ args: ["--single-process", "--disable-web-security", "--allow-running-insecure-content", "--disable-site-isolation-trials", "--no-sandbox"], executablePath: async () => "/tmp/chromium" }),
   };
   return { l, launches };
 }
@@ -17,10 +17,20 @@ describe("launchChromium", () => {
     await launchChromium({}, l);
     expect(launches).toEqual([{ headless: true }]);
   });
-  it("CHROMIUM_PROVIDER=sparticuz : arguments et exécutable du paquet serverless", async () => {
+  it("CHROMIUM_PROVIDER=sparticuz : exécutable du paquet serverless, sans les arguments qui désactivent les protections du navigateur", async () => {
     const { l, launches } = loaders();
     await launchChromium({ CHROMIUM_PROVIDER: "sparticuz" }, l);
-    expect(launches).toEqual([{ headless: true, args: ["--single-process"], executablePath: "/tmp/chromium" }]);
+    expect(launches).toEqual([{ headless: true, args: ["--single-process", "--no-sandbox", "--disable-dev-shm-usage"], executablePath: "/tmp/chromium" }]);
+  });
+  it("CHROMIUM_DEBUG=1 : les messages du navigateur sont activés dans les journaux ; sinon l'environnement n'est pas modifié", async () => {
+    const before = process.env["DEBUG"];
+    try {
+      delete process.env["DEBUG"];
+      await launchChromium({}, loaders().l);
+      expect(process.env["DEBUG"]).toBeUndefined();
+      await launchChromium({ CHROMIUM_DEBUG: "1" }, loaders().l);
+      expect(process.env["DEBUG"]).toBe("pw:browser");
+    } finally { if (before === undefined) delete process.env["DEBUG"]; else process.env["DEBUG"] = before; }
   });
   it("le paquet serverless n'est pas chargé quand il n'est pas demandé", async () => {
     let loaded = false;

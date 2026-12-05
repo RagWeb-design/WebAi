@@ -263,7 +263,7 @@ export class PlaywrightSiteBrowser implements SiteBrowser {
       }
       return { ok: true, reason: null, checks, screenshots: shots, metrics };
     } catch (e) {
-      return { ok: false, reason: `Navigateur indisponible ou en erreur : ${(e as Error).message.slice(0, 200)}`, checks, screenshots: shots, metrics };
+      return { ok: false, reason: `Navigateur indisponible ou en erreur : ${(e as Error).message.slice(0, 800)}`, checks, screenshots: shots, metrics };
     } finally {
       await site?.close().catch(() => undefined);
     }
