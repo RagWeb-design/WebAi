@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
 import { CLASSIFICATION_LABEL_FR, PRIORITY_LABEL_FR, type Classification, type PriorityLevel } from "@/agents/website-auditor/types";
 import { getAppDb } from "@/db/app-db";
 import { runPendingAudits } from "./actions";
+import { AuditList } from "./audit-list";
 import { getStats, listAudits, type Filters } from "./data";
-import { ClassChip, PriorityChip, frDate } from "./ui";
 
 export const dynamic = "force-dynamic";
 
@@ -131,56 +130,7 @@ export default async function AuditorPage({ searchParams }: { searchParams: Prom
                 : "Aucun audit. Les audits apparaissent ici dès que le Prospector a enregistré des prospects : lancez une recherche dans Prospector."}
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--line)" }}>
-            <table className="w-full min-w-[56rem] text-left text-sm">
-              <thead style={{ background: "var(--surface)", color: "var(--muted)" }}>
-                <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">Entreprise</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Site</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Résultat</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Note</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Priorité commerciale</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Analysé le</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id} className="border-t align-top" style={{ borderColor: "var(--line)" }}>
-                    <td className="px-3 py-3">
-                      <Link href={`/auditor/${r.id}`} className="font-medium underline-offset-2 hover:underline">
-                        {r.name}
-                      </Link>
-                      <div className="text-xs" style={{ color: "var(--muted)" }}>
-                        {r.city ?? "ville inconnue"}, {SECTOR_LABEL_FR[r.sector as Sector] ?? r.sector}
-                      </div>
-                    </td>
-                    <td className="max-w-[14rem] truncate px-3 py-3" title={r.url ?? undefined}>
-                      {r.url ? r.url.replace(/^https?:\/\//, "") : <span style={{ color: "var(--muted)" }}>aucun</span>}
-                    </td>
-                    <td className="px-3 py-3">
-                      <ClassChip value={r.classification} />
-                    </td>
-                    <td className="px-3 py-3 tabular-nums">
-                      {r.overall === null ? (
-                        <span style={{ color: "var(--muted)" }}>non notée</span>
-                      ) : (
-                        <>
-                          <strong>{r.overall}</strong>
-                          <span style={{ color: "var(--muted)" }}> / 100</span>
-                        </>
-                      )}
-                    </td>
-                    <td className="px-3 py-3">
-                      <PriorityChip value={r.priority} />
-                    </td>
-                    <td className="px-3 py-3 text-xs tabular-nums" style={{ color: "var(--muted)" }}>
-                      {frDate(r.fetchedAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <AuditList rows={rows} />
         )}
         <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>
           {rows.length} résultat(s), triés par priorité commerciale puis par note croissante.

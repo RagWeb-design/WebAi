@@ -60,6 +60,21 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
         </p>
       )}
 
+      <nav aria-label="Sections du rapport" className="-mt-4 flex flex-wrap gap-2 text-sm">
+        {[
+          { href: "#site", label: "Notes" },
+          { href: "#priority", label: "Priorité" },
+          { href: "#findings", label: `Problèmes (${a.findings.length})` },
+          ...(evidence ? [{ href: "#evidence", label: "Preuves" }] : []),
+          ...(limitations.length > 0 ? [{ href: "#limits", label: "Limites" }] : []),
+          { href: "#history", label: "Historique" },
+        ].map((l) => (
+          <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center rounded-md border px-3 font-medium" style={{ borderColor: "var(--line)" }}>
+            {l.label}
+          </a>
+        ))}
+      </nav>
+
       <section aria-labelledby="site" className="grid gap-6 border-y py-6 md:grid-cols-[16rem_1fr]" style={{ borderColor: "var(--line)" }}>
         <div>
           <h2 id="site" className="text-sm" style={{ color: "var(--muted)" }}>
@@ -223,7 +238,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
           </h2>
           <details className="mt-2 rounded-lg border p-4 text-sm" style={{ borderColor: "var(--line)" }}>
             <summary className="cursor-pointer font-medium">Ce que l&apos;auditeur a réellement lu</summary>
-            <dl className="mt-3 grid gap-2">
+            <dl className="mt-3 grid min-w-0 gap-2 break-words [&>*]:min-w-0">
               <div><dt className="text-xs" style={{ color: "var(--muted)" }}>Titre de la page</dt><dd>{evidence.title ?? "(aucun)"}</dd></div>
               <div>
                 <dt className="text-xs" style={{ color: "var(--muted)" }}>Titres principaux (H1) : {evidence.h1Count}</dt>
@@ -236,7 +251,9 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
               <div><dt className="text-xs" style={{ color: "var(--muted)" }}>Début du texte ({evidence.wordCount} mots)</dt><dd>{evidence.textExcerpt || "(aucun texte)"}</dd></div>
               <div>
                 <dt className="text-xs" style={{ color: "var(--muted)" }}>Rendu et empreinte du HTML reçu</dt>
-                <dd>{evidence.renderMode} (JavaScript non exécuté), SHA-256 {evidence.htmlSha256 ?? "inconnue"}</dd>
+                <dd>
+                  {evidence.renderMode} (JavaScript non exécuté), SHA-256 <span className="break-all font-mono text-xs">{evidence.htmlSha256 ?? "inconnue"}</span>
+                </dd>
               </div>
             </dl>
           </details>
