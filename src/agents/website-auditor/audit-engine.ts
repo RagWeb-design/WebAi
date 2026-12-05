@@ -1,8 +1,11 @@
+import { createHash } from "node:crypto";
 import { classifyWebPresence } from "../prospector/normalize";
 import type { BrowserAnalyzer } from "./browser";
 import type {
   BrowserOutcome, CrawledPage, DetectionErrorKind, DetectionResult, LinkCheckResult, PsiResult, SiteCapture,
 } from "./capture";
+import { buildPageEvidence, renderModeOf } from "./evidence";
+import { linkRootFindings, positiveVerdictBlock } from "./finding-roots";
 import { parseHtml, resolveWebUrl } from "./html";
 import { keyPageKind } from "./keypages";
 import type { PsiProvider } from "./psi";
@@ -296,8 +299,12 @@ function finish(capture: SiteCapture, started: number, now: () => number, extraF
   if (overall.score === null && capture.home) {
     capture.limitations.push("Éléments vérifiables insuffisants pour attribuer une note globale : analyse jugée impossible, le site n'est pas noté comme mauvais.");
   }
-  const findings = sortFindings([...extraFindings, ...Object.values(categories).flatMap((c) => c.findings)]);
-  const classification = classify(capture.detection, overall.score, findings, overall.confidence);
+  const wordCount = capture.home?.facts.wordCount ?? null;
+  // Les constats dérivés d'un même fait sont reliés (aucun n'est retiré) pour ne pas compter plusieurs fois un même problème.
+  const findings = linkRootFindings(sortFindings([...extraFindings, ...Object.values(categories).flatMap((c) => c.findings)]), wordCount);
+  const classification = classify(capture.detection, overall.score, findings, overall.confidence, wordCount);
+  const blocked = positiveVerdictBlock(findings, wordCount);
+  if (blocked !== null && overall.score !== null && overall.score >= 70 && overall.confidence !== "low") capture.limitations.push(blocked);
   // Un verdict « analyse impossible » n'est jamais accompagné d'une note : la note calculée est conservée à titre d'information technique.
   const withheldScore = classification === "UNREACHABLE" || classification === "NO_WEBSITE" ? overall.score : null;
   if (withheldScore !== null) overall.score = null;
@@ -309,12 +316,13 @@ function finish(capture: SiteCapture, started: number, now: () => number, extraF
     sitemap: capture.sitemap,
     linkCheck: { checked: capture.linkCheck.checked, broken: capture.linkCheck.broken, skippedReason: capture.linkCheck.skippedReason },
     stylesheets: capture.stylesheets,
-    pages: capture.home ? [capture.home, ...capture.pages].map((p) => ({ url: p.finalUrl, status: p.status, words: p.facts.wordCount, htmlBytes: p.htmlBytes.decoded, ttfbMs: p.timings?.ttfbMs ?? null })) : [],
+    pages: capture.home ? [capture.home, ...capture.pages].map((p) => ({ url: p.finalUrl, status: p.status, words: p.facts.wordCount, htmlBytes: p.htmlBytes.decoded, htmlSha256: p.htmlSha256 ?? null, ttfbMs: p.timings?.ttfbMs ?? null })) : [],
     browser: b.ok
       ? { ok: true, loadMs: b.result.loadMs, resourceCount: b.result.resources.length, totalBytes: b.result.resources.reduce((a, r) => a + r.bytes, 0), blockedRequests: b.result.blockedRequests,
           viewports: b.result.viewports.map((v) => ({ label: v.label, width: v.width, scrollWidth: v.scrollWidth, horizontalOverflow: v.horizontalOverflow })) }
       : { ok: false, reason: b.reason, message: b.message },
     psi: capture.psi,
+    ...(capture.home ? { evidence: buildPageEvidence(capture.home, renderModeOf(capture)) } : {}),
     javascriptExecuted: false,
     ...(capture.snapshot ? { snapshot: { mode: "local_snapshot", files: capture.snapshot.files } } : {}),
     limitations: capture.limitations,
@@ -365,7 +373,7 @@ function detectionFindings(d: DetectionResult): Finding[] {
 // ---------- étapes d'observation ----------
 
 function toPage(r: Extract<FetchResult, { ok: true }>, html: string): CrawledPage {
-  return { url: r.url, finalUrl: r.finalUrl, status: r.status, facts: parseHtml(html), headers: r.headers, truncated: r.truncated, htmlBytes: r.bytes, timings: r.timings, ...(r.snapshot ? { snapshot: r.snapshot } : {}) };
+  return { url: r.url, finalUrl: r.finalUrl, status: r.status, facts: parseHtml(html), headers: r.headers, truncated: r.truncated, htmlBytes: r.bytes, htmlSha256: createHash("sha256").update(r.body).digest("hex"), timings: r.timings, ...(r.snapshot ? { snapshot: r.snapshot } : {}) };
 }
 
 function pickKeyPages(home: CrawledPage, base: URL): { kind: NonNullable<ReturnType<typeof keyPageKind>>; url: string }[] {

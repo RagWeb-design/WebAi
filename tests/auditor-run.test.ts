@@ -71,7 +71,7 @@ describe("Website Auditor : tâches d'audit du Prospector", () => {
     expect(await count("select count(*) n from agency.audits")).toBe(13);
     // chaque prospect est « analysé »
     expect(await count("select count(*) n from agency.businesses where status = 'analyzed'")).toBe(13);
-    expect(await count("select count(*) n from agency.scores where formula_version = 'priority-1.0.0'")).toBe(13);
+    expect(await count("select count(*) n from agency.scores where formula_version = 'priority-1.1.0'")).toBe(13);
 
     const byClass = Object.fromEntries((await db.query<{ classification: string; n: string }>("select classification, count(*) n from agency.audits group by 1")).rows.map((r) => [r.classification, Number(r.n)]));
     // 10 sans site (dont une page Facebook seule), 3 avec un domaine fictif qui n'existe pas (.example)
@@ -125,7 +125,7 @@ describe("Website Auditor : résultats enregistrés", () => {
     await drain(makeAgent({ options: { maxPages: 2 } }));
     const a = (await db.query<Record<string, unknown>>("select * from agency.audits where business_id = $1", [id])).rows[0]!;
     expect(["POOR", "NEEDS_IMPROVEMENT"]).toContain(a["classification"]);
-    expect(a["rubric_version"]).toBe("audit-rubric-1.0.0");
+    expect(a["rubric_version"]).toBe("audit-rubric-1.1.0");
     expect(a["https"]).toBe(true);
     expect(Number(a["overall_score"])).toBeGreaterThanOrEqual(0);
     expect(Number(a["obsolescence_score"])).toBe(100 - Number(a["overall_score"]));

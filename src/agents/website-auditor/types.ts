@@ -34,6 +34,11 @@ export interface Finding {
   evidence: string;
   recommendation: string;
   confidence: Confidence;
+  /**
+   * Présent seulement sur un constat DÉRIVÉ : identifiant du constat principal dont il découle (voir finding-roots.ts).
+   * Le constat reste affiché ; il n'est simplement plus compté comme un problème supplémentaire. Absent des anciens audits.
+   */
+  rootId?: string;
 }
 
 export interface CheckOutcome {

@@ -34,7 +34,7 @@ Prospector → prospect enregistré + tâche `audit`
 Le « design » est mesuré par des indicateurs objectifs. La qualité visuelle ne se calcule pas : la capture d'écran
 reste à regarder par un humain avant tout message.
 
-## Notation (grille `audit-rubric-1.0.0`)
+## Notation (grille `audit-rubric-1.1.0`)
 
 | Catégorie | Poids |
 |---|---|
@@ -68,8 +68,27 @@ reste à regarder par un humain avant tout message.
 
 Un verdict positif exige des preuves : avec une confiance faible, l'analyse est jugée impossible plutôt que « bonne ».
 
-**Priorité commerciale** (indépendante de la note, formule `priority-1.0.0`) : score d'opportunité de 0 à 100 =
-base selon la classification (aucun site 90, très insuffisant 80, à améliorer 50 + 5 par problème majeur ou critique
+**Verrous contre un verdict positif trompeur** (grille 1.1.0). Même avec une note ≥ 70, un site n'est ni `GOOD` ni
+`EXCELLENT` (il devient `NEEDS_IMPROVEMENT`) dans deux cas :
+
+- **page quasi vide** : moins de 50 mots **et** au moins deux constats graves qui en découlent (pas de H1, de menu, de
+  structure, d'appel à l'action, de coordonnées…). Une page courte mais bien construite n'est pas concernée ;
+- **trop de problèmes graves distincts** : 3 problèmes majeurs ou critiques indépendants ou plus.
+
+**Faits racines.** Plusieurs constats peuvent n'être que les conséquences d'un même fait (page quasi vide ; « aucun
+téléphone » est contenu dans « aucun moyen de contact »). Le constat dérivé reste affiché dans le rapport avec la mention
+« Conséquence de … » (champ `rootId` dans `problems`), mais il compte pour **un seul** problème dans la priorité
+commerciale et dans les verrous ci-dessus. Les problèmes indépendants (title, méta-description, HTTPS…) ne sont jamais
+regroupés. Code : `src/agents/website-auditor/finding-roots.ts`.
+
+**Preuves conservées** (`tech.evidence`, aucun champ de base de données supplémentaire) : titre de la page, textes des H1
+et leur nombre réel, plan des titres (40 entrées au plus), 300 premiers caractères du texte, SHA-256 du HTML reçu, mode
+de rendu (`static_html_browser_no_js`, `static_html` ou `local_snapshot`, JavaScript jamais exécuté). Textes normalisés
+(caractères invisibles retirés, espaces repliés, NFC) et plafonnés : environ 10 Ko au maximum. Code : `evidence.ts`.
+Les audits antérieurs à la grille 1.1.0 ne sont jamais recalculés et n'ont pas ces preuves.
+
+**Priorité commerciale** (indépendante de la note, formule `priority-1.1.0`) : score d'opportunité de 0 à 100 =
+base selon la classification (aucun site 90, très insuffisant 80, à améliorer 50 + 5 par problème DISTINCT majeur ou critique
 jusqu'à 70, bon 20, excellent 5, site cassé constaté 70, analyse impossible 15), moins 25 sans moyen de contact public,
 moins 10 si le secteur est incertain, plus 5 avec un téléphone public. Seuils : ≥ 80 très élevée, ≥ 60 élevée,
 ≥ 35 moyenne, sinon faible. Les raisons sont enregistrées et affichées.

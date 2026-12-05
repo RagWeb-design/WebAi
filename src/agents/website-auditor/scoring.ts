@@ -1,4 +1,5 @@
 import type { DetectionResult, SiteCapture } from "./capture";
+import { countDistinctSerious, positiveVerdictBlock } from "./finding-roots";
 import { performanceChecks } from "./checks/performance";
 import { designChecks } from "./checks/design";
 import { mobileChecks } from "./checks/mobile";
@@ -14,8 +15,10 @@ import {
  * Règle d'or : un contrôle « unknown » (non vérifiable) est EXCLU du calcul. Il ne devient jamais une mauvaise note.
  */
 
-export const RUBRIC_VERSION = "audit-rubric-1.0.0";
-export const PRIORITY_FORMULA_VERSION = "priority-1.0.0";
+/** 1.1.0 : verrous de classification (page quasi vide, problèmes graves distincts). Les audits 1.0.0 déjà enregistrés ne sont jamais recalculés. */
+export const RUBRIC_VERSION = "audit-rubric-1.1.0";
+/** 1.1.0 : un fait racine et ses constats dérivés comptent pour un seul problème. */
+export const PRIORITY_FORMULA_VERSION = "priority-1.1.0";
 
 export const CATEGORY_WEIGHTS: Record<CategoryId, number> = { design: 25, mobile: 20, performance: 20, seo: 15, trust: 20 };
 /** Une catégorie n'est notée que si au moins 40 % de ses poids ont pu être vérifiés. */
@@ -83,7 +86,7 @@ export function sortFindings(findings: Finding[]): Finding[] {
 
 const UNREACHABLE_STATUSES = new Set(["unreachable", "http_error", "blocked_robots", "blocked_destination", "not_html"]);
 
-export function classify(detection: DetectionResult, overall: number | null, findings: Finding[], confidence: Confidence = "high"): Classification {
+export function classify(detection: DetectionResult, overall: number | null, findings: Finding[], confidence: Confidence = "high", wordCount: number | null = null): Classification {
   if (detection.status === "no_website" || detection.status === "social_only") return "NO_WEBSITE";
   if (UNREACHABLE_STATUSES.has(detection.status) || overall === null) return "UNREACHABLE";
   let cls: Classification = overall >= 85 ? "EXCELLENT" : overall >= 70 ? "GOOD" : overall >= 45 ? "NEEDS_IMPROVEMENT" : "POOR";
@@ -92,6 +95,8 @@ export function classify(detection: DetectionResult, overall: number | null, fin
   if ((cls === "EXCELLENT" || cls === "GOOD") && confidence === "low") return "UNREACHABLE";
   // Un problème critique (site non sécurisé, non indexable, sans viewport) empêche de dire qu'un site est « performant ».
   if ((cls === "EXCELLENT" || cls === "GOOD") && findings.some((f) => f.severity === "critical")) cls = "NEEDS_IMPROVEMENT";
+  // Une page quasi vide, ou accablée de problèmes graves distincts, n'est pas « bonne » même si les contrôles vérifiables sont réussis.
+  if ((cls === "EXCELLENT" || cls === "GOOD") && positiveVerdictBlock(findings, wordCount) !== null) cls = "NEEDS_IMPROVEMENT";
   return cls;
 }
 
@@ -107,7 +112,11 @@ export function commercialPriority(args: {
   const { classification, detection, findings, subject } = args;
   const reasons: string[] = [];
   let score: number;
-  const serious = findings.filter((f) => f.severity === "critical" || f.severity === "major").length;
+  // Un fait racine et ses constats dérivés comptent pour UN problème (le détail reste dans le rapport).
+  const serious = countDistinctSerious(findings);
+  const seriousTotal = findings.filter((f) => f.severity === "critical" || f.severity === "major").length;
+  const grouped = seriousTotal - serious;
+  const regroupe = grouped > 0 ? `, ${grouped} constat(s) dérivé(s) regroupé(s) avec un problème principal` : "";
 
   switch (classification) {
     case "NO_WEBSITE":
@@ -116,11 +125,11 @@ export function commercialPriority(args: {
       break;
     case "POOR":
       score = 80;
-      reasons.push(`Site très insuffisant, ${serious} problème(s) majeur(s) ou critique(s).`);
+      reasons.push(`Site très insuffisant, ${serious} problème(s) distinct(s) majeur(s) ou critique(s)${regroupe}.`);
       break;
     case "NEEDS_IMPROVEMENT":
       score = 50 + Math.min(20, 5 * serious); // seuls les sites très insuffisants ou absents atteignent « très élevée »
-      reasons.push(`Plusieurs problèmes constatés (${serious} majeur(s) ou critique(s)).`);
+      reasons.push(`Plusieurs problèmes constatés (${serious} problème(s) distinct(s) majeur(s) ou critique(s)${regroupe}).`);
       break;
     case "GOOD":
       score = 20;

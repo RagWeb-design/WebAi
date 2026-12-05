@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
+import type { PageEvidence } from "@/agents/website-auditor/evidence";
 import { CLASSIFICATION_LABEL_FR, type Finding } from "@/agents/website-auditor/types";
 import { STATUS_LABEL_FR, type LeadStatus } from "@/core/status";
 import { getAppDb } from "@/db/app-db";
@@ -23,6 +24,8 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
   const b = a.business;
   const grouped = SEVERITY_ORDER.map((sev) => ({ sev, items: a.findings.filter((f) => f.severity === sev) })).filter((g) => g.items.length > 0);
   const limitations = a.technical.limitations ?? [];
+  // Absent des audits antérieurs à la grille 1.1.0 : rien n'est affiché dans ce cas.
+  const evidence = (a.technical["evidence"] ?? null) as PageEvidence | null;
   const shots = Object.fromEntries(a.screenshots.map((s) => [s.viewport, s]));
 
   return (
@@ -200,6 +203,11 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
                       <span style={{ color: "var(--muted)" }}>Recommandation : </span>
                       {f.recommendation}
                     </p>
+                    {f.rootId && (
+                      <p className="text-xs" style={{ color: "var(--muted)" }}>
+                        Conséquence de : {a.findings.find((x) => x.id === f.rootId)?.title ?? f.rootId} (compté comme un seul problème).
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -207,6 +215,33 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
           ))}
         </div>
       </section>
+
+      {evidence && (
+        <section aria-labelledby="evidence">
+          <h2 id="evidence" className="text-lg font-semibold">
+            Preuves relevées sur la page d&apos;accueil
+          </h2>
+          <details className="mt-2 rounded-lg border p-4 text-sm" style={{ borderColor: "var(--line)" }}>
+            <summary className="cursor-pointer font-medium">Ce que l&apos;auditeur a réellement lu</summary>
+            <dl className="mt-3 grid gap-2">
+              <div><dt className="text-xs" style={{ color: "var(--muted)" }}>Titre de la page</dt><dd>{evidence.title ?? "(aucun)"}</dd></div>
+              <div>
+                <dt className="text-xs" style={{ color: "var(--muted)" }}>Titres principaux (H1) : {evidence.h1Count}</dt>
+                <dd>{evidence.h1.length > 0 ? evidence.h1.join(" | ") : "(aucun)"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs" style={{ color: "var(--muted)" }}>Plan des titres ({evidence.outlineTotal})</dt>
+                <dd>{evidence.outline.length > 0 ? evidence.outline.map((h) => `H${h.level} ${h.text}`).join(" › ") : "(aucun)"}</dd>
+              </div>
+              <div><dt className="text-xs" style={{ color: "var(--muted)" }}>Début du texte ({evidence.wordCount} mots)</dt><dd>{evidence.textExcerpt || "(aucun texte)"}</dd></div>
+              <div>
+                <dt className="text-xs" style={{ color: "var(--muted)" }}>Rendu et empreinte du HTML reçu</dt>
+                <dd>{evidence.renderMode} (JavaScript non exécuté), SHA-256 {evidence.htmlSha256 ?? "inconnue"}</dd>
+              </div>
+            </dl>
+          </details>
+        </section>
+      )}
 
       {limitations.length > 0 && (
         <section aria-labelledby="limits">

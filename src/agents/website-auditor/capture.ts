@@ -43,6 +43,8 @@ export interface CrawledPage {
   headers: Record<string, string>;
   truncated: boolean;
   htmlBytes: { transferred: number; decoded: number };
+  /** SHA-256 (hexadécimal) du HTML reçu après décompression : preuve que l'analyse porte bien sur ce contenu. */
+  htmlSha256?: string;
   /** Null en mode instantané local (aucune mesure réseau). */
   timings: { ttfbMs: number; totalMs: number } | null;
   /** Provenance du fichier importé (mode instantané local uniquement). */
