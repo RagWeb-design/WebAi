@@ -152,7 +152,7 @@ describe("migration 12 : garde des messages — qui peut-on contacter ?", () => 
     expect(await errorOf(() => insertMessage(db, id, { kind: "follow_up" }))).toMatch(/no_prior_contact/); // validé ≠ envoyé
     await h.markSent(first, null);
     for (let i = 1; i <= 3; i++) {
-      const f = await insertMessage(db, id, { kind: "follow_up", body: `Relance ${i}. Si vous ne souhaitez pas être recontacté, dites-le-moi simplement : je ne vous écrirai plus.` });
+      const f = await insertMessage(db, id, { kind: "follow_up", body: `Relance ${["une", "deux", "trois"][i - 1]}. Si vous ne souhaitez pas être recontacté, dites-le-moi simplement : je ne vous écrirai plus.` });
       expect((await h.validateMessage(f, null)).ok, `relance ${i}`).toBe(true);
       expect((await h.markSent(f, null)).ok).toBe(true);
     }
@@ -276,8 +276,8 @@ describe("migration 12 : relances programmées, annulées d'elles-mêmes", () =>
     f = await readerFor(db).followups(id);
     expect(f.map((x) => x.sequenceNo)).toEqual([1, 2]);
     expect(new Date(f[1]!.dueAt).getTime() - Date.now()).toBeGreaterThan(6 * 86_400_000);
-    await send(id, { kind: "follow_up", variant: "professional", body: "Relance 2. Si vous ne souhaitez pas être recontacté, dites-le-moi simplement : je ne vous écrirai plus." });
-    await send(id, { kind: "follow_up", variant: "detailed", body: "Relance 3. Si vous ne souhaitez pas être recontacté, dites-le-moi simplement : je ne vous écrirai plus." });
+    await send(id, { kind: "follow_up", variant: "professional", body: "Relance deux. Si vous ne souhaitez pas être recontacté, dites-le-moi simplement : je ne vous écrirai plus." });
+    await send(id, { kind: "follow_up", variant: "detailed", body: "Relance trois. Si vous ne souhaitez pas être recontacté, dites-le-moi simplement : je ne vous écrirai plus." });
     expect((await readerFor(db).followups(id)).map((x) => x.sequenceNo)).toEqual([1, 2, 3]); // pas de quatrième
   });
 

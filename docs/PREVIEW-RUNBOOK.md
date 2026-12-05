@@ -14,7 +14,7 @@
 | `/outreach`, fiche d'un prospect | non-régression (messages, validations) |
 
 ## 2. Test contrôlé OpenStreetMap (à très faible volume)
-**Préparation seulement : ne rien modifier dans Vercel avant votre accord explicite.** Variables à définir ensuite dans Vercel, environnement **Preview** uniquement (aucun secret) :
+**État : CONFIGURÉ sur Preview (2026-12-05), avec votre autorisation.** Variables posées dans Vercel, environnement **Preview**, branche `deployment/vercel-production` (aucun secret ; `OSM_CONTACT_URL` volontairement non renseignée : aucune adresse inventée) :
 
 | Variable | Valeur du test |
 |---|---|
