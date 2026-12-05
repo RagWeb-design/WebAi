@@ -15,13 +15,17 @@ export interface OutgoingEmail {
   postalAddress: string;
   /** Clé d'idempotence : un même envoi ne part jamais deux fois. */
   idempotencyKey: string;
+  /** Base d'envoi : `consent` (réponse à une demande, accord préalable) ou `prospecting` (première approche, défaut). Certains fournisseurs interdisent la seconde. */
+  basis?: "consent" | "prospecting";
 }
 
-export type SendOutcome = { ok: true; providerMessageId: string } | { ok: false; reason: "disabled" | "invalid" | "duplicate"; detail: string };
+export type SendOutcome = { ok: true; providerMessageId: string } | { ok: false; reason: "disabled" | "invalid" | "duplicate" | "quota" | "policy" | "provider_error"; detail: string };
 
 export interface EmailSender {
   readonly name: string;
   readonly canSend: boolean;
+  /** Faux si la politique d'utilisation du fournisseur interdit la prospection à froid : `send` refuse alors toute base « prospecting ». */
+  readonly allowsColdOutreach: boolean;
   send(mail: OutgoingEmail): Promise<SendOutcome>;
 }
 
@@ -47,6 +51,7 @@ export function validateOutgoing(m: OutgoingEmail): string[] {
 export class DisabledEmailSender implements EmailSender {
   readonly name = "disabled";
   readonly canSend = false;
+  readonly allowsColdOutreach = false;
   async send(): Promise<SendOutcome> {
     return { ok: false, reason: "disabled", detail: "L'envoi d'e-mails est désactivé : aucun fournisseur n'est connecté." };
   }
@@ -56,6 +61,7 @@ export class DisabledEmailSender implements EmailSender {
 export class RecordingEmailSender implements EmailSender {
   readonly name = "recording";
   readonly canSend = true;
+  readonly allowsColdOutreach = true;
   readonly sent: OutgoingEmail[] = [];
   private readonly keys = new Set<string>();
   async send(mail: OutgoingEmail): Promise<SendOutcome> {
@@ -68,5 +74,5 @@ export class RecordingEmailSender implements EmailSender {
   }
 }
 
-/** Le seul émetteur disponible aujourd'hui. */
+/** Émetteur par défaut : refuse tout. L'émetteur Resend (src/integrations/resend.ts) n'est construit que par `createResendSender`, jamais ici. */
 export const createEmailSender = (): EmailSender => new DisabledEmailSender();

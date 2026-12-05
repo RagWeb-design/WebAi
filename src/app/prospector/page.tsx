@@ -85,7 +85,7 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
 
       <FlashNotices error={sp.error} ok={sp.ok && last ? `Recherche terminée : ${last.counters.created ?? 0} nouveau(x), ${last.counters.duplicates ?? 0} doublon(s), ${last.counters.suppressed ?? 0} exclu(s), ${last.counters.invalid ?? 0} invalide(s), ${last.counters.errors ?? 0} erreur(s).` : undefined} />
 
-      <Section id="launch" title="Lancer une recherche" actions={<Badge>source : {paid ? "Google Places (payant)" : "données de test fictives"}</Badge>}>
+      <Section id="launch" title="Lancer une recherche" actions={<Badge>source : {paid ? "Google Places (payant)" : provider === "openstreetmap" ? "OpenStreetMap (gratuit)" : "données de test fictives"}</Badge>}>
         <Card>
           <form action={launchSearch} className="grid gap-4 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end">
             <label className="grid gap-1.5 text-sm font-medium">
@@ -166,6 +166,7 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
           </div>
         </form>
 
+        {businesses.rows.some((b) => b.source === "openstreetmap") && <p className="text-xs text-[var(--muted)]">Données d&apos;entreprises © les contributeurs d&apos;OpenStreetMap, licence ODbL.</p>}
         {businesses.rows.length === 0 ? (
           <EmptyState title={filtered ? "Aucun prospect ne correspond à ces filtres" : "Aucun prospect pour l'instant"}>
             {filtered ? "Modifiez ou réinitialisez les filtres." : "Lancez une recherche ci-dessus : les prospects trouvés apparaîtront ici."}

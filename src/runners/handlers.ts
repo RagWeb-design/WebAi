@@ -64,7 +64,7 @@ export function buildProspectingHandlers(opts: HandlerOptions): { handlers: Hand
     hosting: { settings: { enabled: env.PUBLISHER_HOSTING_ENABLED, providerId: env.PUBLISHER_HOSTING_PROVIDER ?? null } }, // aucun fournisseur n'existe : refusé
   });
   const handlers: Handlers = {
-    discover: new ProspectorAgent({ db, provider: createProvider(env), maxResultsCap: env.PROSPECTOR_MAX_RESULTS_PER_RUN }),
+    discover: new ProspectorAgent({ db, provider: createProvider(env, { db }), maxResultsCap: env.PROSPECTOR_MAX_RESULTS_PER_RUN }),
     audit: new WebsiteAuditorAgent({
       db,
       browser,

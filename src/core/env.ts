@@ -71,7 +71,12 @@ const prospectingSchema = z.object({
   OUTREACH_SENDER_NAME: z.preprocess(emptyToUndefined, z.string().max(80).optional()),
   DATABASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   GOOGLE_PLACES_API_KEY: z.preprocess(emptyToUndefined, z.string().min(10).optional()),
-  PROSPECTOR_PROVIDER: z.preprocess(emptyToUndefined, z.enum(["fixture", "google_places"]).default("fixture")),
+  PROSPECTOR_PROVIDER: z.preprocess(emptyToUndefined, z.enum(["fixture", "google_places", "openstreetmap"]).default("fixture")),
+  // OpenStreetMap (Overpass), GRATUIT : plafonds et cache. Instance(s) publique(s) à politique d'usage équitable ; liste d'instances séparées par des virgules (https).
+  OVERPASS_ENDPOINTS: z.preprocess(emptyToUndefined, z.string().max(400).optional()),
+  OVERPASS_DAILY_REQUEST_CAP: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(100).default(20)),
+  OVERPASS_CACHE_DAYS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(60).default(7)),
+  OSM_CONTACT_URL: z.preprocess(emptyToUndefined, z.string().url().max(200).optional()),
   PROSPECTOR_MAX_RESULTS_PER_RUN: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(200).default(40)),
 });
 

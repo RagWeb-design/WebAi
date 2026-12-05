@@ -23,7 +23,7 @@ describe("état de préparation : rien d'inventé", () => {
 
   it("une clé secrète n'est JAMAIS renvoyée, seulement signalée présente", () => {
     const secret = "sk_live_TRES_SECRETE_123456789";
-    const env = { EMAIL_API_KEY: secret, GOOGLE_PLACES_API_KEY: secret, PROSPECTOR_PROVIDER: "google_places", ASSISTANT_LLM_PROVIDER: "x", ASSISTANT_LLM_API_KEY: secret };
+    const env = { RESEND_API_KEY: secret, HUNTER_API_KEY: secret, GOOGLE_PLACES_API_KEY: secret, PROSPECTOR_PROVIDER: "google_places", ASSISTANT_LLM_PROVIDER: "groq", ASSISTANT_LLM_API_KEY: secret, ASSISTANT_LLM_ENABLED: "true", ASSISTANT_LLM_MODEL: "modele-test", HUNTER_ENABLED: "true", EMAIL_SENDING_ENABLED: "true" };
     expect(JSON.stringify(evaluateReadiness(env))).not.toContain(secret);
     expect(item(env, "email_key").status).toBe("manual");
     expect(item(env, "prospector_source").status).toBe("ok");
@@ -32,11 +32,40 @@ describe("état de préparation : rien d'inventé", () => {
   it("source Google Places sans clé : à renseigner ; adresses invalides refusées ; l'envoi reste désactivé même tout configuré", () => {
     expect(item({ PROSPECTOR_PROVIDER: "google_places" }, "prospector_source").status).toBe("todo");
     expect(item({ EMAIL_FROM_ADDRESS: "pas-un-mail" }, "email_from").status).toBe("todo");
-    const full = { EMAIL_PROVIDER: "resend", EMAIL_API_KEY: "k".repeat(20), EMAIL_FROM_ADDRESS: "a@exemple.test", EMAIL_REPLY_TO: "b@exemple.test", OUTREACH_POSTAL_ADDRESS: "1 rue Test" };
+    const full = { EMAIL_PROVIDER: "resend", RESEND_API_KEY: "k".repeat(20), EMAIL_FROM_ADDRESS: "a@exemple.test", EMAIL_REPLY_TO: "b@exemple.test", OUTREACH_POSTAL_ADDRESS: "1 rue Test" };
     expect(item(full, "email_from").status).toBe("ok");
     expect(item(full, "email_provider").status).toBe("manual");
-    expect(item(full, "email_sending").status).toBe("off");
+    expect(item(full, "email_sending").status).toBe("off"); // interrupteur EMAIL_SENDING_ENABLED absent
     expect(item({ EMAIL_PROVIDER: "inconnu" }, "email_provider").status).toBe("todo");
+  });
+});
+
+describe("architecture gratuite : états affichés", () => {
+  const key = "k".repeat(20);
+  it("OpenStreetMap : source réelle gratuite avec plafond et cache ; Google reste signalé comme payant", () => {
+    const osm = item({ PROSPECTOR_PROVIDER: "openstreetmap", OVERPASS_DAILY_REQUEST_CAP: "30" }, "prospector_source");
+    expect(osm).toMatchObject({ status: "ok", value: "OpenStreetMap / Overpass (gratuit)" });
+    expect(osm.detail).toMatch(/30 requêtes par jour/);
+    expect(item({ PROSPECTOR_PROVIDER: "google_places", GOOGLE_PLACES_API_KEY: key }, "prospector_source").value).toMatch(/PAYANT/);
+    expect(item({}, "overpass_policy").status).toBe("manual");
+  });
+  it("modèle de langage : désactivé par défaut ; clé sans interrupteur = à renseigner ; tout présent = ok (aucun modèle codé en dur)", () => {
+    expect(item({}, "assistant_llm")).toMatchObject({ status: "off" });
+    const partial = item({ ASSISTANT_LLM_API_KEY: key }, "assistant_llm");
+    expect(partial.status).toBe("todo");
+    expect(partial.detail).toMatch(/ASSISTANT_LLM_ENABLED/);
+    expect(partial.detail).toMatch(/ASSISTANT_LLM_MODEL/);
+    expect(item({ ASSISTANT_LLM_PROVIDER: "groq", ASSISTANT_LLM_API_KEY: key, ASSISTANT_LLM_MODEL: "m", ASSISTANT_LLM_ENABLED: "true" }, "assistant_llm").status).toBe("ok");
+  });
+  it("Hunter : désactivé par défaut, plafond borné à 50 affiché", () => {
+    expect(item({}, "hunter").status).toBe("off");
+    const on = item({ HUNTER_API_KEY: key, HUNTER_ENABLED: "true", HUNTER_MONTHLY_CREDITS_CAP: "999" }, "hunter");
+    expect(on).toMatchObject({ status: "ok" });
+    expect(on.value).toMatch(/50 crédits\/mois/);
+  });
+  it("Resend : la politique sur la prospection à froid est affichée ; l'envoi reste désactivé sans interrupteur", () => {
+    expect(item({}, "email_policy").detail).toMatch(/interdit la prospection à froid/);
+    expect(item({}, "email_sending").status).toBe("off");
   });
 });
 

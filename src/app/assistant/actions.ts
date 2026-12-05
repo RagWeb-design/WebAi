@@ -12,6 +12,11 @@ import { asRole } from "@/db/role-client";
 import { buildProspectingHandlers } from "@/runners/handlers";
 import { startProspectingRunner } from "@/runners/prospecting";
 import { processNextJob } from "@/runners/worker";
+import { loadIntegrationsConfig } from "@/integrations/config";
+import { createLlmProvider } from "@/integrations/llm/openai-compatible";
+import { createAssistantInterpreter } from "@/integrations/llm/interpreter";
+import { EventsQuotaLedger, QuotaGuard } from "@/integrations/quota";
+import { quotaRules } from "@/integrations/rules";
 import { runAssistant } from "@/workspace/orchestrator";
 import type { AssistantReply } from "@/workspace/types";
 import { ZONE_IDS, countryName, zoneOfCountry, type ZoneSelection } from "@/workspace/zones";
@@ -44,9 +49,13 @@ export async function askAssistant(input: AskInput): Promise<AssistantReply> {
     const { handlers, close } = buildProspectingHandlers({ db: prospecting, env: runner.env });
     try {
       const code = p.countryCode?.toUpperCase();
+      // Interprète : règles d'abord ; modèle de langage GRATUIT seulement s'il est explicitement activé et sous quota (sinon : règles seules, comportement inchangé).
+      const cfg = loadIntegrationsConfig(process.env);
+      const interpreter = createAssistantInterpreter({ provider: createLlmProvider(cfg.llm), guard: new QuotaGuard(new EventsQuotaLedger(prospecting), quotaRules(cfg, runner.env.OVERPASS_DAILY_REQUEST_CAP)), maxOutputTokens: cfg.llm.maxOutputTokens, timeoutMs: cfg.llm.timeoutMs });
       return await runAssistant(
         { db: prospecting, env: runner.env, handlers, allowedSteps: runner.allowedSteps },
         { requestId: p.requestId, text: p.text, zone: p.zone, country: code && countryName(code) ? { code, name: countryName(code)! } : null, contextBusinessId: p.contextBusinessId ?? null, confirmed: p.confirmed === true },
+        interpreter,
       );
     } finally {
       await close();

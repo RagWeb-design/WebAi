@@ -30,7 +30,13 @@ export interface IntentParams {
   businessName?: string;
 }
 export interface Intent { kind: IntentKind; params: IntentParams; text: string }
-export interface Interpretation { raw: string; intents: Intent[]; understood: boolean }
+export interface Interpretation {
+  raw: string; intents: Intent[]; understood: boolean;
+  /** D'où vient l'interprétation : règles (défaut) ou modèle de langage. */
+  source?: "rules" | "llm";
+  /** Explication honnête à afficher (quota atteint, modèle indisponible, question de précision). */
+  note?: string;
+}
 export interface InterpretContext { zone?: ZoneSelection; country?: { code: string; name: string } | null }
 export interface Interpreter { interpret(text: string, ctx?: InterpretContext): Interpretation }
 
