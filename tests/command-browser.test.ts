@@ -85,6 +85,8 @@ describe("phase 1 : super administrateur, bureau (1280 px) et mobile (390 px)", 
 
   it("le tableau de bord n'affiche aucun chiffre inventé : les compteurs correspondent à la base fictive, les finances viennent des paiements confirmés", async () => {
     const { page, close } = await open("/command-center", 1280);
+    // l'écran de chargement (loading.tsx) peut encore être affiché à l'événement « load » : on attend le contenu réel
+    await page.getByRole("heading", { level: 1, name: /Centre de contrôle de l'agence/ }).first().waitFor({ state: "visible", timeout: 60_000 });
     const text = await page.locator("main, body").first().innerText();
     expect(text).toMatch(/Chiffre d'affaires encaissé/);
     expect(text).toMatch(/paiements confirmés/i);
