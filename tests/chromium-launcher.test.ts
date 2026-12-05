@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { launchChromium, type ChromiumLoaders } from "@/runners/chromium";
+import { launchChromium, releaseTarget, singleProcessMode, type ChromiumLoaders } from "@/runners/chromium";
 
 /** Choix du Chromium : celui de Playwright par défaut, celui de @sparticuz/chromium en serverless. Aucun navigateur n'est lancé. */
 function loaders() {
@@ -37,5 +37,25 @@ describe("launchChromium", () => {
     const { l } = loaders();
     await launchChromium({}, { ...l, sparticuz: async () => { loaded = true; return l.sparticuz(); } });
     expect(loaded).toBe(false);
+  });
+});
+
+describe("releaseTarget (mono-processus : ne rien fermer en cours de route)", () => {
+  const closable = () => { let closed = 0; return { close: async () => { closed += 1; }, get closed() { return closed; } }; };
+  it("ferme normalement avec le Chromium de Playwright", async () => {
+    const t = closable();
+    await releaseTarget(t, {});
+    expect(t.closed).toBe(1);
+    expect(singleProcessMode({})).toBe(false);
+  });
+  it("ne ferme rien avec le Chromium serverless (fermer une page y fait planter le navigateur)", async () => {
+    const t = closable();
+    await releaseTarget(t, { CHROMIUM_PROVIDER: "sparticuz" });
+    expect(t.closed).toBe(0);
+    expect(singleProcessMode({ CHROMIUM_PROVIDER: "sparticuz" })).toBe(true);
+  });
+  it("tolère une cible absente ou une fermeture en erreur", async () => {
+    await expect(releaseTarget(null, {})).resolves.toBeUndefined();
+    await expect(releaseTarget({ close: async () => { throw new Error("déjà fermé"); } }, {})).resolves.toBeUndefined();
   });
 });

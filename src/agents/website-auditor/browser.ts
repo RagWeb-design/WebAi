@@ -1,5 +1,5 @@
 import type { Browser, BrowserContext, Route } from "playwright-core"; // types seulement : le module n'est chargé qu'au lancement (absent des fonctions Vercel)
-import { launchChromium } from "@/runners/chromium";
+import { launchChromium, openScopedContext, singleProcessMode } from "@/runners/chromium";
 import type { BrowserOutcome, BrowserResult, ResourceEntry, ViewportMetrics } from "./capture";
 import type { FetchSuccess, SafeFetcher } from "./safe-fetch";
 import type { ScreenshotStore } from "./screenshots";
@@ -174,9 +174,9 @@ export class PlaywrightAnalyzer implements BrowserAnalyzer {
   }
 
   async analyze(input: BrowserInput): Promise<BrowserOutcome> {
-    let browser: Browser;
+    let browser: Browser | null;
     try {
-      browser = await this.getBrowser();
+      browser = singleProcessMode() ? null : await this.getBrowser(); // mono-processus : un navigateur dédié par format d'écran
     } catch (e) {
       return { ok: false, reason: "unavailable", message: `Chromium indisponible : ${(e as Error).message.split("\n")[0]}` };
     }
@@ -240,12 +240,14 @@ export class PlaywrightAnalyzer implements BrowserAnalyzer {
     try {
       for (const vp of VIEWPORTS) {
         if (Date.now() > deadline) return { ok: false, reason: "timeout", message: "Délai global d'analyse du rendu dépassé." };
+        let scoped: Awaited<ReturnType<typeof openScopedContext>> | null = null;
         let context: BrowserContext | null = null;
         try {
-          context = await browser.newContext({
+          scoped = await openScopedContext(browser, {
             viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.isMobile, javaScriptEnabled: false, serviceWorkers: "block", acceptDownloads: false,
             locale: "fr-FR", deviceScaleFactor: 1, userAgent: input.fetcher.userAgent,
           });
+          context = scoped.context;
           await context.route("**/*", handle);
           const page = await context.newPage();
           page.setDefaultTimeout(this.pageTimeoutMs);
@@ -266,14 +268,14 @@ export class PlaywrightAnalyzer implements BrowserAnalyzer {
             screenshots.push({ viewport: vp.label, path, bytes: buf.length });
           }
         } finally {
-          await context?.close().catch(() => undefined);
+          await scoped?.release();
         }
       }
     } catch (e) {
       const msg = (e as Error).message.split("\n")[0] ?? "erreur";
       const timeout = /timeout|Timeout/.test(msg);
       // Un navigateur planté est relancé à l'audit suivant.
-      if (!browser.isConnected()) this.browser = null;
+      if (browser && !browser.isConnected()) this.browser = null;
       return { ok: false, reason: timeout ? "timeout" : "error", message: timeout ? "Délai de chargement de la page dépassé." : `Erreur du navigateur : ${msg}` };
     }
 

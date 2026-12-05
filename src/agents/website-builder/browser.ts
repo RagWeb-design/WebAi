@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Browser, BrowserContext, Page } from "playwright-core"; // types seulement : le module n'est chargé qu'au lancement (absent des fonctions Vercel)
-import { launchChromium } from "@/runners/chromium";
+import { launchChromium, openScopedContext, releaseTarget, singleProcessMode } from "@/runners/chromium";
 import type { ScreenshotStore } from "../website-auditor/screenshots";
 import type { Check } from "./validate";
 import type { RenderMode, SiteFile } from "./render";
@@ -152,15 +152,16 @@ export class PlaywrightSiteBrowser implements SiteBrowser {
     let site: Awaited<ReturnType<typeof serve>> | null = null;
     const deadline = Date.now() + input.timeoutMs;
     try {
-      const browser = await this.launch();
+      const browser = singleProcessMode() ? null : await this.launch(); // mono-processus : un navigateur dédié par format d'écran
       site = await serve(input.files);
       const pagesList = input.files.filter((f) => f.path.endsWith(".html")).map((f) => f.path).sort((a, b) => (a === "index.html" ? -1 : b === "index.html" ? 1 : a.localeCompare(b)));
 
       for (const vp of VIEWPORTS) {
         if (Date.now() > deadline) { add(`responsive.${vp.label}`, "responsive", "skipped", "Budget de temps épuisé : vérification non faite."); continue; }
-        const ctx: BrowserContext = await browser.newContext({
+        const scoped = await openScopedContext(browser, {
           viewport: { width: vp.width, height: vp.height }, isMobile: vp.mobile, hasTouch: vp.mobile, deviceScaleFactor: 1, serviceWorkers: "block", acceptDownloads: false, locale: "fr-FR",
         });
+        const ctx: BrowserContext = scoped.context;
         const foreign: string[] = [];
         await ctx.route("**/*", (route) => {
           if (route.request().url().startsWith(site!.origin)) return route.continue();
@@ -210,7 +211,7 @@ export class PlaywrightSiteBrowser implements SiteBrowser {
                   const p2 = await ctx.newPage();
                   const r2 = await p2.goto(new URL(h, `${site.origin}/index.html`).toString(), { waitUntil: "domcontentloaded", timeout: 10_000 });
                   if (!r2 || r2.status() !== 200 || !(await p2.title())) navOk = false;
-                  await p2.close();
+                  await releaseTarget(p2);
                 }
                 add("navigation.links", "navigation", navOk ? "pass" : "fail", navOk ? `${hrefs.length} entrée(s) de menu mènent à une page valide.` : "Une entrée de menu mène à une page absente.", path);
                 // navigation au clavier : le premier élément atteint est le lien d'évitement
@@ -242,7 +243,7 @@ export class PlaywrightSiteBrowser implements SiteBrowser {
               if ((e as Error).name === "ScreenshotStoreError") throw e; // panne d'infrastructure : remontée, pas un défaut du site
               add("navigation.interaction", "navigation", "fail", `Interaction impossible (${vp.label}) : ${(e as Error).message.split("\n")[0]!.slice(0, 120)}`, path);
             }
-            await page.close();
+            await releaseTarget(page);
           }
           if (overflowPages === 0) add(`responsive.${vp.label}`, "responsive", "pass", `Aucun débordement horizontal à ${vp.width} px sur ${pagesList.length} page(s).`);
           if (brokenImgs > 0) add(`images.rendered.${vp.label}`, "images", "fail", `${brokenImgs} image(s) non affichée(s).`);
@@ -253,7 +254,7 @@ export class PlaywrightSiteBrowser implements SiteBrowser {
           add(`navigation.responses.${vp.label}`, "navigation", badStatus.length === 0 ? "pass" : "fail", badStatus.length === 0 ? "Toutes les ressources répondent." : `Réponses en erreur : ${[...new Set(badStatus)].slice(0, 3).join(", ")}.`);
           add(`security.no-foreign-requests.${vp.label}`, "security", foreign.length === 0 ? "pass" : "fail", foreign.length === 0 ? "Aucune requête vers un serveur tiers." : `Requêtes tierces bloquées : ${foreign.slice(0, 2).join(", ")}.`);
         } finally {
-          await ctx.close().catch(() => undefined);
+          await scoped.release();
         }
       }
       const home = metrics.filter((m) => m.viewport === "desktop")[0];
