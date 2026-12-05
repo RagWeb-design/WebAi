@@ -2,6 +2,8 @@
 
 Statut : **études + préparations hors-ligne**. Aucune dépense, aucun abonnement, aucune migration, aucun envoi réel, aucun déploiement Production.
 
+Les tableaux comparatifs à jour (sources de données, modèles de langage, fournisseurs d'e-mails) sont dans `docs/COMPARATIFS.md`.
+
 ## Fiabilité des informations de ce document
 
 | Marque | Sens |

@@ -81,6 +81,21 @@ Un seul administrateur ; la zone se choisit dans l'interface. Coût (table, poli
 | Rôle utilisé par l'assistant | Décider : écriture des exécutions par `app_prospecting` (bornée) ; conversations par `app_admin` |
 | Pas de suivi de version distant des migrations | Vérifier l'état avec `list_migrations` avant d'appliquer |
 
-## 4. Décision demandée
+## 4. `assistant_runs` : SQL préparé en local (autorisation reçue)
 
-Autorisez-vous la **préparation locale** (fichier SQL + tests, **sans exécution distante**) de la phase 1 (`assistant_runs`) ? Les phases suivantes (e-mail) attendent le choix du fournisseur.
+Autorisation : préparation et examen **locaux** uniquement. **Aucune exécution distante, aucune migration, aucune modification Supabase.**
+
+- Fichier : `supabase/proposed/20261201000018_assistant_runs.sql`. Il est volontairement **hors de `supabase/migrations`** : aucun outil de migration (locale ou distante) ne le voit tant qu'il n'est pas déplacé après votre feu vert.
+- Tests : `tests/assistant-runs-proposal.test.ts` (base locale PGlite, 7 tests) : idempotence atomique (`on conflict do nothing` : un seul gagnant), cycle de vie borné pour `app_prospecting` (colonnes modifiables limitées à `status, reply, job_ids, finished_at`, exécution terminée non rouvrable, pas de `user_id`, pas de `delete`), contraintes (texte ≤ 300, terminée ⇔ date de fin, réponse ≤ 256 Kio), `app_admin` seulement avec identité humaine, refus par défaut pour `anon`/`authenticated`/`service_role`, additif sans `drop`/`delete`.
+- Architecture retenue :
+  - `request_id` en clé primaire = verrou d'idempotence. Flux de l'orchestrateur (**non câblé** : le code ne change pas tant que la table n'existe pas à distance) : `insert … on conflict do nothing returning` → si une ligne est créée, la demande est exécutée puis la ligne est terminée (`status`, `reply`, `job_ids`, `finished_at`) ; sinon, on lit la ligne : `done/partial/failed` → rejouer `reply` ; `running` récent → « déjà en cours » ; `running` ancien (plantage) → la marquer `failed`, l'utilisateur relance avec un nouvel identifiant.
+  - `user_id` nul pour les exécutions de l'orchestrateur : cohérent avec le fait que `app_prospecting` n'a pas d'identité humaine (constat § 1).
+  - Les événements `assistant.run_*` restent écrits en parallèle (compatibilité, historique).
+  - `job_ids` est un tableau de références logiques vers `agency.jobs` (pas de clé étrangère : documenté).
+- Écarts volontaires avec la proposition de `WORKSPACE.md` : pas de `conversation_id` (conversations reportées), `user_id` nullable, colonne `text`/`zone` ajoutées (traçabilité), contraintes d'intégrité de cycle de vie, index partiel sur les exécutions en cours.
+- Risques résiduels : faible (table neuve). Une exécution `running` jamais terminée reste visible tant qu'elle n'est pas marquée `failed` : prévoir ce nettoyage côté application. Après autorisation, la mise en service sera : (1) déplacer le fichier dans `supabase/migrations`, (2) relancer les tests de migrations, (3) présenter le SQL final, (4) appliquer à distance seulement sur votre ordre exprès, un fichier à la fois.
+
+## 5. Décision demandée
+
+Valider l'architecture d'`assistant_runs` ci-dessus. L'application distante et le câblage du code restent à autoriser séparément.
+
