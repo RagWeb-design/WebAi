@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { GATE_HEADER, checkBasicAuth, gateToken, readAccessConfig } from "@/core/access";
+import { SELFTEST_PATH, verifySelftest } from "@/core/selftest-auth";
 import { TICK_HEADER_SIGNATURE, TICK_HEADER_TIMESTAMP, TICK_PATH, verifyTick } from "@/core/tick-auth";
 
 /**
@@ -19,7 +20,7 @@ export function proxy(req: NextRequest): NextResponse {
     if (production) return new NextResponse("Service indisponible : la protection d'accès n'est pas configurée.", { status: 503, headers: PLAIN });
     return NextResponse.next({ request: { headers } });
   }
-  // Appel planifié (pg_cron) : cette seule route, en POST, s'authentifie par signature HMAC horodatée (secret technique dédié, jamais le mot de passe d'accès) ;
+  // Appel planifié (pg_cron) : cette seule route, en POST, s'authentifie par signature HMAC horodatée (secret technique dédié, jamais le mot de passe d accès) ;
   // les identifiants Basic n'y sont pas acceptés, et la signature n'ouvre aucune autre route.
   if (req.nextUrl.pathname === TICK_PATH) {
     const verdict = verifyTick({
@@ -29,6 +30,17 @@ export function proxy(req: NextRequest): NextResponse {
     if (verdict !== "ok") return new NextResponse("Authentification requise.", { status: 401, headers: PLAIN });
     headers.set(GATE_HEADER, gateToken(cfg));
     return NextResponse.next({ request: { headers } });
+  }
+  // AUTO-TEST TEMPORAIRE (Preview seulement, supprimé après validation) : ce seul chemin, en GET, accepte une signature HMAC à usage unique.
+  // Hors des conditions (Preview, interrupteur, secret, expiration), le chemin retombe sur la garde ci-dessous comme toute autre route.
+  if (req.nextUrl.pathname === SELFTEST_PATH && req.nextUrl.searchParams.has("sig")) {
+    const sp = req.nextUrl.searchParams;
+    const verdict = verifySelftest({ env: process.env, method: req.method, path: req.nextUrl.pathname, step: sp.get("step"), n: sp.get("n"), timestamp: sp.get("ts"), signature: sp.get("sig"), remember: true });
+    if (verdict === "ok") {
+      headers.set(GATE_HEADER, gateToken(cfg));
+      return NextResponse.next({ request: { headers } });
+    }
+    if (verdict !== "disabled") return new NextResponse("Authentification requise.", { status: 401, headers: PLAIN });
   }
   if (!checkBasicAuth(req.headers.get("authorization"), cfg)) {
     return new NextResponse("Authentification requise.", { status: 401, headers: { ...PLAIN, "www-authenticate": 'Basic realm="AI Web Agency", charset="UTF-8"' } });
