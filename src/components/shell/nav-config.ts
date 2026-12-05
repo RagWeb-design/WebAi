@@ -1,4 +1,4 @@
-import { ClipboardCheck, Globe, Hammer, Handshake, House, LayoutDashboard, MessageSquareText, SearchCheck, Send, Telescope, Users, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, Globe, Hammer, Handshake, House, LayoutDashboard, MessageSquareText, SearchCheck, Send, Settings2, Telescope, Users, type LucideIcon } from "lucide-react";
 
 /** Navigation commune à toute la plateforme (barre latérale, rail tablette, tiroir mobile). Une seule source. */
 export interface NavItem {
@@ -32,7 +32,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/onboarding", label: "Onboarding", icon: ClipboardCheck },
     ],
   },
-  { label: "Administration", items: [{ href: "/command-center", label: "Centre de contrôle", icon: LayoutDashboard }] },
+  { label: "Administration", items: [{ href: "/command-center", label: "Centre de contrôle", icon: LayoutDashboard }, { href: "/configuration", label: "Configuration", icon: Settings2 }] },
 ];
 
 /** Les quatre destinations les plus utilisées au pouce ; la cinquième entrée ouvre le menu complet. */
