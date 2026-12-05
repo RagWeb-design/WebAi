@@ -4,6 +4,8 @@ import { getAppDb } from "@/db/app-db";
 import { runPendingAudits } from "./actions";
 import { AuditList } from "./audit-list";
 import { getStats, listAudits, type Filters } from "./data";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
 
 export const dynamic = "force-dynamic";
 
@@ -42,26 +44,21 @@ export default async function AuditorPage({ searchParams }: { searchParams: Prom
           </p>
         </div>
         <form action={runPendingAudits}>
-          <button
-            type="submit"
-            disabled={stats.pending === 0}
-            className="rounded-md px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-45"
-            style={{ background: "var(--accent)" }}
-          >
+          <SubmitButton variant="primary" disabled={stats.pending === 0}>
             {stats.pending === 0 ? "Aucune analyse en attente" : `Analyser les ${Math.min(stats.pending, 5)} prochains sites`}
-          </button>
+          </SubmitButton>
         </form>
       </header>
 
       {sp.error && (
-        <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
+        <UiNotice tone="error">
           {sp.error}
-        </p>
+        </UiNotice>
       )}
       {sp.ok && (
-        <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+        <UiNotice tone="ok">
           {sp.ok}
-        </p>
+        </UiNotice>
       )}
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-4" style={{ borderColor: "var(--line)" }}>
@@ -85,11 +82,11 @@ export default async function AuditorPage({ searchParams }: { searchParams: Prom
         <form method="get" className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,13rem)_minmax(0,11rem)_auto] sm:items-end">
           <label className="grid gap-1 text-sm">
             Rechercher
-            <input name="q" defaultValue={filters.q} placeholder="Nom, ville ou site" className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }} />
+            <input name="q" defaultValue={filters.q} placeholder="Nom, ville ou site" className="input w-full min-w-0" />
           </label>
           <label className="grid gap-1 text-sm">
             Classification
-            <select name="classification" defaultValue={filters.classification} className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }}>
+            <select name="classification" defaultValue={filters.classification} className="input w-full min-w-0">
               <option value="">Toutes</option>
               {CLASSES.map((c) => (
                 <option key={c} value={c}>
@@ -100,7 +97,7 @@ export default async function AuditorPage({ searchParams }: { searchParams: Prom
           </label>
           <label className="grid gap-1 text-sm">
             Priorité
-            <select name="priority" defaultValue={filters.priority} className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }}>
+            <select name="priority" defaultValue={filters.priority} className="input w-full min-w-0">
               <option value="">Toutes</option>
               {PRIOS.map((p) => (
                 <option key={p} value={p}>
@@ -110,9 +107,9 @@ export default async function AuditorPage({ searchParams }: { searchParams: Prom
             </select>
           </label>
           <div className="flex items-center gap-3">
-            <button type="submit" className="rounded-md border px-4 py-2 text-sm font-medium" style={{ borderColor: "var(--line)" }}>
+            <SubmitButton variant="secondary">
               Filtrer
-            </button>
+            </SubmitButton>
             {filtered && (
               <Link href="/auditor" className="text-sm underline" style={{ color: "var(--muted)" }}>
                 Réinitialiser

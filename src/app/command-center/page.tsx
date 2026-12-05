@@ -5,6 +5,7 @@ import type { JobStep } from "@/core/jobs";
 import { runTick } from "./actions";
 import { allowed, session } from "./data";
 import { Bars, Card, Denied, Notice, PageHeader, Section, Stat, StatGrid, border, btn, fmtDuration, fmtPct, frDate, money, muted } from "./ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -28,7 +29,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   ];
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <PageHeader title="Centre de contrôle de l'agence" actions={allowed(s, "tasks.control") ? <form action={runTick}><input type="hidden" name="back" value="/command-center" /><button type="submit" className={btn} style={border}>Lancer une passe de l&apos;orchestrateur</button></form> : null}>
+      <PageHeader title="Centre de contrôle de l'agence" actions={allowed(s, "tasks.control") ? <form action={runTick}><input type="hidden" name="back" value="/command-center" /><SubmitButton variant="secondary">Lancer une passe de l&apos;orchestrateur</SubmitButton></form> : null}>
         Vue d&apos;ensemble réelle : chaque chiffre est calculé sur les données des modules, rien n&apos;est simulé. L&apos;orchestrateur supervise la file existante ; il n&apos;exécute aucun agent et n&apos;envoie, ne paie, ne déploie rien.
       </PageHeader>
       <Notice ok={sp.ok} error={sp.error} />

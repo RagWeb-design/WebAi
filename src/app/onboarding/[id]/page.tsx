@@ -13,6 +13,9 @@ import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import * as A from "../actions";
 import { Confirm, DecisionChip, InfoChip, ResultChip, Section, SpecChip, StatusChip, TaskChip, border, btn, btnStrong, field, frDate, money, muted } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 const Hidden = ({ id }: { id: string }) => <input type="hidden" name="projectId" value={id} />;
@@ -24,12 +27,10 @@ const Problems = ({ title, items }: { title: string; items: string[] }) => items
   </div>
 );
 const Table = ({ head, children, min = "40rem" }: { head: string[]; children: React.ReactNode; min?: string }) => (
-  <div className="relative overflow-x-auto rounded-lg border" style={border}>
-    <table className="w-full text-left text-sm" style={{ minWidth: min }}>
+  <DataTable>
       <thead style={{ background: "var(--surface)", ...muted }}><tr>{head.map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
       <tbody>{children}</tbody>
-    </table>
-  </div>
+    </DataTable>
 );
 
 export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
@@ -71,12 +72,12 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         <nav aria-label="Sections" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">{toc.map(([a, l]) => <a key={a} href={`#${a}`} className="underline underline-offset-2">{l}</a>)}</nav>
       </header>
 
-      {sp.error && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">{sp.error}</p>}
-      {sp.ok && <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{sp.ok}</p>}
+      {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
+      {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
       {project.blockedReason && (
         <div role="alert" className="grid gap-2 rounded-md border border-rose-600/50 px-3 py-3 text-sm">
           <p><strong>Projet bloqué.</strong> {project.blockedReason}</p>
-          <form action={A.clearBlock} className="grid gap-2 sm:max-w-md"><Hidden id={id} /><Confirm text="J'ai corrigé la cause dans « Ventes » ; le contrat commercial sera revérifié." /><button type="submit" className={btn} style={border}>Lever le blocage</button></form>
+          <form action={A.clearBlock} className="grid gap-2 sm:max-w-md"><Hidden id={id} /><Confirm text="J'ai corrigé la cause dans « Ventes » ; le contrat commercial sera revérifié." /><SubmitButton variant="secondary">Lever le blocage</SubmitButton></form>
         </div>
       )}
 
@@ -90,14 +91,14 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         {contacts.length > 0 && <ul className="text-sm">{contacts.map((c) => <li key={c.id}>{c.name}{c.role ? ` (${c.role})` : ""} — {c.channel} : {c.value}{c.isPrimary ? " · principal" : ""}</li>)}</ul>}
         {!closed && (
           <div className="grid gap-4 lg:grid-cols-3">
-            <form action={A.setManager} className="grid gap-2"><Hidden id={id} /><label className="grid gap-1 text-sm">Responsable du projet<input name="name" defaultValue={project.managerName ?? ""} className={field} style={border} required minLength={2} /></label><button type="submit" className={btn} style={border}>Enregistrer</button></form>
+            <form action={A.setManager} className="grid gap-2"><Hidden id={id} /><label className="grid gap-1 text-sm">Responsable du projet<input name="name" defaultValue={project.managerName ?? ""} className={field} style={border} required minLength={2} /></label><SubmitButton variant="secondary">Enregistrer</SubmitButton></form>
             <form action={A.setDates} className="grid gap-2"><Hidden id={id} />
               <label className="grid gap-1 text-sm">Mise en production visée<input type="date" name="launchOn" defaultValue={project.targetLaunchOn ?? ""} className={field} style={border} /></label>
               <label className="grid gap-1 text-sm">Livraison visée<input type="date" name="deliveryOn" defaultValue={project.targetDeliveryOn ?? ""} className={field} style={border} /></label>
-              <button type="submit" className={btn} style={border}>Enregistrer les échéances</button></form>
+              <SubmitButton variant="secondary">Enregistrer les échéances</SubmitButton></form>
             <form action={A.setNeedsDatabase} className="grid gap-2"><Hidden id={id} />
               <label className="grid gap-1 text-sm">Le projet vendu exige une base de données ?<select name="value" defaultValue={String(project.needsDatabase)} className={field} style={border}><option value="false">Non (site statique)</option><option value="true">Oui (d&apos;après le devis accepté)</option></select></label>
-              <button type="submit" className={btn} style={border}>Enregistrer</button></form>
+              <SubmitButton variant="secondary">Enregistrer</SubmitButton></form>
           </div>
         )}
         <div className="grid gap-3 rounded-lg border p-4" style={border}>
@@ -107,12 +108,12 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <Problems title="Conditions non réunies (contrôlées par la base)" items={stepProblems} />
               <form action={A.transition} className="flex flex-wrap items-end gap-3"><Hidden id={id} /><input type="hidden" name="to" value={next} />
                 <Confirm text={`Je confirme le passage à « ${PROJECT_STATUS_LABEL[next]} ».`} />
-                <button type="submit" className={btnStrong} style={border} disabled={stepProblems.length > 0}>Passer à cette étape</button></form>
+                <SubmitButton variant="primary" disabled={stepProblems.length > 0}>Passer à cette étape</SubmitButton></form>
             </>
           ) : <p className="text-sm" style={muted}>Cycle de vie terminé.</p>}
-          <form action={A.prepare} className="flex flex-wrap gap-2"><Hidden id={id} /><input type="hidden" name="businessId" value={project.businessId} /><button type="submit" className={btn} style={border}>Relancer la préparation (agent)</button></form>
+          <form action={A.prepare} className="flex flex-wrap gap-2"><Hidden id={id} /><input type="hidden" name="businessId" value={project.businessId} /><SubmitButton variant="secondary">Relancer la préparation (agent)</SubmitButton></form>
           {!closed && (
-            <form action={A.cancelProject} className="grid gap-2 sm:max-w-lg"><Hidden id={id} /><label className="grid gap-1 text-sm">Annuler le projet — motif<input name="reason" className={field} style={border} required minLength={5} /></label><Confirm text="Je confirme l'annulation (irréversible)." /><button type="submit" className={btn} style={border}>Annuler le projet</button></form>
+            <form action={A.cancelProject} className="grid gap-2 sm:max-w-lg"><Hidden id={id} /><label className="grid gap-1 text-sm">Annuler le projet — motif<input name="reason" className={field} style={border} required minLength={5} /></label><Confirm text="Je confirme l'annulation (irréversible)." /><SubmitButton variant="secondary">Annuler le projet</SubmitButton></form>
           )}
         </div>
       </Section>
@@ -157,10 +158,10 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                         <textarea name="value" rows={2} className={field} style={border} placeholder="Valeur fournie par le client" required />
                         <select name="sourceKind" className={field} style={border}>{INFO_SOURCES.filter((s) => s !== "sales_handoff").map((s) => <option key={s} value={s}>{INFO_SOURCE_LABEL[s]}</option>)}</select>
                         <input name="sourceRef" className={field} style={border} placeholder="Source (ex. message WhatsApp du 12/12)" required minLength={3} />
-                        <button type="submit" className={btn} style={border}>Consigner</button></form>
-                      {i.status === "to_verify" && <form action={A.verifyInfo} className="grid gap-2"><Hidden id={id} /><input type="hidden" name="key" value={i.key} /><Confirm text="J'ai vérifié cette information auprès du client." /><button type="submit" className={btn} style={border}>Marquer vérifiée</button></form>}
-                      {i.status === "missing" && <form action={A.markNotApplicable} className="grid gap-2"><Hidden id={id} /><input type="hidden" name="key" value={i.key} /><input name="reason" className={field} style={border} placeholder="Motif : pourquoi sans objet ?" required minLength={5} /><button type="submit" className={btn} style={border}>Non applicable</button></form>}
-                      {i.status !== "missing" && <form action={A.reopenInfo}><Hidden id={id} /><input type="hidden" name="key" value={i.key} /><button type="submit" className={btn} style={border}>Rouvrir</button></form>}
+                        <SubmitButton variant="secondary">Consigner</SubmitButton></form>
+                      {i.status === "to_verify" && <form action={A.verifyInfo} className="grid gap-2"><Hidden id={id} /><input type="hidden" name="key" value={i.key} /><Confirm text="J'ai vérifié cette information auprès du client." /><SubmitButton variant="secondary">Marquer vérifiée</SubmitButton></form>}
+                      {i.status === "missing" && <form action={A.markNotApplicable} className="grid gap-2"><Hidden id={id} /><input type="hidden" name="key" value={i.key} /><input name="reason" className={field} style={border} placeholder="Motif : pourquoi sans objet ?" required minLength={5} /><SubmitButton variant="secondary">Non applicable</SubmitButton></form>}
+                      {i.status !== "missing" && <form action={A.reopenInfo}><Hidden id={id} /><input type="hidden" name="key" value={i.key} /><SubmitButton variant="secondary">Rouvrir</SubmitButton></form>}
                     </div></details>
                 )}
               </td>
@@ -178,7 +179,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 <td className="px-3 py-2 text-xs">{DOC_KIND_LABEL[d.kind]}</td><td className="px-3 py-2 text-xs tabular-nums">{Math.ceil(d.sizeBytes / 1024)} Ko</td>
                 <td className="px-3 py-2 text-xs">{d.status === "verified" ? "Vérifié" : d.status === "rejected" ? "Rejeté" : "Reçu"}</td>
                 <td className="px-3 py-2">{d.status === "received" && !closed && <form action={A.setDocumentStatus} className="flex gap-2"><Hidden id={id} /><input type="hidden" name="documentId" value={d.id} />
-                  <button name="status" value="verified" className={btn} style={border}>Vérifier</button><button name="status" value="rejected" className={btn} style={border}>Rejeter</button></form>}</td>
+                  <SubmitButton variant="secondary" name="status" value="verified">Vérifier</SubmitButton><SubmitButton variant="secondary" name="status" value="rejected">Rejeter</SubmitButton></form>}</td>
               </tr>
             ))}
           </Table>
@@ -188,7 +189,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             <label className="grid gap-1 text-sm">Fichier<input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md" className={field} style={border} required /></label>
             <label className="grid gap-1 text-sm">Nature<select name="kind" className={field} style={border}>{DOC_KINDS.map((k) => <option key={k} value={k}>{DOC_KIND_LABEL[k]}</option>)}</select></label>
             <label className="grid gap-1 text-sm">Note<input name="note" className={field} style={border} /></label>
-            <button type="submit" className={btn} style={border}>Enregistrer le document</button></form>
+            <SubmitButton variant="secondary">Enregistrer le document</SubmitButton></form>
         )}
       </Section>
 
@@ -205,8 +206,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 <p><strong>Critères d&apos;acceptation :</strong></p><ul className="list-disc pl-5">{spec.content.acceptanceCriteria.map((c) => <li key={c}>{c}</li>)}</ul></div></details>
             {spec.status === "draft" && !closed && (
               <div className="grid gap-3 lg:grid-cols-2">
-                <form action={A.validateSpec} className="grid gap-2"><Hidden id={id} /><input type="hidden" name="versionId" value={spec.id} /><Confirm text="J'ai relu ce cahier : il respecte strictement les services vendus." /><button type="submit" className={btnStrong} style={border}>Valider ce cahier (agence)</button></form>
-                <form action={A.rejectSpec} className="grid gap-2"><Hidden id={id} /><input type="hidden" name="versionId" value={spec.id} /><input name="reason" className={field} style={border} placeholder="Motif du rejet" required minLength={5} /><button type="submit" className={btn} style={border}>Rejeter</button></form>
+                <form action={A.validateSpec} className="grid gap-2"><Hidden id={id} /><input type="hidden" name="versionId" value={spec.id} /><Confirm text="J'ai relu ce cahier : il respecte strictement les services vendus." /><SubmitButton variant="primary">Valider ce cahier (agence)</SubmitButton></form>
+                <form action={A.rejectSpec} className="grid gap-2"><Hidden id={id} /><input type="hidden" name="versionId" value={spec.id} /><input name="reason" className={field} style={border} placeholder="Motif du rejet" required minLength={5} /><SubmitButton variant="secondary">Rejeter</SubmitButton></form>
               </div>
             )}
             {specs.length > 1 && <p className="text-xs" style={muted}>Historique : {specs.map((s) => `v${s.version} (${s.status})`).join(" · ")}</p>}
@@ -228,7 +229,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                       <select name="scope" className={field} style={border}><option value="out">Hors périmètre (à chiffrer)</option><option value="in">Dans le périmètre vendu</option></select>
                       <input name="matchedRef" className={field} style={border} placeholder="Ligne du devis qui la couvre (si dans le périmètre)" />
                       <input name="reason" className={field} style={border} placeholder="Motif" required minLength={5} />
-                      <Confirm text="Je confirme ce classement." /><button type="submit" className={btn} style={border}>Classer</button></form></details>
+                      <Confirm text="Je confirme ce classement." /><SubmitButton variant="secondary">Classer</SubmitButton></form></details>
                 )}</td>
               </tr>
             ))}
@@ -240,8 +241,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <label className="grid gap-1 text-sm">Nouvelle demande du client<textarea name="description" rows={2} className={field} style={border} required minLength={3} /></label>
               <label className="grid gap-1 text-sm">Demandeur<input name="requestedByName" className={field} style={border} required minLength={2} /></label>
               <label className="grid gap-1 text-sm">Canal<select name="channel" className={field} style={border}>{CHANNELS.map((c) => <option key={c} value={c}>{CHANNEL_LABEL[c]}</option>)}</select></label>
-              <button type="submit" className={btn} style={border}>Consigner la demande</button></form>
-            <form action={A.classify} className="grid content-start gap-2"><Hidden id={id} /><input type="hidden" name="businessId" value={project.businessId} /><p className="text-sm" style={muted}>L&apos;agent classe les demandes ouvertes : celles clairement hors périmètre partent chez le Sales Manager (aucun prix).</p><button type="submit" className={btn} style={border}>Classer les demandes (agent)</button></form>
+              <SubmitButton variant="secondary">Consigner la demande</SubmitButton></form>
+            <form action={A.classify} className="grid content-start gap-2"><Hidden id={id} /><input type="hidden" name="businessId" value={project.businessId} /><p className="text-sm" style={muted}>L&apos;agent classe les demandes ouvertes : celles clairement hors périmètre partent chez le Sales Manager (aucun prix).</p><SubmitButton variant="secondary">Classer les demandes (agent)</SubmitButton></form>
           </div>
         )}
       </Section>
@@ -264,9 +265,9 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 <details><summary className="cursor-pointer text-sm underline">Modifier</summary>
                   <form action={A.setTaskStatus} className="mt-2 grid gap-2"><Hidden id={id} /><input type="hidden" name="taskId" value={t.id} />
                     <select name="status" defaultValue={t.status} className={field} style={border}>{TASK_STATUSES.map((s) => <option key={s} value={s}>{TASK_STATUS_LABEL[s]}</option>)}</select>
-                    <input name="blockedReason" className={field} style={border} placeholder="Motif (si bloquée)" /><button type="submit" className={btn} style={border}>Changer le statut</button></form>
+                    <input name="blockedReason" className={field} style={border} placeholder="Motif (si bloquée)" /><SubmitButton variant="secondary">Changer le statut</SubmitButton></form>
                   <form action={A.updateTask} className="mt-2 grid gap-2"><Hidden id={id} /><input type="hidden" name="taskId" value={t.id} />
-                    <input name="ownerName" defaultValue={t.ownerName ?? ""} className={field} style={border} placeholder="Responsable" /><input type="date" name="dueOn" defaultValue={t.dueOn ?? ""} className={field} style={border} /><button type="submit" className={btn} style={border}>Enregistrer</button></form></details>
+                    <input name="ownerName" defaultValue={t.ownerName ?? ""} className={field} style={border} placeholder="Responsable" /><input type="date" name="dueOn" defaultValue={t.dueOn ?? ""} className={field} style={border} /><SubmitButton variant="secondary">Enregistrer</SubmitButton></form></details>
               )}</td>
             </tr>
           ))}
@@ -282,7 +283,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <label className="grid gap-1 text-sm sm:col-span-2">Critères d&apos;acceptation (un par ligne)<textarea name="acceptance" rows={3} className={field} style={border} required /></label>
               <label className="grid gap-1 text-sm sm:col-span-2">Dépend de<select name="dependsOn" multiple className={field} style={border}>{tasks.map((t) => <option key={t.id} value={t.id}>{t.code} — {t.title}</option>)}</select></label>
               <label className="grid gap-1 text-sm sm:col-span-2">Demande rattachée (obligatoirement dans le périmètre)<select name="changeRequestId" className={field} style={border}><option value="">Aucune</option>{requests.filter((r) => r.status === "in_scope").map((r) => <option key={r.id} value={r.id}>{r.description.slice(0, 60)}</option>)}</select></label>
-              <div className="sm:col-span-2"><button type="submit" className={btn} style={border}>Ajouter</button></div></form></details>
+              <div className="sm:col-span-2"><SubmitButton variant="secondary">Ajouter</SubmitButton></div></form></details>
         )}
       </Section>
 
@@ -303,7 +304,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                     {t.kind === "domain" && <><select name="ownershipStatus" defaultValue={t.ownershipStatus ?? "unverified"} className={field} style={border}>{OWNERSHIP.map((o) => <option key={o} value={o}>{OWNERSHIP_LABEL[o]}</option>)}</select><input name="ownershipEvidence" className={field} style={border} placeholder="Preuve de propriété" /></>}
                     <input name="externalRef" className={field} style={border} placeholder="Référence du projet côté client (jamais de secret)" />
                     <select name="status" defaultValue="" className={field} style={border}><option value="">Statut inchangé</option><option value="validated">Validée</option><option value="access_pending">Invitation en attente</option><option value="ready">Prête</option><option value="revoked">Accès révoqué</option></select>
-                    <button type="submit" className={btn} style={border}>Enregistrer</button></form></details>
+                    <SubmitButton variant="secondary">Enregistrer</SubmitButton></form></details>
               )}
             </div>
           ))}
@@ -330,7 +331,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <label className="grid gap-1 text-sm">Date<input type="date" name="occurredAt" className={field} style={border} /></label>
               <label className="grid gap-1 text-sm sm:col-span-2">Preuve (message, e-mail, document)<textarea name="evidence" rows={2} className={field} style={border} required minLength={10} /></label>
               <label className="grid gap-1 text-sm sm:col-span-2">Commentaire<textarea name="comment" rows={2} className={field} style={border} /></label>
-              <div className="sm:col-span-2 grid gap-2"><Confirm text="Cette décision est explicite : je ne la déduis pas d'un silence." /><button type="submit" className={btn} style={border}>Enregistrer</button></div></form></details>
+              <div className="sm:col-span-2 grid gap-2"><Confirm text="Cette décision est explicite : je ne la déduis pas d'un silence." /><SubmitButton variant="secondary">Enregistrer</SubmitButton></div></form></details>
         )}
       </Section>
 
@@ -346,12 +347,12 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                     <details><summary className="cursor-pointer text-sm underline">Consigner</summary>
                       <form action={A.recordResult} className="mt-2 grid gap-2"><Hidden id={id} /><input type="hidden" name="resultId" value={r.id} />
                         <select name="result" defaultValue={r.result} className={field} style={border}>{TEST_RESULTS.filter((x) => x !== "pending").map((x) => <option key={x} value={x}>{TEST_RESULT_LABEL[x]}</option>)}</select>
-                        <input name="evidence" className={field} style={border} placeholder="Preuve (constat, capture, lien)" required minLength={5} /><button type="submit" className={btn} style={border}>Enregistrer</button></form></details>
+                        <input name="evidence" className={field} style={border} placeholder="Preuve (constat, capture, lien)" required minLength={5} /><SubmitButton variant="secondary">Enregistrer</SubmitButton></form></details>
                   )}</td>
                 </tr>
               ))}
             </Table>
-            {report.status === "draft" && !closed && <form action={A.finalizeReport} className="grid gap-2 sm:max-w-md"><Hidden id={id} /><input type="hidden" name="reportId" value={report.id} /><Confirm text="Je fige ce rapport (irréversible)." /><button type="submit" className={btn} style={border}>Figer le rapport</button></form>}
+            {report.status === "draft" && !closed && <form action={A.finalizeReport} className="grid gap-2 sm:max-w-md"><Hidden id={id} /><input type="hidden" name="reportId" value={report.id} /><Confirm text="Je fige ce rapport (irréversible)." /><SubmitButton variant="secondary">Figer le rapport</SubmitButton></form>}
           </div>
         )}
       </Section>
@@ -369,7 +370,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                       <form action={A.setDeliveryItem} className="mt-2 grid gap-2"><Hidden id={id} /><input type="hidden" name="itemId" value={it.id} />
                         <select name="status" defaultValue={it.status} className={field} style={border}><option value="pending">À préparer</option><option value="ready">Prêt</option><option value="not_applicable">Sans objet</option></select>
                         <select name="documentId" defaultValue={it.documentId ?? ""} className={field} style={border}><option value="">Aucun document</option>{docs.map((d) => <option key={d.id} value={d.id}>{d.filename}</option>)}</select>
-                        <input name="note" className={field} style={border} placeholder="Note / constat" /><button type="submit" className={btn} style={border}>Enregistrer</button></form></details>
+                        <input name="note" className={field} style={border} placeholder="Note / constat" /><SubmitButton variant="secondary">Enregistrer</SubmitButton></form></details>
                   )}</td>
                 </tr>
               ))}
@@ -382,7 +383,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 <label className="grid gap-1 text-sm">Preuve de signature<textarea name="signatureEvidence" rows={2} className={field} style={border} required minLength={10} /></label>
                 <label className="grid gap-1 text-sm">Date de livraison<input type="date" name="deliveredOn" className={field} style={border} required /></label>
                 <Confirm text="Le client a signé le procès-verbal et le solde est confirmé dans « Ventes »." />
-                <button type="submit" className={btnStrong} style={border} disabled={deliveryProblems.length > 0}>Signer la livraison</button></form>
+                <SubmitButton variant="primary" disabled={deliveryProblems.length > 0}>Signer la livraison</SubmitButton></form>
             )}
           </div>
         )}

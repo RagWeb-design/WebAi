@@ -2,6 +2,8 @@ import { analytics, type Metric } from "@/agents/agency-orchestrator/analytics";
 import { periodSchema } from "@/agents/agency-orchestrator/validation";
 import { allowed, session } from "../data";
 import { Bars, Card, Denied, PageHeader, Section, Stat, StatGrid, border, btn, field, money, muted } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
 
 const show = (m: Metric): string => (m.unit === "percent" ? `${m.value} %` : m.unit === "days" ? `${m.value} j` : String(m.value));
 const preset = (days: number): { from: string; to: string } => {
@@ -26,11 +28,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       <PageHeader title="Analyses" actions={allowed(s, "analytics.export") ? <a className={btn} style={border} href={`/command-center/analytics/export${qs ? `?${qs}` : ""}`}>Exporter en CSV</a> : null}>
         Chiffres calculés en direct sur les données réelles : aucune statistique fictive. Chaque prospect, opportunité ou projet est compté <strong>une seule fois</strong> par indicateur ; les montants ne viennent que des paiements <strong>confirmés par un humain</strong>, par devise.
       </PageHeader>
-      {invalid && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm">Période invalide : toutes les données sont affichées.</p>}
+      {invalid && <UiNotice tone="error">Période invalide : toutes les données sont affichées.</UiNotice>}
       <form method="get" className="flex flex-wrap items-end gap-2" aria-label="Période">
         <label className="grid gap-1 text-sm"><span style={muted}>Du</span><input type="date" name="from" defaultValue={effective.from ?? ""} className={field} style={border} /></label>
         <label className="grid gap-1 text-sm"><span style={muted}>Au</span><input type="date" name="to" defaultValue={effective.to ?? ""} className={field} style={border} /></label>
-        <button type="submit" className={btn} style={border}>Appliquer</button>
+        <SubmitButton variant="secondary">Appliquer</SubmitButton>
         {[[7, "7 jours"], [30, "30 jours"], [90, "90 jours"]].map(([d, l]) => { const p = preset(d as number); return <a key={d} className={btn} style={border} href={`/command-center/analytics?from=${p.from}&to=${p.to}`}>{l}</a>; })}
         <a className={btn} style={border} href="/command-center/analytics">Tout</a>
       </form>

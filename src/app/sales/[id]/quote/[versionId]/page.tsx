@@ -8,6 +8,7 @@ import { VERSION_STATUS_LABEL } from "@/agents/sales-manager/types";
 import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { PrintButton } from "../../../print-button";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function QuotePrintPage({ params }: { params: Promise<{ id:
     <article className="grid min-w-0 gap-6 print:text-black">
       <div className="flex items-center justify-between gap-3 print:hidden">
         <Link href={`/sales/${id}`} className="text-sm underline" style={{ color: "var(--muted)" }}>← Fiche de l&apos;opportunité</Link>
-        <div className="flex gap-3"><a href={`/sales/${id}/quote/${versionId}/pdf`} className="rounded-md border px-3 py-1.5 text-sm font-medium" style={{ borderColor: "var(--line)" }}>Télécharger le PDF</a><PrintButton /></div>
+        <div className="flex gap-3"><a href={`/sales/${id}/quote/${versionId}/pdf`} className="btn">Télécharger le PDF</a><PrintButton /></div>
       </div>
       <header className="grid gap-1">
         {agency && <p className="text-sm font-semibold">{agency}</p>}
@@ -44,15 +45,15 @@ export default async function QuotePrintPage({ params }: { params: Promise<{ id:
       <section aria-labelledby="project" className="grid gap-1 text-sm"><h2 id="project" className="font-semibold">Projet</h2><p>{v.projectDescription}</p></section>
       <section aria-labelledby="lines" className="grid gap-2">
         <h2 id="lines" className="text-sm font-semibold">Prestations</h2>
-        <div className="relative overflow-x-auto"><table className="w-full min-w-[32rem] border-collapse text-left text-sm">
-          <thead><tr className="border-b"><th scope="col" className="py-1 pr-3 font-medium">Désignation</th><th scope="col" className="py-1 pr-3 font-medium">Qté</th><th scope="col" className="py-1 pr-3 font-medium">Prix unitaire</th><th scope="col" className="py-1 text-right font-medium">Total</th></tr></thead>
-          <tbody>{rows.map((r, i) => <tr key={i} className="border-b align-top"><td className="py-1 pr-3">{r.label}{r.note && <div className="text-xs">{r.note}</div>}</td><td className="py-1 pr-3 tabular-nums">{r.qty}</td><td className="py-1 pr-3 tabular-nums">{r.unit}</td><td className="py-1 text-right tabular-nums">{r.total}</td></tr>)}</tbody>
+        <DataTable>
+          <thead><tr><th scope="col" className="pr-3">Désignation</th><th scope="col" className="pr-3">Qté</th><th scope="col" className="pr-3">Prix unitaire</th><th scope="col" className="text-right">Total</th></tr></thead>
+          <tbody>{rows.map((r, i) => <tr key={i}><td data-label="Désignation" className="pr-3">{r.label}{r.note && <div className="text-xs">{r.note}</div>}</td><td data-label="Qté" className="pr-3 tabular-nums">{r.qty}</td><td data-label="Prix unitaire" className="pr-3 tabular-nums">{r.unit}</td><td data-label="Total" className="text-right tabular-nums">{r.total}</td></tr>)}</tbody>
           <tfoot>
             <tr><td className="pt-2" colSpan={3}>Sous-total</td><td className="pt-2 text-right tabular-nums">{fmt(v.subtotal)}</td></tr>
             {v.discountTotal !== 0 && <tr><td colSpan={3}>Réductions</td><td className="text-right tabular-nums">{fmt(v.discountTotal)}</td></tr>}
             <tr className="font-semibold"><td colSpan={3}>Total</td><td className="text-right tabular-nums">{fmt(v.total)}</td></tr>
           </tfoot>
-        </table></div>
+        </DataTable>
       </section>
       <section aria-labelledby="terms" className="grid gap-1 text-sm">
         <h2 id="terms" className="font-semibold">Conditions</h2>

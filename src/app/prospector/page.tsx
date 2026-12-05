@@ -3,6 +3,9 @@ import { loadProspectingEnv } from "@/core/env";
 import { STATUS_LABEL_FR, type LeadStatus } from "@/core/status";
 import { getAppDb } from "@/db/app-db";
 import { launchSearch } from "./actions";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 
@@ -77,15 +80,15 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
       </header>
 
       {sp.error && (
-        <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
+        <UiNotice tone="error">
           {sp.error}
-        </p>
+        </UiNotice>
       )}
       {sp.ok && last && (
-        <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+        <UiNotice tone="ok">
           Recherche terminée : {last.counters.created ?? 0} nouveau(x), {last.counters.duplicates ?? 0} doublon(s), {last.counters.suppressed ?? 0} exclu(s),{" "}
           {last.counters.invalid ?? 0} invalide(s), {last.counters.errors ?? 0} erreur(s).
-        </p>
+        </UiNotice>
       )}
 
       <section aria-labelledby="launch" className="rounded-lg border p-4" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
@@ -100,7 +103,7 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
         <form action={launchSearch} className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end">
           <label className="grid gap-1 text-sm">
             Secteur
-            <select name="sector" defaultValue="any" className="rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }}>
+            <select name="sector" defaultValue="any" className="input">
               <option value="any">Tous les secteurs</option>
               {SECTORS.filter((s) => s !== "unknown").map((s) => (
                 <option key={s} value={s}>
@@ -111,21 +114,21 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
           </label>
           <label className="grid gap-1 text-sm">
             Ville
-            <input name="city" required defaultValue="Conakry" className="rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }} />
+            <input name="city" required defaultValue="Conakry" className="input" />
           </label>
           <label className="grid gap-1 text-sm">
             Maximum
             <input
               name="limit" type="number" min={1} max={200} defaultValue={20}
-              className="rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }}
+              className="input"
             />
           </label>
-          <button type="submit" className="rounded-md px-4 py-2 text-sm font-medium text-white" style={{ background: "var(--accent)" }}>
+          <SubmitButton variant="primary">
             Lancer
-          </button>
+          </SubmitButton>
           {paid && (
             <label className="flex items-start gap-2 text-sm sm:col-span-4">
-              <input type="checkbox" name="confirmPaid" value="yes" className="mt-1" />
+              <input type="checkbox" name="confirmPaid" value="yes" className="check mt-1" />
               Je confirme que cette recherche est facturée par Google.
             </label>
           )}
@@ -160,15 +163,14 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
             Aucun prospect pour l&apos;instant. Lancez une recherche ci-dessus.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--line)" }}>
-            <table className="w-full min-w-[44rem] text-left text-sm">
-              <thead style={{ background: "var(--surface)", color: "var(--muted)" }}>
+          <DataTable>
+              <thead>
                 <tr>
-                  <th className="px-3 py-2 font-medium">Entreprise</th>
-                  <th className="px-3 py-2 font-medium">Secteur</th>
-                  <th className="px-3 py-2 font-medium">Présence web</th>
-                  <th className="px-3 py-2 font-medium">Téléphone</th>
-                  <th className="px-3 py-2 font-medium">Statut</th>
+                  <th>Entreprise</th>
+                  <th>Secteur</th>
+                  <th>Présence web</th>
+                  <th>Téléphone</th>
+                  <th>Statut</th>
                 </tr>
               </thead>
               <tbody>
@@ -176,30 +178,29 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
                   const w = webPresence(b);
                   const conf = Math.round(Number(b.sector_confidence) * 100);
                   return (
-                    <tr key={b.id} className="border-t" style={{ borderColor: "var(--line)" }}>
-                      <td className="px-3 py-2">
+                    <tr key={b.id}>
+                      <td data-label="Entreprise">
                         <div className="font-medium">{b.name}</div>
                         <div className="text-xs" style={{ color: "var(--muted)" }}>
                           {b.city ?? "ville inconnue"} · {b.source}
                         </div>
                       </td>
-                      <td className="px-3 py-2">
+                      <td data-label="Secteur">
                         {SECTOR_LABEL_FR[b.sector]}
                         <div className="text-xs" style={{ color: "var(--muted)" }}>
                           confiance {conf} %{conf < 70 ? " · à vérifier" : ""}
                         </div>
                       </td>
-                      <td className="px-3 py-2">
+                      <td data-label="Présence web">
                         <span className={`rounded-full border px-2 py-0.5 text-xs ${TONE[w.tone]}`}>{w.label}</span>
                       </td>
-                      <td className="px-3 py-2 tabular-nums">{b.phone_e164 ?? <span style={{ color: "var(--muted)" }}>non renseigné</span>}</td>
-                      <td className="px-3 py-2">{STATUS_LABEL_FR[b.status]}</td>
+                      <td data-label="Téléphone" className="tabular-nums">{b.phone_e164 ?? <span style={{ color: "var(--muted)" }}>non renseigné</span>}</td>
+                      <td data-label="Statut">{STATUS_LABEL_FR[b.status]}</td>
                     </tr>
                   );
                 })}
               </tbody>
-            </table>
-          </div>
+            </DataTable>
         )}
       </section>
     </div>

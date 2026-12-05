@@ -7,6 +7,8 @@ import type { JobStatus } from "@/core/jobs";
 import { cancelTask, holdTask, relaunchTask, releaseTask } from "../../actions";
 import { allowed, session } from "../../data";
 import { Card, Confirm, Denied, Empty, Notice, PageHeader, Section, TaskChip, border, btn, field, fmtDuration, frDate, muted, table } from "../../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { DataTable } from "@/components/ui/data-table";
 
 const OUTCOME: Record<string, string> = { done: "Terminée", retry: "Échec, nouvelle tentative prévue", failed: "Échec définitif", needs_human: "Intervention humaine requise", expired: "Délai dépassé (bail expiré)", cancelled: "Annulée" };
 
@@ -44,9 +46,9 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
       </Card>
       <Section id="runs" title="Tentatives (trace conservée)" hint="Chaque exécution est journalisée et jamais supprimée, même annulée ou relancée.">
         {runs.length === 0 ? <Empty>Aucune exécution pour l&apos;instant.</Empty> : (
-          <div className="relative overflow-x-auto rounded-lg border" style={border}><table className={table}><thead><tr className="border-b text-xs uppercase" style={{ ...border, ...muted }}><th className="p-3">#</th><th className="p-3">Début</th><th className="p-3">Durée</th><th className="p-3">Résultat</th><th className="p-3">Exécutant</th><th className="p-3">Erreur</th></tr></thead><tbody>
-            {runs.map((r) => <tr key={r.id} className="border-b align-top last:border-0" style={border}><td className="p-3">{r.attempt}</td><td className="p-3">{frDate(r.startedAt)}</td><td className="p-3">{fmtDuration(r.durationMs)}</td><td className="p-3">{r.outcome ? OUTCOME[r.outcome] ?? r.outcome : "En cours"}</td><td className="p-3 font-mono text-xs">{r.worker ?? "—"}</td><td className="max-w-xs p-3 text-xs">{r.error ?? "—"}</td></tr>)}
-          </tbody></table></div>
+          <DataTable><thead><tr><th className="p-3">#</th><th className="p-3">Début</th><th className="p-3">Durée</th><th className="p-3">Résultat</th><th className="p-3">Exécutant</th><th className="p-3">Erreur</th></tr></thead><tbody>
+            {runs.map((r) => <tr key={r.id} className="last:border-0"><td data-label="#" className="p-3">{r.attempt}</td><td data-label="Début" className="p-3">{frDate(r.startedAt)}</td><td data-label="Durée" className="p-3">{fmtDuration(r.durationMs)}</td><td data-label="Résultat" className="p-3">{r.outcome ? OUTCOME[r.outcome] ?? r.outcome : "En cours"}</td><td data-label="Exécutant" className="p-3 font-mono text-xs">{r.worker ?? "—"}</td><td data-label="Erreur" className="max-w-xs p-3 text-xs">{r.error ?? "—"}</td></tr>)}
+          </tbody></DataTable>
         )}
       </Section>
       {incidents.length > 0 && (
@@ -57,12 +59,12 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
           <div className="grid gap-3 sm:grid-cols-2">
             {t.status === "failed" && (
               <Card>{refusal ? <p className="text-sm">Relance impossible : {refusal}</p> : (
-                <form action={relaunchTask} className="grid gap-2">{hidden}{reason}<Confirm text="Je confirme la relance (même clé d'idempotence, aucun doublon)." /><button type="submit" className={btn} style={border}>Relancer</button></form>
+                <form action={relaunchTask} className="grid gap-2">{hidden}{reason}<Confirm text="Je confirme la relance (même clé d'idempotence, aucun doublon)." /><SubmitButton variant="secondary">Relancer</SubmitButton></form>
               )}</Card>
             )}
-            {canHold && <Card><form action={holdTask} className="grid gap-2">{hidden}{reason}<Confirm text="Je confirme la suspension." /><button type="submit" className={btn} style={border}>Suspendre</button></form></Card>}
-            {t.held && <Card><form action={releaseTask} className="grid gap-2">{hidden}<input type="hidden" name="reason" value="Reprise depuis le centre" /><input type="hidden" name="confirm" value="yes" /><button type="submit" className={btn} style={border}>Reprendre</button></form></Card>}
-            {canCancel && <Card><form action={cancelTask} className="grid gap-2">{hidden}{reason}<Confirm text="Je confirme l'annulation (la trace est conservée)." /><button type="submit" className={btn} style={border}>Annuler la tâche</button></form></Card>}
+            {canHold && <Card><form action={holdTask} className="grid gap-2">{hidden}{reason}<Confirm text="Je confirme la suspension." /><SubmitButton variant="secondary">Suspendre</SubmitButton></form></Card>}
+            {t.held && <Card><form action={releaseTask} className="grid gap-2">{hidden}<input type="hidden" name="reason" value="Reprise depuis le centre" /><input type="hidden" name="confirm" value="yes" /><SubmitButton variant="secondary">Reprendre</SubmitButton></form></Card>}
+            {canCancel && <Card><form action={cancelTask} className="grid gap-2">{hidden}{reason}<Confirm text="Je confirme l'annulation (la trace est conservée)." /><SubmitButton variant="secondary">Annuler la tâche</SubmitButton></form></Card>}
             {t.status === "running" && <Card><p className="text-sm">Tâche en cours d&apos;exécution : ni suspension ni annulation tant qu&apos;elle n&apos;est pas terminée.</p></Card>}
           </div>
         </Section>

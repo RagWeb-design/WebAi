@@ -8,6 +8,9 @@ import { getAppDb } from "@/db/app-db";
 import { rerunAudit } from "../actions";
 import { getAudit } from "../data";
 import { CONFIDENCE_FR, CategoryBars, ClassChip, PriorityChip, SEVERITY_LABEL, SEVERITY_ORDER, SeverityChip, frDate } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 
@@ -50,14 +53,14 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
       </div>
 
       {sp.error && (
-        <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
+        <UiNotice tone="error">
           {sp.error}
-        </p>
+        </UiNotice>
       )}
       {sp.ok && (
-        <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+        <UiNotice tone="ok">
           {sp.ok}
-        </p>
+        </UiNotice>
       )}
 
       <nav aria-label="Sections du rapport" className="-mt-4 flex flex-wrap gap-2 text-sm">
@@ -69,7 +72,7 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
           ...(limitations.length > 0 ? [{ href: "#limits", label: "Limites" }] : []),
           { href: "#history", label: "Historique" },
         ].map((l) => (
-          <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center rounded-md border px-3 font-medium" style={{ borderColor: "var(--line)" }}>
+          <a key={l.href} href={l.href} className="btn">
             {l.label}
           </a>
         ))}
@@ -281,25 +284,24 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
           <form action={rerunAudit}>
             <input type="hidden" name="businessId" value={b.id} />
             <input type="hidden" name="auditId" value={a.id} />
-            <button type="submit" className="rounded-md border px-3 py-1.5 text-sm" style={{ borderColor: "var(--line)" }}>
+            <SubmitButton variant="secondary">
               Relancer l&apos;analyse
-            </button>
+            </SubmitButton>
           </form>
         </div>
-        <div className="mt-3 overflow-x-auto rounded-lg border" style={{ borderColor: "var(--line)" }}>
-          <table className="w-full min-w-[30rem] text-left text-sm">
-            <thead style={{ background: "var(--surface)", color: "var(--muted)" }}>
+        <DataTable>
+            <thead>
               <tr>
-                <th scope="col" className="px-3 py-2 font-medium">Date</th>
-                <th scope="col" className="px-3 py-2 font-medium">Résultat</th>
-                <th scope="col" className="px-3 py-2 font-medium">Note</th>
-                <th scope="col" className="px-3 py-2 font-medium">Priorité</th>
+                <th scope="col">Date</th>
+                <th scope="col">Résultat</th>
+                <th scope="col">Note</th>
+                <th scope="col">Priorité</th>
               </tr>
             </thead>
             <tbody>
               {a.history.map((h) => (
-                <tr key={h.id} className="border-t" style={{ borderColor: "var(--line)" }}>
-                  <td className="px-3 py-2 tabular-nums">
+                <tr key={h.id}>
+                  <td data-label="Date" className="tabular-nums">
                     {h.id === a.id ? (
                       <>
                         {frDate(h.fetchedAt)} <span className="text-xs" style={{ color: "var(--muted)" }}>(affichée)</span>
@@ -310,14 +312,13 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
                       </Link>
                     )}
                   </td>
-                  <td className="px-3 py-2">{h.classification ? <ClassChip value={h.classification} /> : "en cours"}</td>
-                  <td className="px-3 py-2 tabular-nums">{h.overall === null ? <span style={{ color: "var(--muted)" }}>non notée</span> : `${h.overall} / 100`}</td>
-                  <td className="px-3 py-2">{h.priority ? <PriorityChip value={h.priority} /> : ""}</td>
+                  <td data-label="Résultat">{h.classification ? <ClassChip value={h.classification} /> : "en cours"}</td>
+                  <td data-label="Note" className="tabular-nums">{h.overall === null ? <span style={{ color: "var(--muted)" }}>non notée</span> : `${h.overall} / 100`}</td>
+                  <td data-label="Priorité">{h.priority ? <PriorityChip value={h.priority} /> : ""}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </DataTable>
       </section>
     </div>
   );

@@ -18,6 +18,9 @@ import {
   prepareHandoff, prepareProposal, qualify, recordDecision, rejectPayment, removeLine, resolveBlocker, reviseVersion, transition, validateHandoff, validateVersion, withdrawHandoff, withdrawVersion,
 } from "../actions";
 import { PaymentChip, StatusChip, VersionChip, border, btn, btnStrong, field, frDate, money } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 
@@ -103,23 +106,22 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
             {integrity.ok ? `Contenu figé, intègre (empreinte ${v.contentHash?.slice(0, 16)}…).` : `ALERTE d'intégrité : ${integrity.problems.join(" ")}`}
           </p>
         )}
-        <div className="relative overflow-x-auto rounded-md border" style={border}>
-          <table className="w-full min-w-[34rem] text-left text-sm">
-            <thead style={{ background: "var(--surface)", color: "var(--muted)" }}>
-              <tr><th scope="col" className="px-3 py-2 font-medium">Prestation</th><th scope="col" className="px-3 py-2 font-medium">Qté</th><th scope="col" className="px-3 py-2 font-medium">Prix unitaire</th><th scope="col" className="px-3 py-2 text-right font-medium">Total</th>{editable && <th scope="col" className="px-3 py-2"><span className="sr-only">Retirer</span></th>}</tr>
+        <DataTable>
+            <thead>
+              <tr><th scope="col">Prestation</th><th scope="col">Qté</th><th scope="col">Prix unitaire</th><th scope="col" className="text-right">Total</th>{editable && <th scope="col" className="px-3 py-2"><span className="sr-only">Retirer</span></th>}</tr>
             </thead>
             <tbody>
               {[...v.lines].sort((a, b) => a.position - b.position).map((l) => (
-                <tr key={l.position} className="border-t align-top" style={border}>
-                  <td className="px-3 py-2">{l.label}{l.billing !== "one_time" && <span className="text-xs" style={{ color: "var(--muted)" }}> ({BILLING_LABEL[l.billing]})</span>}
+                <tr key={l.position}>
+                  <td data-label="Prestation">{l.label}{l.billing !== "one_time" && <span className="text-xs" style={{ color: "var(--muted)" }}> ({BILLING_LABEL[l.billing]})</span>}
                     {l.priceOverridden && <div className="text-xs text-amber-700 dark:text-amber-300">Prix dérogatoire (humain) : {l.overrideReason}</div>}
                   </td>
-                  <td className="px-3 py-2 tabular-nums">{l.kind === "discount" ? "" : l.quantity}</td>
-                  <td className="px-3 py-2 tabular-nums">{l.kind === "discount" ? (l.discountBps ? `${l.discountBps / 100} %` : "") : money(l.unitAmount, currencies, v.currency)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{money(l.lineTotal, currencies, v.currency)}</td>
+                  <td data-label="Qté" className="tabular-nums">{l.kind === "discount" ? "" : l.quantity}</td>
+                  <td data-label="Prix unitaire" className="tabular-nums">{l.kind === "discount" ? (l.discountBps ? `${l.discountBps / 100} %` : "") : money(l.unitAmount, currencies, v.currency)}</td>
+                  <td data-label="Total" className="text-right tabular-nums">{money(l.lineTotal, currencies, v.currency)}</td>
                   {editable && (
                     <td className="px-3 py-2 text-right">
-                      <form action={removeLine}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} /><input type="hidden" name="position" value={l.position} /><button type="submit" className="text-xs underline">Retirer</button></form>
+                      <form action={removeLine}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} /><input type="hidden" name="position" value={l.position} /><SubmitButton variant="secondary" size="sm">Retirer</SubmitButton></form>
                     </td>
                   )}
                 </tr>
@@ -131,8 +133,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
               <tr><td className="px-3 py-2 font-semibold" colSpan={3}>Total</td><td className="px-3 py-2 text-right font-semibold tabular-nums">{money(v.total, currencies, v.currency)}</td>{editable && <td />}</tr>
               {(v.recurringMonthly > 0 || v.recurringYearly > 0) && <tr><td className="px-3 py-2 text-xs" colSpan={3}>Récurrent</td><td className="px-3 py-2 text-right text-xs tabular-nums">{v.recurringMonthly > 0 && `${money(v.recurringMonthly, currencies, v.currency)} /mois `}{v.recurringYearly > 0 && `${money(v.recurringYearly, currencies, v.currency)} /an`}</td>{editable && <td />}</tr>}
             </tfoot>
-          </table>
-        </div>
+          </DataTable>
         <details>
           <summary className="cursor-pointer text-sm underline">Projet, conditions et clauses</summary>
           <div className="mt-2 grid gap-1 text-sm">
@@ -160,7 +161,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
                 <label className="grid gap-1">Valable jusqu&apos;au<input type="date" name="validUntil" required defaultValue={v.validUntil} className={field} style={border} /></label>
                 <label className="grid gap-1">Délai estimé (jours, vide = à convenir)<input type="number" name="deliveryDays" min={1} max={365} defaultValue={v.deliveryDays ?? ""} className={field} style={border} /></label>
               </div>
-              <div><button type="submit" className={btn} style={border}>Enregistrer les textes</button></div>
+              <div><SubmitButton variant="secondary">Enregistrer les textes</SubmitButton></div>
             </form>
 
             <div className="grid gap-3 lg:grid-cols-3">
@@ -169,14 +170,14 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
                 <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} />
                 <select name="itemCode" required className={field} style={border} aria-label="Prestation">{activeCatalog.map((c) => <option key={c.code} value={c.code}>{c.label} — {money(c.prices[opp.currency]!, currencies, opp.currency)}</option>)}</select>
                 <input type="number" name="quantity" min={1} defaultValue={1} className={field} style={border} aria-label="Quantité" />
-                <button type="submit" className={btn} style={border} disabled={activeCatalog.length === 0}>Ajouter</button>
+                <SubmitButton variant="secondary" disabled={activeCatalog.length === 0}>Ajouter</SubmitButton>
                 {activeCatalog.length === 0 && <span className="text-xs" style={{ color: "var(--muted)" }}>Aucun tarif en {opp.currency} : configurez-le dans « Tarifs et réglages ».</span>}
               </form>
               <form action={addDiscountLine} className="grid content-start gap-2 rounded-md border p-3 text-sm" style={border}>
                 <strong>Appliquer une remise du catalogue</strong>
                 <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} />
                 <select name="discountCode" required className={field} style={border} aria-label="Remise">{activeDiscounts.map((d) => <option key={d.code} value={d.code}>{d.label} — {d.percentBps / 100} %</option>)}</select>
-                <button type="submit" className={btn} style={border} disabled={activeDiscounts.length === 0}>Appliquer</button>
+                <SubmitButton variant="secondary" disabled={activeDiscounts.length === 0}>Appliquer</SubmitButton>
               </form>
               <form action={addFreeLine} className="grid content-start gap-2 rounded-md border p-3 text-sm" style={border}>
                 <strong>Ligne hors catalogue (dérogation)</strong>
@@ -184,14 +185,14 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
                 <input name="label" required placeholder="Libellé" className={field} style={border} />
                 <div className="grid grid-cols-[1fr_5rem] gap-2"><input name="amount" required placeholder={`Prix unitaire (${opp.currency})`} inputMode="decimal" className={field} style={border} /><input type="number" name="quantity" min={1} defaultValue={1} className={field} style={border} aria-label="Quantité" /></div>
                 <input name="reason" required placeholder="Justification (consignée)" className={field} style={border} />
-                <button type="submit" className={btn} style={border}>Ajouter</button>
+                <SubmitButton variant="secondary">Ajouter</SubmitButton>
               </form>
             </div>
 
             {openUnpriced.length > 0 && <p className="text-sm text-amber-700 dark:text-amber-300">Des prestations restent « à chiffrer » (points bloquants ouverts) : levez-les avant la validation.</p>}
             <div className="flex flex-wrap gap-2">
-              <form action={validateVersion}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} /><button type="submit" className={btnStrong} style={border}>Valider ce devis (contenu et prix figés)</button></form>
-              <form action={withdrawVersion}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} /><button type="submit" className={btn} style={border}>Retirer ce brouillon</button></form>
+              <form action={validateVersion}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} /><SubmitButton variant="primary">Valider ce devis (contenu et prix figés)</SubmitButton></form>
+              <form action={withdrawVersion}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} /><SubmitButton variant="secondary">Retirer ce brouillon</SubmitButton></form>
             </div>
           </div>
         )}
@@ -200,8 +201,8 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
           <form action={markQuoteSent} className="grid gap-2 border-t pt-3 text-sm" style={border}>
             <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={v.id} />
             <p style={{ color: "var(--muted)" }}>La plateforme n&apos;envoie jamais le devis : envoyez-le vous-même (PDF ou impression), puis déclarez-le.</p>
-            <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="mt-1" /> Je déclare avoir envoyé moi-même cette version exacte du devis au client.</label>
-            <div className="flex flex-wrap gap-2"><button type="submit" className={btnStrong} style={border}>Déclarer « envoyé manuellement »</button></div>
+            <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="check mt-1" /> Je déclare avoir envoyé moi-même cette version exacte du devis au client.</label>
+            <div className="flex flex-wrap gap-2"><SubmitButton variant="primary">Déclarer « envoyé manuellement »</SubmitButton></div>
           </form>
         )}
         {v.status === "sent_manually" && !terminal && (
@@ -214,8 +215,8 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
               <label className="grid gap-1">Canal<select name="channel" className={field} style={border}>{DECISION_CHANNELS.map((c) => <option key={c} value={c}>{DECISION_CHANNEL_LABEL[c]}</option>)}</select></label>
             </div>
             <label className="grid gap-1">Preuve (message, courriel, signature : ce que le client a effectivement dit)<textarea name="evidence" rows={2} required className={field} style={border} /></label>
-            <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="mt-1" /> J&apos;atteste que le client a donné cette réponse (l&apos;agent n&apos;accepte jamais un devis à sa place).</label>
-            <div><button type="submit" className={btnStrong} style={border}>Enregistrer la réponse du client</button></div>
+            <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="check mt-1" /> J&apos;atteste que le client a donné cette réponse (l&apos;agent n&apos;accepte jamais un devis à sa place).</label>
+            <div><SubmitButton variant="primary">Enregistrer la réponse du client</SubmitButton></div>
           </form>
         )}
       </article>
@@ -240,23 +241,23 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
         </p>
       </header>
 
-      {sp.error && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">{sp.error}</p>}
-      {sp.ok && <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{sp.ok}</p>}
+      {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
+      {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
       {!terminal && (
         <Block id="next" title="Prochaines étapes" hint="Ce que l'agent peut préparer, et les actes réservés à un humain.">
           <div className="flex flex-wrap items-start gap-2">
-            <form action={qualify}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="businessId" value={opp.businessId} /><button type="submit" className={btn} style={border}>Mettre à jour la qualification (agent)</button></form>
+            <form action={qualify}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="businessId" value={opp.businessId} /><SubmitButton variant="secondary">Mettre à jour la qualification (agent)</SubmitButton></form>
             {["proposal_to_prepare", "needs_identified"].includes(opp.status) && (
               <form action={prepareProposal} className="flex flex-wrap items-center gap-2">
                 <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="businessId" value={opp.businessId} />
                 {hasQuote && <input type="hidden" name="force" value="1" />}
-                <select name="discount" className={`${field} w-auto`} style={border} aria-label="Remise à proposer"><option value="">Aucune remise</option>{discounts.filter((d) => d.active && d.agentApplicable).map((d) => <option key={d.code} value={d.code}>{d.label} ({d.percentBps / 100} %)</option>)}</select>
-                <button type="submit" className={btnStrong} style={border}>{hasQuote ? "Régénérer un brouillon (agent)" : "Préparer le devis (agent)"}</button>
+                <select name="discount" className="input w-auto" aria-label="Remise à proposer"><option value="">Aucune remise</option>{discounts.filter((d) => d.active && d.agentApplicable).map((d) => <option key={d.code} value={d.code}>{d.label} ({d.percentBps / 100} %)</option>)}</select>
+                <SubmitButton variant="primary">{hasQuote ? "Régénérer un brouillon (agent)" : "Préparer le devis (agent)"}</SubmitButton>
               </form>
             )}
             {["deposit_confirmed", "ready_for_onboarding", "balance_expected", "paid_in_full"].includes(opp.status) && (
-              <form action={prepareHandoff}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="businessId" value={opp.businessId} /><button type="submit" className={btnStrong} style={border}>Préparer le dossier de transfert (agent)</button></form>
+              <form action={prepareHandoff}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="businessId" value={opp.businessId} /><SubmitButton variant="primary">Préparer le dossier de transfert (agent)</SubmitButton></form>
             )}
           </div>
           {missingProposal.length > 0 && <p className="text-sm text-amber-700 dark:text-amber-300">Avant tout devis, confirmez avec le client : {missingProposal.map((f) => FIELD_LABEL[f]).join(", ")}.</p>}
@@ -265,7 +266,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
               {targets.map((t) => (
                 <form key={t} action={transition} title={TARGET_HELP[t]}>
                   <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="to" value={t} />
-                  <button type="submit" className={btn} style={border}>Passer à « {STATUS_LABEL[t]} »</button>
+                  <SubmitButton variant="secondary">Passer à « {STATUS_LABEL[t]} »</SubmitButton>
                 </form>
               ))}
             </div>
@@ -280,8 +281,8 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
                   {canSalesTransition(opp.status, "cancelled", true) && <option value="cancelled">Annulée</option>}
                 </select></label>
                 <label className="grid gap-1">Motif<input name="reason" required className={field} style={border} /></label>
-                <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="mt-1" /> Je confirme cette clôture (définitive).</label>
-                <div><button type="submit" className={btn} style={border}>Clore</button></div>
+                <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="check mt-1" /> Je confirme cette clôture (définitive).</label>
+                <div><SubmitButton variant="secondary">Clore</SubmitButton></div>
               </form>
             </details>
           )}
@@ -303,26 +304,24 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
       </Block>
 
       <Block id="needs" title="Besoins du client et qualification" hint="Confirmé = dit par le client et saisi par un humain. Déduit = tiré d'une donnée existante, à confirmer. Inconnu = non établi : rien n'est inventé.">
-        <div className="relative overflow-x-auto rounded-lg border" style={border}>
-          <table className="w-full min-w-[40rem] text-left text-sm">
-            <thead style={{ background: "var(--surface)", color: "var(--muted)" }}><tr><th scope="col" className="px-3 py-2 font-medium">Information</th><th scope="col" className="px-3 py-2 font-medium">Valeur</th><th scope="col" className="px-3 py-2 font-medium">Statut</th><th scope="col" className="px-3 py-2 font-medium">Source</th><th scope="col" className="px-3 py-2"><span className="sr-only">Action</span></th></tr></thead>
+        <DataTable>
+            <thead><tr><th scope="col">Information</th><th scope="col">Valeur</th><th scope="col">Statut</th><th scope="col">Source</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
             <tbody>
               {FIELDS.map((f: RequirementField) => {
                 const r = reqByField.get(f);
                 const st = r?.status ?? "unknown";
                 return (
-                  <tr key={f} className="border-t align-top" style={border}>
-                    <td className="px-3 py-2">{FIELD_LABEL[f]}{REQUIRED_FOR_PROPOSAL.includes(f) && <span className="text-xs" style={{ color: "var(--muted)" }}> · requis pour le devis</span>}{!REQUIRED_FOR_PROPOSAL.includes(f) && REQUIRED_FOR_HANDOFF.includes(f) && <span className="text-xs" style={{ color: "var(--muted)" }}> · requis pour le transfert</span>}</td>
-                    <td className="px-3 py-2 break-words">{f === "project_type" && typeof r?.value === "string" ? (PROJECT_TYPE_LABEL as Record<string, string>)[r.value] ?? r.value : show(r?.value)}</td>
-                    <td className="px-3 py-2"><span className={`chip ${REQ_CLS[st]}`}>{REQ_STATUS_LABEL[st]}</span></td>
-                    <td className="px-3 py-2 text-xs" style={{ color: "var(--muted)" }}>{r ? `${SRC_LABEL[r.sourceKind] ?? r.sourceKind}${r.sourceRef ? ` — ${r.sourceRef}` : ""}${r.note ? ` (${r.note})` : ""}` : "—"}</td>
-                    <td className="px-3 py-2 text-right">{st === "confirmed" && !terminal && <form action={markUnknown}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="field" value={f} /><button type="submit" className="text-xs underline">Retirer</button></form>}</td>
+                  <tr key={f}>
+                    <td data-label="Information">{FIELD_LABEL[f]}{REQUIRED_FOR_PROPOSAL.includes(f) && <span className="text-xs" style={{ color: "var(--muted)" }}> · requis pour le devis</span>}{!REQUIRED_FOR_PROPOSAL.includes(f) && REQUIRED_FOR_HANDOFF.includes(f) && <span className="text-xs" style={{ color: "var(--muted)" }}> · requis pour le transfert</span>}</td>
+                    <td data-label="Valeur" className="break-words">{f === "project_type" && typeof r?.value === "string" ? (PROJECT_TYPE_LABEL as Record<string, string>)[r.value] ?? r.value : show(r?.value)}</td>
+                    <td data-label="Statut"><span className={`chip ${REQ_CLS[st]}`}>{REQ_STATUS_LABEL[st]}</span></td>
+                    <td data-label="Source" className="text-xs" style={{ color: "var(--muted)" }}>{r ? `${SRC_LABEL[r.sourceKind] ?? r.sourceKind}${r.sourceRef ? ` — ${r.sourceRef}` : ""}${r.note ? ` (${r.note})` : ""}` : "—"}</td>
+                    <td className="text-right cell-actions">{st === "confirmed" && !terminal && <form action={markUnknown}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="field" value={f} /><SubmitButton variant="secondary" size="sm">Retirer</SubmitButton></form>}</td>
                   </tr>
                 );
               })}
             </tbody>
-          </table>
-        </div>
+          </DataTable>
         {!terminal && (
           <form action={confirmRequirement} className="grid gap-2 rounded-lg border p-4 text-sm lg:grid-cols-[12rem_minmax(0,1fr)_12rem] lg:items-end" style={border}>
             <input type="hidden" name="opportunityId" value={id} />
@@ -332,7 +331,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
             <label className="grid gap-1">Source<select name="source" className={field} style={border}><option value="client_statement">Dit par le client</option><option value="human_entry">Constat d&apos;un humain</option></select></label>
             <label className="grid gap-1 lg:col-span-2">Référence de la source (message, appel, date)<input name="sourceRef" className={field} style={border} /></label>
             <label className="grid gap-1">Note<input name="note" className={field} style={border} /></label>
-            <div><button type="submit" className={btnStrong} style={border}>Confirmer cette information</button></div>
+            <div><SubmitButton variant="primary">Confirmer cette information</SubmitButton></div>
           </form>
         )}
       </Block>
@@ -341,9 +340,9 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
         {!hasQuote && !terminal ? (
           <form action={changeTerms} className="flex flex-wrap items-end gap-3 text-sm">
             <input type="hidden" name="opportunityId" value={id} />
-            <label className="grid gap-1">Devise<select name="currency" defaultValue={opp.currency} className={`${field} w-32`} style={border}>{currencies.filter((c) => c.active).map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}</select></label>
-            <label className="grid gap-1">Acompte minimal (%)<input type="number" name="depositPercent" min={50} max={100} step="0.01" defaultValue={opp.depositBps / 100} className={`${field} w-32`} style={border} /></label>
-            <button type="submit" className={btn} style={border}>Enregistrer</button>
+            <label className="grid gap-1">Devise<select name="currency" defaultValue={opp.currency} className="input w-32">{currencies.filter((c) => c.active).map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}</select></label>
+            <label className="grid gap-1">Acompte minimal (%)<input type="number" name="depositPercent" min={50} max={100} step="0.01" defaultValue={opp.depositBps / 100} className="input w-32" /></label>
+            <SubmitButton variant="secondary">Enregistrer</SubmitButton>
           </form>
         ) : <p className="text-sm">Devise : {opp.currency} · acompte minimal : {opp.depositBps / 100} %.</p>}
       </Block>
@@ -352,7 +351,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
         {versions.length === 0 ? <p className="text-sm" style={{ color: "var(--muted)" }}>Aucun devis. {missingProposal.length === 0 ? "Les informations requises sont confirmées : l'agent peut préparer un brouillon." : "Confirmez d'abord les informations requises."}</p>
           : <div className="grid gap-4">{[...versions].sort((a, b) => b.version - a.version).map(quoteCard)}</div>}
         {sentOrLater.length > 0 && opp.status === "proposal_to_prepare" && versions[0] && (
-          <form action={reviseVersion}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={[...versions].sort((a, b) => b.version - a.version)[0]!.id} /><button type="submit" className={btn} style={border}>Créer une nouvelle version à partir de la dernière</button></form>
+          <form action={reviseVersion}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="versionId" value={[...versions].sort((a, b) => b.version - a.version)[0]!.id} /><SubmitButton variant="secondary">Créer une nouvelle version à partir de la dernière</SubmitButton></form>
         )}
       </Block>
 
@@ -365,7 +364,7 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
             <input type="hidden" name="opportunityId" value={id} />
             <label className="grid gap-1">Nature<select name="kind" className={field} style={border}><option value="client_request">Demande du client</option><option value="counter_offer">Contre-proposition</option><option value="concession">Concession de l&apos;agence</option><option value="our_response">Réponse de l&apos;agence</option></select></label>
             <label className="grid gap-1">Note<input name="body" required className={field} style={border} /></label>
-            <button type="submit" className={btn} style={border}>Ajouter</button>
+            <SubmitButton variant="secondary">Ajouter</SubmitButton>
           </form>
         )}
         <div className="grid gap-2">
@@ -378,14 +377,14 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
                   {b.detail && <div style={{ color: "var(--muted)" }}>{b.detail}</div>}
                   {b.resolutionNote && <div className="text-xs">Résolution : {b.resolutionNote}</div>}
                   {b.status === "open" && !terminal && (
-                    <form action={resolveBlocker} className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="blockerId" value={b.id} /><input name="note" required placeholder="Comment il est levé" className={`${field} max-w-md`} style={border} /><button type="submit" className={btn} style={border}>Lever</button></form>
+                    <form action={resolveBlocker} className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="blockerId" value={b.id} /><input name="note" required placeholder="Comment il est levé" className="input max-w-md" /><SubmitButton variant="secondary">Lever</SubmitButton></form>
                   )}
                 </li>
               ))}
             </ul>
           )}
           {!terminal && (
-            <form action={addBlocker} className="grid gap-2 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"><input type="hidden" name="opportunityId" value={id} /><label className="grid gap-1">Intitulé<input name="label" required className={field} style={border} /></label><label className="grid gap-1">Détail<input name="detail" className={field} style={border} /></label><button type="submit" className={btn} style={border}>Ouvrir un point</button></form>
+            <form action={addBlocker} className="grid gap-2 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"><input type="hidden" name="opportunityId" value={id} /><label className="grid gap-1">Intitulé<input name="label" required className={field} style={border} /></label><label className="grid gap-1">Détail<input name="detail" className={field} style={border} /></label><SubmitButton variant="secondary">Ouvrir un point</SubmitButton></form>
           )}
         </div>
       </Block>
@@ -425,21 +424,21 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
                       <label className="grid gap-1">Montant vérifié sur le relevé ({opp.currency})<input name="amount" required defaultValue={String(p.amount / 10 ** (cur?.minorUnits ?? 0))} inputMode="decimal" className={field} style={border} /></label>
                       <label className="grid gap-1">Vérifié par<select name="verification" className={field} style={border}>{VERIFICATION_METHODS.map((m) => <option key={m} value={m}>{VERIFICATION_LABEL[m]}</option>)}</select></label>
                       <label className="grid gap-1">Note<input name="note" className={field} style={border} /></label>
-                      <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="mt-1" /> J&apos;ai vérifié la réception de cet argent sur le relevé du compte ou de l&apos;opérateur.</label>
-                      <div><button type="submit" className={btnStrong} style={border}>Confirmer le paiement</button></div>
+                      <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="check mt-1" /> J&apos;ai vérifié la réception de cet argent sur le relevé du compte ou de l&apos;opérateur.</label>
+                      <div><SubmitButton variant="primary">Confirmer le paiement</SubmitButton></div>
                     </form>
                     <div className="grid content-start gap-3">
                       <form action={rejectPayment} className="grid gap-2">
                         <strong>Rejeter</strong>
                         <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="paymentId" value={p.id} />
                         <input name="reason" required placeholder="Motif (introuvable sur le relevé…)" className={field} style={border} />
-                        <div><button type="submit" className={btn} style={border}>Rejeter</button></div>
+                        <div><SubmitButton variant="secondary">Rejeter</SubmitButton></div>
                       </form>
                       <form action={attachProof} encType="multipart/form-data" className="grid gap-2">
                         <strong>Joindre une preuve du client</strong>
                         <input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="paymentId" value={p.id} />
-                        <input type="file" name="proof" accept="application/pdf,image/png,image/jpeg,image/webp" className="text-sm" aria-label="Preuve de paiement" />
-                        <div><button type="submit" className={btn} style={border}>Joindre</button></div>
+                        <input type="file" name="proof" accept="application/pdf,image/png,image/jpeg,image/webp" className="input" aria-label="Preuve de paiement" />
+                        <div><SubmitButton variant="secondary">Joindre</SubmitButton></div>
                       </form>
                     </div>
                   </div>
@@ -458,8 +457,8 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
             <label className="grid gap-1">Montant déclaré ({opp.currency})<input name="amount" required inputMode="decimal" className={field} style={border} /></label>
             <label className="grid gap-1">Payeur<input name="payerName" className={field} style={border} /></label>
             <label className="grid gap-1">Date de l&apos;opération<input type="date" name="occurredOn" className={field} style={border} /></label>
-            <label className="grid gap-1 sm:col-span-2 lg:col-span-3">Pièce jointe (preuve du client : PDF, PNG, JPEG, WebP, 5 Mo)<input type="file" name="proof" accept="application/pdf,image/png,image/jpeg,image/webp" className="text-sm" /></label>
-            <div className="sm:col-span-2 lg:col-span-3"><button type="submit" className={btnStrong} style={border}>Déclarer le paiement</button></div>
+            <label className="grid gap-1 sm:col-span-2 lg:col-span-3">Pièce jointe (preuve du client : PDF, PNG, JPEG, WebP, 5 Mo)<input type="file" name="proof" accept="application/pdf,image/png,image/jpeg,image/webp" className="input" /></label>
+            <div className="sm:col-span-2 lg:col-span-3"><SubmitButton variant="primary">Déclarer le paiement</SubmitButton></div>
           </form>
         )}
         {activeMethods.length > 0 && <details><summary className="cursor-pointer text-sm underline">Moyens de paiement acceptés</summary><ul className="mt-2 grid gap-1 text-sm">{activeMethods.map((m) => <li key={m.code}><strong>{m.label}</strong>{m.instructions ? ` — ${m.instructions}` : ""}</li>)}</ul></details>}
@@ -476,8 +475,8 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
                 <details><summary className="cursor-pointer underline">Contenu du dossier</summary><pre className="mt-2 max-h-96 overflow-auto rounded-md border p-3 text-xs" style={border}>{JSON.stringify(h.dossier, null, 2)}</pre></details>
                 {h.status === "draft" && !terminal && (
                   <div className="flex flex-wrap items-end gap-3">
-                    <form action={validateHandoff} className="grid gap-2"><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="handoffId" value={h.id} /><label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="mt-1" /> J&apos;ai relu ce dossier : il est complet et fidèle au devis accepté.</label><div><button type="submit" className={btnStrong} style={border}>Valider le transfert</button></div></form>
-                    <form action={withdrawHandoff}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="handoffId" value={h.id} /><button type="submit" className={btn} style={border}>Retirer</button></form>
+                    <form action={validateHandoff} className="grid gap-2"><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="handoffId" value={h.id} /><label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="check mt-1" /> J&apos;ai relu ce dossier : il est complet et fidèle au devis accepté.</label><div><SubmitButton variant="primary">Valider le transfert</SubmitButton></div></form>
+                    <form action={withdrawHandoff}><input type="hidden" name="opportunityId" value={id} /><input type="hidden" name="handoffId" value={h.id} /><SubmitButton variant="secondary">Retirer</SubmitButton></form>
                   </div>
                 )}
               </li>
@@ -493,21 +492,19 @@ export default async function SalesDetail({ params, searchParams }: { params: Pr
       </Block>
 
       <Block id="history" title="Historique complet" hint="Ajout seul : chaque acte est consigné avec son auteur, humain ou agent. Il ne se modifie ni ne s'efface.">
-        <div className="relative overflow-x-auto rounded-lg border" style={border}>
-          <table className="w-full min-w-[40rem] text-left text-xs">
-            <thead style={{ background: "var(--surface)", color: "var(--muted)" }}><tr><th scope="col" className="px-3 py-2 font-medium">Date</th><th scope="col" className="px-3 py-2 font-medium">Acte</th><th scope="col" className="px-3 py-2 font-medium">Auteur</th><th scope="col" className="px-3 py-2 font-medium">Détail</th></tr></thead>
+        <DataTable>
+            <thead><tr><th scope="col">Date</th><th scope="col">Acte</th><th scope="col">Auteur</th><th scope="col">Détail</th></tr></thead>
             <tbody>
               {events.map((e) => (
-                <tr key={e.id} className="border-t align-top" style={border}>
-                  <td className="whitespace-nowrap px-3 py-1.5">{frDate(e.createdAt)}</td>
-                  <td className="px-3 py-1.5">{e.entity} · {e.action}</td>
-                  <td className="px-3 py-1.5">{e.actorKind === "human" ? "humain" : e.actorKind === "agent" ? "agent" : "système"}</td>
-                  <td className="break-all px-3 py-1.5" style={{ color: "var(--muted)" }}>{Object.keys(e.data).length ? JSON.stringify(e.data).slice(0, 200) : ""}</td>
+                <tr key={e.id}>
+                  <td data-label="Date" className="whitespace-nowrap">{frDate(e.createdAt)}</td>
+                  <td data-label="Acte">{e.entity} · {e.action}</td>
+                  <td data-label="Auteur">{e.actorKind === "human" ? "humain" : e.actorKind === "agent" ? "agent" : "système"}</td>
+                  <td data-label="Détail" className="break-all" style={{ color: "var(--muted)" }}>{Object.keys(e.data).length ? JSON.stringify(e.data).slice(0, 200) : ""}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </DataTable>
       </Block>
     </div>
   );

@@ -70,7 +70,7 @@ export function AuditList({ rows }: { rows: AuditRow[] }) {
         ))}
       </ul>
 
-      <div data-view="desktop" className="hidden overflow-x-auto rounded-lg border md:block" style={{ borderColor: "var(--line)" }}>
+      <div data-view="desktop" className="relative hidden overflow-x-auto rounded-lg border md:block" style={{ borderColor: "var(--line)" }}>
         <table className="w-full min-w-[56rem] text-left text-sm">
           <thead style={{ background: "var(--surface)", color: "var(--muted)" }}>
             <tr>

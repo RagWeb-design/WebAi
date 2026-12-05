@@ -5,6 +5,9 @@ import { asRole } from "@/db/role-client";
 import { runPendingResearch } from "./actions";
 import { SORTS, SORT_LABEL, getStats, listDossiers, type Filters, type Sort } from "./data";
 import { CompletenessChip, ScoreBar, frDate } from "./ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 
@@ -43,26 +46,21 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
           </p>
         </div>
         <form action={runPendingResearch}>
-          <button
-            type="submit"
-            disabled={stats.pending === 0}
-            className="rounded-md px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-45"
-            style={{ background: "var(--accent)" }}
-          >
+          <SubmitButton variant="primary" disabled={stats.pending === 0}>
             {stats.pending === 0 ? "Aucune recherche en attente" : `Rechercher les ${Math.min(stats.pending, 5)} prochains prospects`}
-          </button>
+          </SubmitButton>
         </form>
       </header>
 
       {sp.error && (
-        <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
+        <UiNotice tone="error">
           {sp.error}
-        </p>
+        </UiNotice>
       )}
       {sp.ok && (
-        <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+        <UiNotice tone="ok">
           {sp.ok}
-        </p>
+        </UiNotice>
       )}
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-4" style={{ borderColor: "var(--line)" }}>
@@ -86,11 +84,11 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
         <form method="get" className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,12rem)_minmax(0,14rem)_auto] lg:items-end">
           <label className="grid gap-1 text-sm">
             Rechercher
-            <input name="q" defaultValue={filters.q} placeholder="Nom, ville ou site" className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }} />
+            <input name="q" defaultValue={filters.q} placeholder="Nom, ville ou site" className="input w-full min-w-0" />
           </label>
           <label className="grid gap-1 text-sm">
             Dossier
-            <select name="status" defaultValue={filters.status} className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }}>
+            <select name="status" defaultValue={filters.status} className="input w-full min-w-0">
               <option value="">Tous</option>
               <option value="complete">Complets</option>
               <option value="incomplete">Incomplets</option>
@@ -98,7 +96,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
           </label>
           <label className="grid gap-1 text-sm">
             Secteur
-            <select name="sector" defaultValue={filters.sector} className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }}>
+            <select name="sector" defaultValue={filters.sector} className="input w-full min-w-0">
               <option value="">Tous</option>
               {SECTORS.map((s) => (
                 <option key={s} value={s}>
@@ -109,7 +107,7 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
           </label>
           <label className="grid gap-1 text-sm">
             Trier par
-            <select name="sort" defaultValue={filters.sort} className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }}>
+            <select name="sort" defaultValue={filters.sort} className="input w-full min-w-0">
               {SORTS.map((s) => (
                 <option key={s} value={s}>
                   {SORT_LABEL[s]}
@@ -118,9 +116,9 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
             </select>
           </label>
           <div className="flex items-center gap-3">
-            <button type="submit" className="rounded-md border px-4 py-2 text-sm font-medium" style={{ borderColor: "var(--line)" }}>
+            <SubmitButton variant="secondary">
               Filtrer
-            </button>
+            </SubmitButton>
             {filtered && (
               <Link href="/research" className="text-sm underline" style={{ color: "var(--muted)" }}>
                 Réinitialiser
@@ -138,24 +136,23 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
                 : "Aucun dossier. Les recherches démarrent après l'audit d'un prospect : lancez d'abord une analyse dans Auditor."}
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--line)" }}>
-            <table className="w-full min-w-[60rem] text-left text-sm">
-              <thead style={{ background: "var(--surface)", color: "var(--muted)" }}>
+          <DataTable>
+              <thead>
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">Entreprise</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Dossier</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Complétude</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Confirmés</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Hypothèses</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Inconnus</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Contradictions</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Recherché le</th>
+                  <th scope="col">Entreprise</th>
+                  <th scope="col">Dossier</th>
+                  <th scope="col">Complétude</th>
+                  <th scope="col">Confirmés</th>
+                  <th scope="col">Hypothèses</th>
+                  <th scope="col">Inconnus</th>
+                  <th scope="col">Contradictions</th>
+                  <th scope="col">Recherché le</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} className="border-t align-top" style={{ borderColor: "var(--line)" }}>
-                    <td className="px-3 py-3">
+                  <tr key={r.id}>
+                    <td data-label="Entreprise">
                       <Link href={`/research/${r.id}`} className="font-medium underline-offset-2 hover:underline">
                         {r.name}
                       </Link>
@@ -163,28 +160,27 @@ export default async function ResearchPage({ searchParams }: { searchParams: Pro
                         {r.city ?? "ville inconnue"}, {SECTOR_LABEL_FR[r.sector as Sector] ?? r.sector}
                       </div>
                     </td>
-                    <td className="px-3 py-3">
+                    <td data-label="Dossier">
                       <CompletenessChip status={r.status} />
                     </td>
-                    <td className="w-40 px-3 py-3">
+                    <td data-label="Complétude" className="w-40">
                       <div className="mb-1 text-sm tabular-nums">
                         <strong>{r.completeness}</strong>
                         <span style={{ color: "var(--muted)" }}> / 100</span>
                       </div>
                       <ScoreBar score={r.completeness} label={`Complétude de ${r.name}`} />
                     </td>
-                    <td className="px-3 py-3 tabular-nums">{r.confirmed}</td>
-                    <td className="px-3 py-3 tabular-nums">{r.inferred}</td>
-                    <td className="px-3 py-3 tabular-nums">{r.unknown}</td>
-                    <td className="px-3 py-3 tabular-nums">{r.conflicts > 0 ? <span className="chip chip-conflict">{r.conflicts}</span> : <span style={{ color: "var(--muted)" }}>0</span>}</td>
-                    <td className="px-3 py-3 text-xs tabular-nums" style={{ color: "var(--muted)" }}>
+                    <td data-label="Confirmés" className="tabular-nums">{r.confirmed}</td>
+                    <td data-label="Hypothèses" className="tabular-nums">{r.inferred}</td>
+                    <td data-label="Inconnus" className="tabular-nums">{r.unknown}</td>
+                    <td data-label="Contradictions" className="tabular-nums">{r.conflicts > 0 ? <span className="chip chip-conflict">{r.conflicts}</span> : <span style={{ color: "var(--muted)" }}>0</span>}</td>
+                    <td data-label="Recherché le" className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>
                       {frDate(r.createdAt)}
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </DataTable>
         )}
         <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>
           {rows.length} résultat(s). {SORT_LABEL[filters.sort]}.

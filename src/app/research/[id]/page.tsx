@@ -8,6 +8,9 @@ import { asRole } from "@/db/role-client";
 import { refreshDossier } from "../actions";
 import { getDossier } from "../data";
 import { CompletenessChip, ConflictChip, ExternalLink, FactChip, ItemRow, ScoreBar, SelfChip, Swatch, frDate } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 
@@ -80,34 +83,29 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
             <form action={refreshDossier}>
               <input type="hidden" name="businessId" value={b.id} />
               <input type="hidden" name="dossierId" value={detail.id} />
-              <button
-                type="submit"
-                disabled={detail.pendingJob}
-                className="rounded-md border px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-45"
-                style={{ borderColor: "var(--line)" }}
-              >
+              <SubmitButton variant="secondary" disabled={detail.pendingJob}>
                 {detail.pendingJob ? "Recherche en cours" : "Actualiser le dossier"}
-              </button>
+              </SubmitButton>
             </form>
           </div>
         </div>
       </div>
 
       {sp.error && (
-        <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
+        <UiNotice tone="error">
           {sp.error}
-        </p>
+        </UiNotice>
       )}
       {sp.ok && (
-        <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+        <UiNotice tone="ok">
           {sp.ok}
-        </p>
+        </UiNotice>
       )}
 
       {!d ? (
-        <p role="alert" className="rounded-lg border border-rose-600/50 p-4 text-sm text-rose-700 dark:text-rose-300">
+        <UiNotice tone="error">
           Ce dossier n&apos;est pas lisible : {detail.unreadable}. Il est conservé tel quel mais n&apos;est pas affiché ; actualisez-le pour en produire un nouveau.
-        </p>
+        </UiNotice>
       ) : (
         <>
           <section aria-labelledby="completeness" className="grid gap-6 border-y py-6 md:grid-cols-[16rem_1fr]" style={{ borderColor: "var(--line)" }}>
@@ -286,33 +284,31 @@ export default async function DossierPage({ params, searchParams }: { params: Pr
             {d.sources.length === 0 ? (
               <p className="rounded-lg border p-4 text-sm" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>Aucune source exploitable.</p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--line)" }}>
-                <table className="w-full min-w-[40rem] text-left text-sm">
-                  <thead style={{ background: "var(--surface)", color: "var(--muted)" }}>
+              <DataTable>
+                  <thead>
                     <tr>
-                      <th scope="col" className="px-3 py-2 font-medium">Réf.</th>
-                      <th scope="col" className="px-3 py-2 font-medium">Source</th>
-                      <th scope="col" className="px-3 py-2 font-medium">État</th>
-                      <th scope="col" className="px-3 py-2 font-medium">Fiabilité</th>
-                      <th scope="col" className="px-3 py-2 font-medium">Consultée le</th>
+                      <th scope="col">Réf.</th>
+                      <th scope="col">Source</th>
+                      <th scope="col">État</th>
+                      <th scope="col">Fiabilité</th>
+                      <th scope="col">Consultée le</th>
                     </tr>
                   </thead>
                   <tbody>
                     {d.sources.map((s) => (
-                      <tr key={s.ref} className="border-t align-top" style={{ borderColor: "var(--line)" }}>
-                        <td className="px-3 py-2">{s.ref}</td>
-                        <td className="max-w-[22rem] break-words px-3 py-2">
+                      <tr key={s.ref}>
+                        <td data-label="Réf.">{s.ref}</td>
+                        <td data-label="Source" className="max-w-[22rem] break-words">
                           {s.url ? <ExternalLink href={s.url}>{s.url}</ExternalLink> : s.title ?? "Fiche interne"}
                           {s.note && <div className="text-xs" style={{ color: "var(--muted)" }}>{s.note}</div>}
                         </td>
-                        <td className="px-3 py-2">{SOURCE_STATUS_FR[s.status] ?? s.status}</td>
-                        <td className="px-3 py-2 tabular-nums">{Math.round(s.reliability * 100)} %</td>
-                        <td className="px-3 py-2 text-xs tabular-nums" style={{ color: "var(--muted)" }}>{frDate(s.fetchedAt)}</td>
+                        <td data-label="État">{SOURCE_STATUS_FR[s.status] ?? s.status}</td>
+                        <td data-label="Fiabilité" className="tabular-nums">{Math.round(s.reliability * 100)} %</td>
+                        <td data-label="Consultée le" className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>{frDate(s.fetchedAt)}</td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+                </DataTable>
             )}
             {(d.research.limitations.length > 0 || d.research.excluded_providers.length > 0 || d.research.restricted_excluded.length > 0) && (
               <ul className="grid gap-1 text-sm" style={{ color: "var(--muted)" }}>

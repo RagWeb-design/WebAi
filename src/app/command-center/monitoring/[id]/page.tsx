@@ -6,6 +6,7 @@ import type { JobStep } from "@/core/jobs";
 import { ackIncident, assignIncident, commentIncident, reopenIncident, resolveIncident } from "../../actions";
 import { allowed, session } from "../../data";
 import { Card, Denied, Empty, IncidentChip, Notice, PageHeader, Section, SeverityChip, border, btn, field, frDate, muted } from "../../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 const KIND: Record<string, string> = { opened: "Ouvert", occurrence: "Nouvelle occurrence", acknowledged: "Pris en compte", assigned: "Responsable modifié", comment: "Commentaire", resolved: "Résolu", reopened: "Rouvert", severity: "Gravité modifiée" };
 
@@ -36,11 +37,11 @@ export default async function IncidentPage({ params, searchParams }: { params: P
       {manage && (
         <Section id="actions" title="Traiter">
           <div className="grid gap-3 sm:grid-cols-2">
-            {inc.status === "open" && <Card><form action={ackIncident}>{hidden}<button type="submit" className={btn} style={border}>Prendre en compte</button></form></Card>}
-            {inc.status !== "resolved" && <Card><form action={assignIncident} className="grid gap-2">{hidden}<label className="grid gap-1 text-sm"><span style={muted}>Responsable</span><select name="assignee" defaultValue={inc.assignedTo ?? ""} className={field} style={border}><option value="">Personne</option>{members.filter((m) => m.active).map((m) => <option key={m.userId} value={m.userId}>{m.displayName}</option>)}</select></label><button type="submit" className={btn} style={border}>Assigner</button></form></Card>}
-            <Card><form action={commentIncident} className="grid gap-2">{hidden}<label className="grid gap-1 text-sm"><span style={muted}>Commentaire</span><textarea name="body" rows={2} required minLength={2} maxLength={2000} className={field} style={border} /></label><button type="submit" className={btn} style={border}>Commenter</button></form></Card>
-            {inc.status !== "resolved" ? <Card><form action={resolveIncident} className="grid gap-2">{hidden}<label className="grid gap-1 text-sm"><span style={muted}>Note de résolution (obligatoire)</span><textarea name="note" rows={2} required minLength={5} maxLength={1000} className={field} style={border} /></label><button type="submit" className={btn} style={border}>Marquer comme résolu</button></form></Card>
-              : <Card><form action={reopenIncident}>{hidden}<button type="submit" className={btn} style={border}>Rouvrir l&apos;incident</button></form></Card>}
+            {inc.status === "open" && <Card><form action={ackIncident}>{hidden}<SubmitButton variant="secondary">Prendre en compte</SubmitButton></form></Card>}
+            {inc.status !== "resolved" && <Card><form action={assignIncident} className="grid gap-2">{hidden}<label className="grid gap-1 text-sm"><span style={muted}>Responsable</span><select name="assignee" defaultValue={inc.assignedTo ?? ""} className={field} style={border}><option value="">Personne</option>{members.filter((m) => m.active).map((m) => <option key={m.userId} value={m.userId}>{m.displayName}</option>)}</select></label><SubmitButton variant="secondary">Assigner</SubmitButton></form></Card>}
+            <Card><form action={commentIncident} className="grid gap-2">{hidden}<label className="grid gap-1 text-sm"><span style={muted}>Commentaire</span><textarea name="body" rows={2} required minLength={2} maxLength={2000} className={field} style={border} /></label><SubmitButton variant="secondary">Commenter</SubmitButton></form></Card>
+            {inc.status !== "resolved" ? <Card><form action={resolveIncident} className="grid gap-2">{hidden}<label className="grid gap-1 text-sm"><span style={muted}>Note de résolution (obligatoire)</span><textarea name="note" rows={2} required minLength={5} maxLength={1000} className={field} style={border} /></label><SubmitButton variant="secondary">Marquer comme résolu</SubmitButton></form></Card>
+              : <Card><form action={reopenIncident}>{hidden}<SubmitButton variant="secondary">Rouvrir l&apos;incident</SubmitButton></form></Card>}
           </div>
         </Section>
       )}

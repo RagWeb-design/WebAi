@@ -9,6 +9,9 @@ import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { deactivate, grantShare, prepareExport, revokeShare } from "../actions";
 import { PublicationChip, ReviewChip, ShareChip, VerdictChip, bytesFr, frDate } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 
@@ -90,8 +93,8 @@ export default async function PublisherDetail({ params, searchParams }: { params
         </div>
       </header>
 
-      {sp.error && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">{sp.error}</p>}
-      {sp.ok && <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{sp.ok}</p>}
+      {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
+      {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
       <Block id="conditions" title="Conditions de publication" hint="Toutes sont obligatoires. La validation humaine et l'autorisation de partage sont deux décisions distinctes.">
         <ul className="grid gap-1.5 rounded-lg border p-4 text-sm" style={{ ...border, background: "var(--surface)" }}>
@@ -115,7 +118,7 @@ export default async function PublisherDetail({ params, searchParams }: { params
               <input type="hidden" name="buildId" value={id} />
               <input type="hidden" name="shareId" value={shareActive.id} />
               <label className="grid gap-1">Motif de révocation (facultatif)<input name="reason" maxLength={1000} className={field} style={border} /></label>
-              <button type="submit" className="rounded-md border px-4 py-2 text-sm font-medium" style={border}>Révoquer le partage</button>
+              <SubmitButton variant="secondary">Révoquer le partage</SubmitButton>
             </form>
           </div>
         ) : canGrant ? (
@@ -125,8 +128,8 @@ export default async function PublisherDetail({ params, searchParams }: { params
               <label className="grid gap-1">Durée (jours)<input type="number" name="days" min={1} max={30} defaultValue={env.PUBLISHER_SHARE_DAYS} className={field} style={border} /></label>
               <label className="grid gap-1">Note (accord obtenu, par qui, comment)<input name="note" maxLength={1000} className={field} style={border} /></label>
             </div>
-            <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" required className="mt-1" /><span>Je confirme avoir décidé, en tant qu&apos;humain, de permettre l&apos;export de cette version pour la présenter à l&apos;entreprise. Elle porte la mention « proposition non officielle ».</span></label>
-            <div><button type="submit" className="rounded-md px-4 py-2 text-sm font-medium text-white" style={{ background: "var(--accent)" }}>Autoriser le partage de cette version</button></div>
+            <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" required className="check mt-1" /><span>Je confirme avoir décidé, en tant qu&apos;humain, de permettre l&apos;export de cette version pour la présenter à l&apos;entreprise. Elle porte la mention « proposition non officielle ».</span></label>
+            <div><SubmitButton variant="primary">Autoriser le partage de cette version</SubmitButton></div>
           </form>
         ) : (
           <p className="rounded-lg border p-4 text-sm" style={{ ...border, color: "var(--muted)" }}>
@@ -145,35 +148,34 @@ export default async function PublisherDetail({ params, searchParams }: { params
       <Block id="export" title="Export ZIP" hint="Site complet (pages, CSS, JavaScript, ressources locales), README, métadonnées et sommes de contrôle. Version partageable uniquement.">
         <form action={prepareExport}>
           <input type="hidden" name="buildId" value={id} />
-          <button type="submit" disabled={!gates.ok} className="rounded-md px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-45" style={{ background: "var(--accent)" }}>
+          <SubmitButton variant="primary" disabled={!gates.ok}>
             {hasActive ? "Préparer à nouveau l'export" : "Préparer l'export ZIP"}
-          </button>
+          </SubmitButton>
           {!gates.ok && <span className="ml-3 text-sm" style={{ color: "var(--muted)" }}>Conditions non réunies (voir ci-dessus).</span>}
         </form>
         {states.length === 0 ? (
           <p className="text-sm" style={{ color: "var(--muted)" }}>Aucun export préparé.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border" style={border}>
-            <table className="w-full min-w-[44rem] text-left text-sm">
-              <thead style={{ background: "var(--surface)", color: "var(--muted)" }}>
-                <tr><th scope="col" className="px-3 py-2 font-medium">État</th><th scope="col" className="px-3 py-2 font-medium">Créé</th><th scope="col" className="px-3 py-2 font-medium">Expire</th><th scope="col" className="px-3 py-2 font-medium">Contenu</th><th scope="col" className="px-3 py-2 font-medium">Actions</th></tr>
+          <DataTable>
+              <thead>
+                <tr><th scope="col">État</th><th scope="col">Créé</th><th scope="col">Expire</th><th scope="col">Contenu</th><th scope="col">Actions</th></tr>
               </thead>
               <tbody>
                 {states.map(({ p, state }) => (
-                  <tr key={p.id} className="border-t align-top" style={border}>
-                    <td className="px-3 py-3"><PublicationChip state={state} />{p.deactivateReason && <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{p.deactivateReason}</div>}</td>
-                    <td className="px-3 py-3 text-xs tabular-nums">{frDate(p.createdAt)}</td>
-                    <td className="px-3 py-3 text-xs tabular-nums">{frDate(p.expiresAt)}</td>
-                    <td className="px-3 py-3 text-xs">{p.fileCount} fichiers · {bytesFr(p.packageBytes)}<div className="break-all" style={{ color: "var(--muted)" }}>SHA-256 <code>{p.packageSha256}</code></div></td>
-                    <td className="px-3 py-3">
+                  <tr key={p.id}>
+                    <td data-label="État"><PublicationChip state={state} />{p.deactivateReason && <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{p.deactivateReason}</div>}</td>
+                    <td data-label="Créé" className="text-xs tabular-nums">{frDate(p.createdAt)}</td>
+                    <td data-label="Expire" className="text-xs tabular-nums">{frDate(p.expiresAt)}</td>
+                    <td data-label="Contenu" className="text-xs">{p.fileCount} fichiers · {bytesFr(p.packageBytes)}<div className="break-all" style={{ color: "var(--muted)" }}>SHA-256 <code>{p.packageSha256}</code></div></td>
+                    <td data-label="Actions">
                       {state === "active" ? (
                         <div className="grid gap-2">
                           <a href={`/publisher/${id}/export/${p.id}`} className="text-sm font-medium underline">Télécharger le ZIP</a>
                           <form action={deactivate} className="flex flex-wrap items-center gap-2">
                             <input type="hidden" name="buildId" value={id} />
                             <input type="hidden" name="publicationId" value={p.id} />
-                            <input name="reason" placeholder="Motif (facultatif)" maxLength={1000} className="min-w-0 rounded-md border bg-transparent px-2 py-1 text-xs" style={border} />
-                            <button type="submit" className="rounded-md border px-3 py-1 text-xs font-medium" style={border}>Désactiver</button>
+                            <input name="reason" placeholder="Motif (facultatif)" maxLength={1000} className="input min-w-0" />
+                            <SubmitButton variant="secondary" size="sm">Désactiver</SubmitButton>
                           </form>
                         </div>
                       ) : <span className="text-xs" style={{ color: "var(--muted)" }}>indisponible</span>}
@@ -181,14 +183,13 @@ export default async function PublisherDetail({ params, searchParams }: { params
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </DataTable>
         )}
         {(hasActive || shareActive) && (
           <form action={deactivate} className="flex flex-wrap items-end gap-2 text-sm">
             <input type="hidden" name="buildId" value={id} />
             <label className="grid gap-1">Désactiver toute la démonstration<input name="reason" placeholder="Motif (facultatif)" maxLength={1000} className={field} style={border} /></label>
-            <button type="submit" className="rounded-md border px-4 py-2 text-sm font-medium text-rose-700 dark:text-rose-300" style={{ borderColor: "var(--line)" }}>Désactiver (exports + autorisations)</button>
+            <SubmitButton variant="danger">Désactiver (exports + autorisations)</SubmitButton>
           </form>
         )}
       </Block>

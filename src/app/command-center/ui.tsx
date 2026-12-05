@@ -5,6 +5,7 @@ import {
   type HealthState, type IncidentStatus, type OperationalState, type Severity,
 } from "@/agents/agency-orchestrator/types";
 import type { JobStatus } from "@/core/jobs";
+import { Notice as UiNotice } from "@/components/ui/notice";
 
 export { frDate } from "../builder/ui";
 export { money } from "../onboarding/ui";
@@ -38,8 +39,8 @@ export const HealthChip = ({ state }: { state: HealthState }) => <span className
 export function Notice({ ok, error }: { ok?: string | undefined; error?: string | undefined }) {
   return (
     <>
-      {error && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">{error}</p>}
-      {ok && <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{ok}</p>}
+      {error && <UiNotice tone="error">{error}</UiNotice>}
+      {ok && <UiNotice tone="ok">{ok}</UiNotice>}
     </>
   );
 }
@@ -118,7 +119,7 @@ export function Denied({ permission, role }: { permission: string; role: string 
 export function Confirm({ text }: { text: string }) {
   return (
     <label className="flex items-start gap-2 text-xs" style={muted}>
-      <input type="checkbox" name="confirm" value="yes" className="mt-0.5" required /><span>{text}</span>
+      <input type="checkbox" name="confirm" value="yes" className="check mt-0.5" required /><span>{text}</span>
     </label>
   );
 }

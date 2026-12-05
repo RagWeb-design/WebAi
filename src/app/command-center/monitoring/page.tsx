@@ -5,6 +5,8 @@ import { JOB_STEPS, type JobStep } from "@/core/jobs";
 import { openIncident } from "../actions";
 import { allowed, session } from "../data";
 import { Card, Denied, Empty, IncidentChip, Notice, PageHeader, Section, SeverityChip, border, btn, field, frDate, muted, table } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { DataTable } from "@/components/ui/data-table";
 
 const pick = <T extends string>(v: string | undefined, list: readonly T[]): T | undefined => ((list as readonly string[]).includes(v ?? "") ? (v as T) : undefined);
 
@@ -27,19 +29,19 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
         <Select name="source" label="Origine" value={f.source} options={INCIDENT_SOURCES.map((v) => [v, INCIDENT_SOURCE_LABEL[v]])} />
         <Select name="agent" label="Agent" value={f.agentId} options={AGENTS.map((a) => [a.id, a.name])} />
         <Select name="assigned" label="Responsable" value={f.assignedTo} options={members.map((m) => [m.userId, m.displayName])} />
-        <div className="flex items-end"><button type="submit" className={btn} style={border}>Filtrer</button></div>
+        <div className="flex items-end"><SubmitButton variant="secondary">Filtrer</SubmitButton></div>
       </form>
       <Section id="list" title={`Incidents (${list.length}, dont ${open} non résolus)`}>
         {list.length === 0 ? <Empty>Aucun incident ne correspond.</Empty> : (
-          <div className="relative overflow-x-auto rounded-lg border" style={border}><table className={table}><thead><tr className="border-b text-xs uppercase" style={{ ...border, ...muted }}><th className="p-3">Code</th><th className="p-3">Gravité</th><th className="p-3">Statut</th><th className="p-3">Incident</th><th className="p-3">Agent</th><th className="p-3 text-right">Occ.</th><th className="p-3">Dernière fois</th><th className="p-3">Responsable</th></tr></thead><tbody>
+          <DataTable><thead><tr><th className="p-3">Code</th><th className="p-3">Gravité</th><th className="p-3">Statut</th><th className="p-3">Incident</th><th className="p-3">Agent</th><th className="p-3 text-right">Occ.</th><th className="p-3">Dernière fois</th><th className="p-3">Responsable</th></tr></thead><tbody>
             {list.map((i) => (
-              <tr key={i.id} className="border-b align-top last:border-0" style={border}>
-                <td className="p-3 font-mono"><Link className="underline" href={`/command-center/monitoring/${i.id}`}>{i.code}</Link></td><td className="p-3"><SeverityChip severity={i.severity} /></td><td className="p-3"><IncidentChip status={i.status} />{i.reopenCount > 0 && <div className="text-xs" style={muted}>rouvert {i.reopenCount}×</div>}</td>
-                <td className="p-3">{i.title}<div className="text-xs" style={muted}>{INCIDENT_SOURCE_LABEL[i.source]}{i.step ? ` · ${STEP_LABEL[i.step as JobStep]}` : ""}</div></td>
-                <td className="p-3">{AGENTS.find((a) => a.id === i.agentId)?.name ?? "—"}</td><td className="p-3 text-right tabular-nums">{i.occurrences}</td><td className="p-3">{frDate(i.lastSeen)}</td><td className="p-3">{i.assignedName ?? "—"}</td>
+              <tr key={i.id} className="last:border-0">
+                <td data-label="Code" className="p-3 font-mono"><Link className="underline" href={`/command-center/monitoring/${i.id}`}>{i.code}</Link></td><td data-label="Gravité" className="p-3"><SeverityChip severity={i.severity} /></td><td data-label="Statut" className="p-3"><IncidentChip status={i.status} />{i.reopenCount > 0 && <div className="text-xs" style={muted}>rouvert {i.reopenCount}×</div>}</td>
+                <td data-label="Incident" className="p-3">{i.title}<div className="text-xs" style={muted}>{INCIDENT_SOURCE_LABEL[i.source]}{i.step ? ` · ${STEP_LABEL[i.step as JobStep]}` : ""}</div></td>
+                <td data-label="Agent" className="p-3">{AGENTS.find((a) => a.id === i.agentId)?.name ?? "—"}</td><td data-label="Occ." className="p-3 text-right tabular-nums">{i.occurrences}</td><td data-label="Dernière fois" className="p-3">{frDate(i.lastSeen)}</td><td data-label="Responsable" className="p-3">{i.assignedName ?? "—"}</td>
               </tr>
             ))}
-          </tbody></table></div>
+          </tbody></DataTable>
         )}
       </Section>
       {manage && (
@@ -49,7 +51,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
             <label className="grid gap-1 text-sm sm:col-span-2"><span style={muted}>Détail</span><textarea name="detail" rows={2} maxLength={2000} className={field} style={border} /></label>
             <Select name="severity" label="Gravité" value="medium" options={SEVERITIES.map((v) => [v, SEVERITY_LABEL[v]])} required />
             <Select name="step" label="Étape concernée" value={undefined} options={JOB_STEPS.filter((x) => x !== "provision").map((v) => [v, STEP_LABEL[v]])} />
-            <div className="sm:col-span-2"><button type="submit" className={btn} style={border}>Ouvrir l&apos;incident</button></div>
+            <div className="sm:col-span-2"><SubmitButton variant="secondary">Ouvrir l&apos;incident</SubmitButton></div>
           </form></Card>
         </Section>
       )}

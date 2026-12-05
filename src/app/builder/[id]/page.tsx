@@ -9,6 +9,9 @@ import { asRole } from "@/db/role-client";
 import { reviewBuild, startBuild } from "../actions";
 import { getBuild } from "../data";
 import { ReviewChip, STATUS_FR, STATUS_ICON, Swatch, VerdictChip, frDate } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 
@@ -94,8 +97,8 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
         </div>
       </div>
 
-      {sp.error && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">{sp.error}</p>}
-      {sp.ok && <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{sp.ok}</p>}
+      {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
+      {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
       <p className="rounded-lg border px-4 py-3 text-sm" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
         <strong>Démonstration locale non officielle.</strong> Aucune URL publique, aucun hébergement, aucun domaine : ce site n&apos;est pas celui de l&apos;entreprise.
@@ -122,12 +125,12 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
       <Block id="preview" title="Aperçu du site" hint="Prévisualisation locale dans un cadre isolé (aucun script d'un tiers, aucune requête externe).">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {(Object.keys(WIDTHS) as (keyof typeof WIDTHS)[]).map((d) => (
-            <Link key={d} href={href({ device: d })} aria-current={device === d ? "true" : undefined} className="rounded-md border px-3 py-1.5" style={{ borderColor: device === d ? "var(--accent)" : "var(--line)", fontWeight: device === d ? 700 : 400 }}>{DEVICE_FR[d]}</Link>
+            <Link key={d} href={href({ device: d })} aria-current={device === d ? "true" : undefined} className="btn">{DEVICE_FR[d]}</Link>
           ))}
           <span className="mx-1" aria-hidden>|</span>
-          <Link href={href({ mode: "review" })} aria-current={mode === "review" ? "true" : undefined} className="rounded-md border px-3 py-1.5" style={{ borderColor: mode === "review" ? "var(--accent)" : "var(--line)", fontWeight: mode === "review" ? 700 : 400 }}>Version interne</Link>
+          <Link href={href({ mode: "review" })} aria-current={mode === "review" ? "true" : undefined} className="btn">Version interne</Link>
           {b.review === "validated" ? (
-            <Link href={href({ mode: "share" })} aria-current={mode === "share" ? "true" : undefined} className="rounded-md border px-3 py-1.5" style={{ borderColor: mode === "share" ? "var(--accent)" : "var(--line)", fontWeight: mode === "share" ? 700 : 400 }}>Version partageable</Link>
+            <Link href={href({ mode: "share" })} aria-current={mode === "share" ? "true" : undefined} className="btn">Version partageable</Link>
           ) : (
             <span className="rounded-md border px-3 py-1.5 opacity-60" style={{ borderColor: "var(--line)" }} title="Disponible après validation humaine">Version partageable (après validation)</span>
           )}
@@ -176,11 +179,11 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
               <input type="hidden" name="buildId" value={b.id} />
               <label className="grid gap-1 text-sm">
                 Note (facultative)
-                <textarea name="note" maxLength={1000} rows={2} defaultValue="" className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }} />
+                <textarea name="note" maxLength={1000} rows={2} defaultValue="" className="input w-full min-w-0" />
               </label>
               <div className="flex flex-wrap gap-3">
-                <button type="submit" name="decision" value="validated" disabled={b.verdict !== "passed" && b.verdict !== "passed_with_warnings"} className="rounded-md px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-45" style={{ background: "var(--accent)" }}>Marquer comme validée</button>
-                <button type="submit" name="decision" value="needs_fix" className="rounded-md border px-4 py-2 text-sm font-medium" style={{ borderColor: "var(--line)" }}>Marquer à corriger</button>
+                <SubmitButton variant="primary" name="decision" value="validated" disabled={b.verdict !== "passed" && b.verdict !== "passed_with_warnings"}>Marquer comme validée</SubmitButton>
+                <SubmitButton variant="secondary" name="decision" value="needs_fix">Marquer à corriger</SubmitButton>
               </div>
               {b.verdict !== "passed" && b.verdict !== "passed_with_warnings" && <p className="text-xs" style={{ color: "var(--muted)" }}>Validation impossible : la vérification automatique est {b.verdict === "failed" ? "en échec" : "partielle"}. Corrigez puis relancez la génération.</p>}
             </form>
@@ -190,7 +193,7 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
             <input type="hidden" name="dossierId" value={b.dossierId} />
             <input type="hidden" name="force" value="1" />
             <input type="hidden" name="from" value={`/builder/${b.id}`} />
-            <button type="submit" className="rounded-md border px-4 py-2 text-sm font-medium" style={{ borderColor: "var(--line)" }}>Relancer la génération (nouvelle version)</button>
+            <SubmitButton variant="secondary">Relancer la génération (nouvelle version)</SubmitButton>
             <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>Utilise le dernier dossier de recherche connu de ce prospect ; l&apos;historique est conservé et l&apos;avis précédent ne couvre pas la nouvelle version. <Link href={`/research/${b.dossierId}`} className="underline">Voir le dossier utilisé</Link>.</p>
           </form>
         </div>
@@ -207,20 +210,18 @@ export default async function BuildPage({ params, searchParams }: { params: Prom
           {!v.browser.ok && <p className="rounded-lg border border-amber-600/50 px-4 py-3 text-sm">Validation dans le navigateur non effectuée : {v.browser.reason}</p>}
           <CheckList checks={modeChecks} />
           {v.metrics.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--line)" }}>
-              <table className="w-full min-w-[34rem] text-left text-sm">
+            <DataTable>
                 <caption className="sr-only">Performance mesurée de l&apos;accueil</caption>
-                <thead style={{ background: "var(--surface)", color: "var(--muted)" }}><tr>
-                  <th scope="col" className="px-3 py-2 font-medium">Format</th><th scope="col" className="px-3 py-2 font-medium">DOM prêt</th><th scope="col" className="px-3 py-2 font-medium">Chargé</th>
-                  <th scope="col" className="px-3 py-2 font-medium">1er affichage</th><th scope="col" className="px-3 py-2 font-medium">Décalage (CLS)</th><th scope="col" className="px-3 py-2 font-medium">Requêtes</th><th scope="col" className="px-3 py-2 font-medium">Poids</th>
+                <thead><tr>
+                  <th scope="col">Format</th><th scope="col">DOM prêt</th><th scope="col">Chargé</th>
+                  <th scope="col">1er affichage</th><th scope="col">Décalage (CLS)</th><th scope="col">Requêtes</th><th scope="col">Poids</th>
                 </tr></thead>
                 <tbody>{v.metrics.map((m) => (
-                  <tr key={m.viewport} className="border-t tabular-nums" style={{ borderColor: "var(--line)" }}>
-                    <td className="px-3 py-2">{DEVICE_FR[m.viewport]}</td><td className="px-3 py-2">{m.domContentLoadedMs} ms</td><td className="px-3 py-2">{m.loadMs} ms</td>
-                    <td className="px-3 py-2">{m.fcpMs === null ? "n/a" : `${m.fcpMs} ms`}</td><td className="px-3 py-2">{m.cls}</td><td className="px-3 py-2">{m.requests}</td><td className="px-3 py-2">{(m.transferredBytes / 1024).toFixed(1)} Ko</td>
+                  <tr key={m.viewport} className="tabular-nums">
+                    <td data-label="Format">{DEVICE_FR[m.viewport]}</td><td data-label="DOM prêt">{m.domContentLoadedMs} ms</td><td data-label="Chargé">{m.loadMs} ms</td>
+                    <td data-label="1er affichage">{m.fcpMs === null ? "n/a" : `${m.fcpMs} ms`}</td><td data-label="Décalage (CLS)">{m.cls}</td><td data-label="Requêtes">{m.requests}</td><td data-label="Poids">{(m.transferredBytes / 1024).toFixed(1)} Ko</td>
                   </tr>))}</tbody>
-              </table>
-            </div>
+              </DataTable>
           )}
         </Block>
       )}

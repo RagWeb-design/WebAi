@@ -6,6 +6,8 @@ import { APPROVAL_DECISION_LABEL, APPROVAL_TYPE_LABEL, type ApprovalType } from 
 import { decide } from "../actions";
 import { allowed, session } from "../data";
 import { Card, Confirm, Denied, Empty, Notice, PageHeader, Section, border, btn, field, frDate, money, muted } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { DataTable } from "@/components/ui/data-table";
 
 const TYPES = Object.keys(APPROVAL_TYPE_LABEL) as (keyof typeof APPROVAL_TYPE_LABEL)[];
 
@@ -28,7 +30,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       <form method="get" className="flex flex-wrap items-end gap-2" aria-label="Filtrer par type">
         <label className="grid gap-1 text-sm"><span style={muted}>Type</span>
           <select name="type" defaultValue={type ?? ""} className={field} style={border}><option value="">Tous</option>{TYPES.map((t) => <option key={t} value={t}>{APPROVAL_TYPE_LABEL[t]}</option>)}</select></label>
-        <button type="submit" className={btn} style={border}>Filtrer</button>
+        <SubmitButton variant="secondary">Filtrer</SubmitButton>
       </form>
 
       <Section id="todo" title={`À décider (${actionable.filter((i) => !i.decision || i.decision.decision === "suspended").length})`} hint="Décision possible ici, avec le droit correspondant.">
@@ -47,17 +49,17 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       </Section>
       <Section id="history" title="Historique des décisions" hint="Ajout seul. « Valide » = l'objet est toujours validé et n'a pas changé depuis.">
         {history.length === 0 ? <Empty>Aucune décision consignée.</Empty> : (
-          <div className="relative overflow-x-auto rounded-lg border" style={border}><table className="w-full min-w-[44rem] text-left text-sm"><thead><tr className="border-b text-xs uppercase" style={{ ...border, ...muted }}><th className="p-3">Date</th><th className="p-3">Objet</th><th className="p-3">Décision</th><th className="p-3">Par</th><th className="p-3">Appliquée</th><th className="p-3">Validité</th><th className="p-3">Motif</th></tr></thead><tbody>
+          <DataTable><thead><tr><th className="p-3">Date</th><th className="p-3">Objet</th><th className="p-3">Décision</th><th className="p-3">Par</th><th className="p-3">Appliquée</th><th className="p-3">Validité</th><th className="p-3">Motif</th></tr></thead><tbody>
             {history.map((h) => (
-              <tr key={h.id} className="border-b align-top last:border-0" style={border}>
-                <td className="p-3">{frDate(h.at)}</td><td className="p-3">{APPROVAL_TYPE_LABEL[h.type]}<div className="font-mono text-xs" style={muted}>{h.version.slice(0, 10)}…</div></td>
-                <td className="p-3">{APPROVAL_DECISION_LABEL[h.decision]}</td><td className="p-3">{h.decidedByName ?? "—"}<div className="text-xs" style={muted}>{h.role}</div></td>
-                <td className="p-3">{h.executed ? "Oui" : "Non (consignée)"}</td>
-                <td className="p-3">{h.stillValid === null ? "—" : h.stillValid ? <span className="chip chip-excellent">Valide</span> : <span className="chip chip-poor" title={h.invalidReason ?? ""}>Invalidée</span>}{h.stillValid === false && <div className="text-xs" style={muted}>{h.invalidReason}</div>}</td>
-                <td className="p-3">{h.reason ?? "—"}</td>
+              <tr key={h.id} className="last:border-0">
+                <td data-label="Date" className="p-3">{frDate(h.at)}</td><td data-label="Objet" className="p-3">{APPROVAL_TYPE_LABEL[h.type]}<div className="font-mono text-xs" style={muted}>{h.version.slice(0, 10)}…</div></td>
+                <td data-label="Décision" className="p-3">{APPROVAL_DECISION_LABEL[h.decision]}</td><td data-label="Par" className="p-3">{h.decidedByName ?? "—"}<div className="text-xs" style={muted}>{h.role}</div></td>
+                <td data-label="Appliquée" className="p-3">{h.executed ? "Oui" : "Non (consignée)"}</td>
+                <td data-label="Validité" className="p-3">{h.stillValid === null ? "—" : h.stillValid ? <span className="chip chip-excellent">Valide</span> : <span className="chip chip-poor" title={h.invalidReason ?? ""}>Invalidée</span>}{h.stillValid === false && <div className="text-xs" style={muted}>{h.invalidReason}</div>}</td>
+                <td data-label="Motif" className="p-3">{h.reason ?? "—"}</td>
               </tr>
             ))}
-          </tbody></table></div>
+          </tbody></DataTable>
         )}
       </Section>
     </div>
@@ -86,11 +88,11 @@ function Item({ item: i, canDecide, agent }: { item: ApprovalItem; canDecide: bo
           <Confirm text="Je confirme que ma décision porte sur la version affichée (empreinte ci-dessous)." />
           <p className="font-mono text-xs" style={muted}>version : {i.version}</p>
           <div className="flex flex-wrap gap-2">
-            {suspended ? <button name="decision" value="released" className={btn} style={border}>Lever la suspension</button> : (<>
-              <button name="decision" value="approved" className={btn} style={{ ...border, color: "var(--c-excellent)" }}>Approuver</button>
-              <button name="decision" value="rejected" className={btn} style={{ ...border, color: "var(--c-poor)" }}>Refuser</button>
-              <button name="decision" value="correction_requested" className={btn} style={border}>Demander une correction</button>
-              <button name="decision" value="suspended" className={btn} style={border}>Suspendre</button>
+            {suspended ? <SubmitButton variant="secondary" name="decision" value="released">Lever la suspension</SubmitButton> : (<>
+              <SubmitButton variant="primary" name="decision" value="approved">Approuver</SubmitButton>
+              <SubmitButton variant="danger" name="decision" value="rejected">Refuser</SubmitButton>
+              <SubmitButton variant="secondary" name="decision" value="correction_requested">Demander une correction</SubmitButton>
+              <SubmitButton variant="secondary" name="decision" value="suspended">Suspendre</SubmitButton>
             </>)}
           </div>
         </form>

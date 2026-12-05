@@ -6,6 +6,8 @@ import { JOB_STEPS, type JobStatus, type JobStep } from "@/core/jobs";
 import { dispatchTask, runTick } from "../actions";
 import { allowed, session } from "../data";
 import { Card, Confirm, Denied, Empty, Notice, PageHeader, Section, TaskChip, border, btn, field, fmtDuration, frDate, muted, table } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { DataTable } from "@/components/ui/data-table";
 
 const STATUSES = ["queued", "held", "running", "done", "failed", "needs_human", "cancelled"] as const;
 const pick = <T extends string>(v: string | undefined, list: readonly T[]): T | undefined => ((list as readonly string[]).includes(v ?? "") ? (v as T) : undefined);
@@ -27,7 +29,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const pending = dispatches.filter((d) => d.status === "pending" || d.status === "held");
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
-      <PageHeader title="Tâches" actions={allowed(s, "tasks.control") ? <form action={runTick}><input type="hidden" name="back" value="/command-center/tasks" /><button type="submit" className={btn} style={border}>Lancer une passe de l&apos;orchestrateur</button></form> : null}>
+      <PageHeader title="Tâches" actions={allowed(s, "tasks.control") ? <form action={runTick}><input type="hidden" name="back" value="/command-center/tasks" /><SubmitButton variant="secondary">Lancer une passe de l&apos;orchestrateur</SubmitButton></form> : null}>
         File unique <code>agency.jobs</code>. Le centre ne crée aucune seconde file : il dépose des demandes que l&apos;orchestrateur transmet à la file existante, et il suspend, annule ou relance (même clé d&apos;idempotence, jamais de doublon).
       </PageHeader>
       <Notice ok={sp.ok} error={sp.error} />
@@ -39,19 +41,19 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         <Sel name="priority" label="Priorité" value={f.priority?.toString()} options={[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [String(n), String(n)])} />
         <label className="grid gap-1 text-sm"><span style={muted}>Du</span><input type="date" name="from" defaultValue={f.from ?? ""} className={field} style={border} /></label>
         <label className="grid gap-1 text-sm"><span style={muted}>Au</span><input type="date" name="to" defaultValue={f.to ?? ""} className={field} style={border} /></label>
-        <div className="flex items-end"><button type="submit" className={btn} style={border}>Filtrer</button></div>
+        <div className="flex items-end"><SubmitButton variant="secondary">Filtrer</SubmitButton></div>
       </form>
       <Section id="list" title={`Tâches (${tasks.length})`}>
         {tasks.length === 0 ? <Empty>Aucune tâche ne correspond.</Empty> : (
-          <div className="relative overflow-x-auto rounded-lg border" style={border}><table className={table}><thead><tr className="border-b text-xs uppercase" style={{ ...border, ...muted }}><th className="p-3">Tâche</th><th className="p-3">Statut</th><th className="p-3">Prospect</th><th className="p-3 text-right">Essais</th><th className="p-3 text-right">Prio.</th><th className="p-3">Créée</th><th className="p-3">Durée</th></tr></thead><tbody>
+          <DataTable><thead><tr><th className="p-3">Tâche</th><th className="p-3">Statut</th><th className="p-3">Prospect</th><th className="p-3 text-right">Essais</th><th className="p-3 text-right">Prio.</th><th className="p-3">Créée</th><th className="p-3">Durée</th></tr></thead><tbody>
             {tasks.map((t) => (
-              <tr key={t.id} className="border-b align-top last:border-0" style={border}>
-                <td className="p-3"><Link className="underline" href={`/command-center/tasks/${t.id}`}>{STEP_LABEL[t.step]}</Link><div className="text-xs" style={muted}>{AGENTS.find((a) => a.id === t.agentId)?.name ?? "—"} · {t.origin === "human" ? "demandée par un humain" : t.origin === "orchestrator" ? "orchestrateur" : "agent"}</div></td>
-                <td className="p-3"><TaskChip status={t.status as JobStatus} held={t.held} />{t.error && <div className="mt-1 max-w-xs truncate text-xs" style={muted} title={t.error}>{t.error}</div>}</td>
-                <td className="p-3">{t.businessName ?? "—"}</td><td className="p-3 text-right tabular-nums">{t.attempts}/{t.maxAttempts}</td><td className="p-3 text-right tabular-nums">{t.priority ?? "—"}</td><td className="p-3">{frDate(t.createdAt)}</td><td className="p-3">{fmtDuration(t.lastDurationMs)}</td>
+              <tr key={t.id} className="last:border-0">
+                <td data-label="Tâche" className="p-3"><Link className="underline" href={`/command-center/tasks/${t.id}`}>{STEP_LABEL[t.step]}</Link><div className="text-xs" style={muted}>{AGENTS.find((a) => a.id === t.agentId)?.name ?? "—"} · {t.origin === "human" ? "demandée par un humain" : t.origin === "orchestrator" ? "orchestrateur" : "agent"}</div></td>
+                <td data-label="Statut" className="p-3"><TaskChip status={t.status as JobStatus} held={t.held} />{t.error && <div className="mt-1 max-w-xs truncate text-xs" style={muted} title={t.error}>{t.error}</div>}</td>
+                <td data-label="Prospect" className="p-3">{t.businessName ?? "—"}</td><td data-label="Essais" className="p-3 text-right tabular-nums">{t.attempts}/{t.maxAttempts}</td><td data-label="Prio." className="p-3 text-right tabular-nums">{t.priority ?? "—"}</td><td data-label="Créée" className="p-3">{frDate(t.createdAt)}</td><td data-label="Durée" className="p-3">{fmtDuration(t.lastDurationMs)}</td>
               </tr>
             ))}
-          </tbody></table></div>
+          </tbody></DataTable>
         )}
       </Section>
       {pending.length > 0 && (
@@ -68,7 +70,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
               <label className="grid gap-1 text-sm"><span style={muted}>Priorité (1 = la plus haute)</span><input type="number" name="priority" min={1} max={9} defaultValue={5} className={field} style={border} /></label>
               <label className="grid gap-1 text-sm"><span style={muted}>Motif (obligatoire)</span><input name="reason" required minLength={5} maxLength={500} className={field} style={border} /></label>
               <div className="sm:col-span-2"><Confirm text="Je confirme cette demande. Aucun message n'est envoyé et aucune infrastructure n'est créée." /></div>
-              <div className="sm:col-span-2"><button type="submit" className={btn} style={border}>Enregistrer la demande</button></div>
+              <div className="sm:col-span-2"><SubmitButton variant="secondary">Enregistrer la demande</SubmitButton></div>
             </form>
           </Card>
         </Section>

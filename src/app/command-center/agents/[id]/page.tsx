@@ -8,6 +8,7 @@ import { AGENTS } from "@/agents";
 import { STEP_LABEL } from "@/agents/agency-orchestrator/types";
 import { allowed, session } from "../../data";
 import { Card, Denied, Empty, HealthChip, OperationalChip, PageHeader, Section, Stat, StatGrid, TaskChip, border, fmtDuration, fmtPct, frDate, muted, table } from "../../ui";
+import { DataTable } from "@/components/ui/data-table";
 
 const ZONE_LABEL = { prospecting: "Prospection", preparation: "Préparation locale", production: "Production (après acompte confirmé)" } as const;
 const AUTONOMY = { A1: "A1 — propose, l'humain valide", A2: "A2 — agit, l'humain contrôle après coup", A3: "A3 — autonome dans des plafonds" } as const;
@@ -67,17 +68,17 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
 
       <Section id="tasks" title="Tâches récentes" aside={<Link className="text-sm underline" href={`/command-center/tasks?agent=${agentId}`}>Toutes les tâches</Link>}>
         {tasks.length === 0 ? <Empty>Aucune tâche pour cet agent.</Empty> : (
-          <div className="relative overflow-x-auto rounded-lg border" style={border}><table className={table}><tbody>
+          <DataTable><tbody>
             {tasks.map((t) => <tr key={t.id} className="border-b last:border-0" style={border}><td className="p-3"><Link className="underline" href={`/command-center/tasks/${t.id}`}>{STEP_LABEL[t.step]}</Link></td><td className="p-3">{t.businessName ?? "—"}</td><td className="p-3"><TaskChip status={t.status} held={t.held} /></td><td className="p-3" style={muted}>{frDate(t.createdAt)}</td></tr>)}
-          </tbody></table></div>
+          </tbody></DataTable>
         )}
       </Section>
 
       <Section id="history" title="Historique des exécutions et erreurs">
         {runs.length === 0 ? <Empty>Aucune exécution tracée.</Empty> : (
-          <div className="relative overflow-x-auto rounded-lg border" style={border}><table className={table}><thead><tr className="border-b text-xs uppercase" style={{ ...border, ...muted }}><th className="p-3">Début</th><th className="p-3">Étape</th><th className="p-3">Prospect</th><th className="p-3">Tentative</th><th className="p-3">Issue</th><th className="p-3">Durée</th><th className="p-3">Erreur</th></tr></thead><tbody>
-            {runs.map((r) => <tr key={r.id} className="border-b align-top last:border-0" style={border}><td className="p-3">{frDate(r.startedAt)}</td><td className="p-3">{STEP_LABEL[r.step]}</td><td className="p-3">{r.businessName ?? "—"}</td><td className="p-3">{r.attempt}</td><td className="p-3">{r.outcome ?? "en cours"}</td><td className="p-3">{fmtDuration(r.durationMs)}</td><td className="p-3">{r.error ?? "—"}</td></tr>)}
-          </tbody></table></div>
+          <DataTable><thead><tr><th className="p-3">Début</th><th className="p-3">Étape</th><th className="p-3">Prospect</th><th className="p-3">Tentative</th><th className="p-3">Issue</th><th className="p-3">Durée</th><th className="p-3">Erreur</th></tr></thead><tbody>
+            {runs.map((r) => <tr key={r.id} className="last:border-0"><td data-label="Début" className="p-3">{frDate(r.startedAt)}</td><td data-label="Étape" className="p-3">{STEP_LABEL[r.step]}</td><td data-label="Prospect" className="p-3">{r.businessName ?? "—"}</td><td data-label="Tentative" className="p-3">{r.attempt}</td><td data-label="Issue" className="p-3">{r.outcome ?? "en cours"}</td><td data-label="Durée" className="p-3">{fmtDuration(r.durationMs)}</td><td data-label="Erreur" className="p-3">{r.error ?? "—"}</td></tr>)}
+          </tbody></DataTable>
         )}
         {errors.length > 0 && <p className="text-xs" style={muted}>{errors.length} erreur(s) dans les 20 dernières exécutions : conservées, y compris si une tentative suivante a réussi.</p>}
       </Section>

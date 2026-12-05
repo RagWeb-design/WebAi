@@ -5,6 +5,9 @@ import { asRole } from "@/db/role-client";
 import { intake, scan } from "./actions";
 import { PROJECT_STATUSES, PROJECT_STATUS_LABEL, SORTS, SORT_LABEL, applyFilters, dashboard, type Filters, type Sort } from "./data";
 import { StatusChip, border, btn, field, frDate, money, muted } from "./ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 
@@ -46,13 +49,13 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <form action={intake}><button type="submit" className={btn} style={border}>Accueillir les nouveaux dossiers</button></form>
-          <form action={scan}><button type="submit" className={btn} style={border}>Revérifier les projets actifs</button></form>
+          <form action={intake}><SubmitButton variant="secondary">Accueillir les nouveaux dossiers</SubmitButton></form>
+          <form action={scan}><SubmitButton variant="secondary">Revérifier les projets actifs</SubmitButton></form>
         </div>
       </header>
 
-      {sp.error && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">{sp.error}</p>}
-      {sp.ok && <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{sp.ok}</p>}
+      {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
+      {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-3 lg:grid-cols-5" style={border}>
         {metrics.map((m) => (
@@ -96,9 +99,9 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
           <label className="grid gap-1 text-sm">Trier par
             <select name="sort" defaultValue={filters.sort} className={field} style={border}>{SORTS.map((s) => <option key={s} value={s}>{SORT_LABEL[s]}</option>)}</select>
           </label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="open" value="1" defaultChecked={filters.open} /> En cours seulement</label>
+          <label className="flex items-center gap-2 text-sm"><input className="check" type="checkbox" name="open" value="1" defaultChecked={filters.open} /> En cours seulement</label>
           <div className="flex items-center gap-3">
-            <button type="submit" className={btn} style={border}>Filtrer</button>
+            <SubmitButton variant="secondary">Filtrer</SubmitButton>
             {filtered && <Link href="/onboarding" className="text-sm underline" style={muted}>Réinitialiser</Link>}
           </div>
         </form>
@@ -108,38 +111,36 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
             {filtered ? "Aucun projet ne correspond à ces filtres." : "Aucun projet client. Ils naissent des dossiers commerciaux validés (devis accepté, acompte confirmé par un humain)."}
           </p>
         ) : (
-          <div className="relative overflow-x-auto rounded-lg border" style={border}>
-            <table className="w-full min-w-[60rem] text-left text-sm">
-              <thead style={{ background: "var(--surface)", ...muted }}>
+          <DataTable>
+              <thead>
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">Client</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Étape</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Informations</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Tâches</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Paiements confirmés</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Montant</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Dernier changement</th>
+                  <th scope="col">Client</th>
+                  <th scope="col">Étape</th>
+                  <th scope="col">Informations</th>
+                  <th scope="col">Tâches</th>
+                  <th scope="col">Paiements confirmés</th>
+                  <th scope="col">Montant</th>
+                  <th scope="col">Dernier changement</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} className="border-t align-top" style={border}>
-                    <td className="px-3 py-3">
+                  <tr key={r.id}>
+                    <td data-label="Client">
                       <Link href={`/onboarding/${r.id}`} className="font-medium underline-offset-2 hover:underline">{r.companyName}</Link>
                       <div className="text-xs" style={muted}>{r.reference}</div>
                       {r.blockedReason && <div className="mt-1 text-xs text-rose-700 dark:text-rose-300">Bloqué : {r.blockedReason}</div>}
                     </td>
-                    <td className="px-3 py-3"><StatusChip status={r.status} /></td>
-                    <td className="px-3 py-3 text-xs">{r.infoTotal - r.infoMissing - r.infoToVerify}/{r.infoTotal} vérifiées{r.infoMissing > 0 && <div className="text-rose-700 dark:text-rose-300">{r.infoMissing} manquante(s)</div>}</td>
-                    <td className="px-3 py-3 text-xs">{r.tasksDone}/{r.tasksTotal} terminées{r.tasksBlocked > 0 && <div className="text-rose-700 dark:text-rose-300">{r.tasksBlocked} bloquée(s)</div>}</td>
-                    <td className="px-3 py-3 text-xs">{r.fullyPaid ? "Solde confirmé" : r.depositConfirmed ? "Acompte confirmé" : "Acompte non confirmé"}</td>
-                    <td className="px-3 py-3 tabular-nums">{money(r.total, r.currency)}</td>
-                    <td className="px-3 py-3 text-xs">{frDate(r.statusChangedAt)}</td>
+                    <td data-label="Étape"><StatusChip status={r.status} /></td>
+                    <td data-label="Informations" className="text-xs">{r.infoTotal - r.infoMissing - r.infoToVerify}/{r.infoTotal} vérifiées{r.infoMissing > 0 && <div className="text-rose-700 dark:text-rose-300">{r.infoMissing} manquante(s)</div>}</td>
+                    <td data-label="Tâches" className="text-xs">{r.tasksDone}/{r.tasksTotal} terminées{r.tasksBlocked > 0 && <div className="text-rose-700 dark:text-rose-300">{r.tasksBlocked} bloquée(s)</div>}</td>
+                    <td data-label="Paiements confirmés" className="text-xs">{r.fullyPaid ? "Solde confirmé" : r.depositConfirmed ? "Acompte confirmé" : "Acompte non confirmé"}</td>
+                    <td data-label="Montant" className="tabular-nums">{money(r.total, r.currency)}</td>
+                    <td data-label="Dernier changement" className="text-xs">{frDate(r.statusChangedAt)}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </DataTable>
         )}
         <p className="mt-2 text-xs" style={muted}>{rows.length} résultat(s). {SORT_LABEL[filters.sort]}.</p>
       </section>

@@ -5,6 +5,8 @@ import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { saveCurrency, saveDiscount, saveItem, saveMethod, savePrice, saveSettings } from "../actions";
 import { border, btn, btnStrong, field, money } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
 
 export const dynamic = "force-dynamic";
 
@@ -34,8 +36,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           rien n&apos;est converti. Toute modification de tarif est consignée (ancien montant, nouveau montant, auteur).
         </p>
       </header>
-      {sp.error && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">{sp.error}</p>}
-      {sp.ok && <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{sp.ok}</p>}
+      {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
+      {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
       <Block id="settings" title="Réglages commerciaux">
         <form action={saveSettings} className="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-2 lg:grid-cols-3" style={border}>
@@ -44,10 +46,10 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           <label className="grid gap-1">Validité d&apos;un devis (jours)<input type="number" name="quoteValidityDays" min={1} max={365} defaultValue={settings.quoteValidityDays} className={field} style={border} /></label>
           <label className="grid gap-1">Remise maximale applicable par l&apos;agent (%)<input type="number" name="agentMaxDiscountPercent" min={0} max={100} step="0.01" defaultValue={settings.agentMaxDiscountBps / 100} className={field} style={border} /></label>
           <label className="grid gap-1">Délai de livraison par défaut (jours, vide = à convenir)<input type="number" name="defaultDeliveryDays" min={1} max={365} defaultValue={settings.defaultDeliveryDays ?? ""} className={field} style={border} /></label>
-          <label className="flex items-center gap-2 self-end"><input type="checkbox" name="requireDistinctConfirmer" defaultChecked={settings.requireDistinctConfirmer} /> Le paiement doit être confirmé par un autre humain que le déclarant</label>
+          <label className="flex items-center gap-2 self-end"><input className="check" type="checkbox" name="requireDistinctConfirmer" defaultChecked={settings.requireDistinctConfirmer} /> Le paiement doit être confirmé par un autre humain que le déclarant</label>
           <label className="grid gap-1 sm:col-span-2 lg:col-span-3">Conditions de règlement du solde<textarea name="balanceTerms" rows={2} required defaultValue={settings.balanceTerms} className={field} style={border} /></label>
           <label className="grid gap-1 sm:col-span-2 lg:col-span-3">Conditions particulières (reprises dans les nouveaux devis)<textarea name="particularConditions" rows={2} defaultValue={settings.particularConditions ?? ""} className={field} style={border} /></label>
-          <div className="sm:col-span-2 lg:col-span-3"><button type="submit" className={btnStrong} style={border}>Enregistrer les réglages</button></div>
+          <div className="sm:col-span-2 lg:col-span-3"><SubmitButton variant="primary">Enregistrer les réglages</SubmitButton></div>
         </form>
       </Block>
 
@@ -65,9 +67,9 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                   <form key={c.code} action={savePrice} className="flex items-end gap-2">
                     <input type="hidden" name="itemId" value={it.id} /><input type="hidden" name="currency" value={c.code} />
                     <label className="grid gap-0.5 text-xs">Tarif {c.code}{it.prices[c.code] !== undefined && <span style={{ color: "var(--muted)" }}> (actuel : {money(it.prices[c.code]!, currencies, c.code)})</span>}
-                      <input name="amount" required inputMode="decimal" placeholder={it.prices[c.code] !== undefined ? String(it.prices[c.code]! / 10 ** c.minorUnits) : "non défini"} className={`${field} w-36`} style={border} />
+                      <input name="amount" required inputMode="decimal" placeholder={it.prices[c.code] !== undefined ? String(it.prices[c.code]! / 10 ** c.minorUnits) : "non défini"} className="input w-36" />
                     </label>
-                    <button type="submit" className={btn} style={border}>Fixer</button>
+                    <SubmitButton variant="secondary">Fixer</SubmitButton>
                   </form>
                 ))}
               </div>
@@ -85,10 +87,10 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             <label className="grid gap-1">Pages incluses (prestation de base)<input type="number" name="includedPages" min={0} className={field} style={border} /></label>
             <label className="grid gap-1">Quantité min.<input type="number" name="minQty" min={1} defaultValue={1} className={field} style={border} /></label>
             <label className="grid gap-1">Quantité max.<input type="number" name="maxQty" min={1} defaultValue={100} className={field} style={border} /></label>
-            <label className="flex items-center gap-2 self-end"><input type="checkbox" name="active" defaultChecked /> Active</label>
-            <fieldset className="sm:col-span-2 lg:col-span-3"><legend className="mb-1">Types de projet concernés (aucun = tous)</legend><div className="flex flex-wrap gap-3">{PROJECT_TYPES.map((t) => <label key={t} className="flex items-center gap-1"><input type="checkbox" name="projectTypes" value={t} /> {PROJECT_TYPE_LABEL[t]}</label>)}</div></fieldset>
+            <label className="flex items-center gap-2 self-end"><input className="check" type="checkbox" name="active" defaultChecked /> Active</label>
+            <fieldset className="sm:col-span-2 lg:col-span-3"><legend className="mb-1">Types de projet concernés (aucun = tous)</legend><div className="flex flex-wrap gap-3">{PROJECT_TYPES.map((t) => <label key={t} className="flex items-center gap-1"><input className="check" type="checkbox" name="projectTypes" value={t} /> {PROJECT_TYPE_LABEL[t]}</label>)}</div></fieldset>
             <label className="grid gap-1 sm:col-span-2 lg:col-span-3">Description<input name="description" className={field} style={border} /></label>
-            <div className="sm:col-span-2 lg:col-span-3"><button type="submit" className={btnStrong} style={border}>Enregistrer la prestation</button></div>
+            <div className="sm:col-span-2 lg:col-span-3"><SubmitButton variant="primary">Enregistrer la prestation</SubmitButton></div>
           </form>
         </details>
       </Block>
@@ -99,8 +101,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           <label className="grid gap-1">Code<input name="code" required pattern="[a-z0-9_]{2,40}" className={field} style={border} /></label>
           <label className="grid gap-1">Libellé<input name="label" required className={field} style={border} /></label>
           <label className="grid gap-1">Pourcentage<input type="number" name="percent" min={0.01} max={100} step="0.01" required className={field} style={border} /></label>
-          <div className="grid gap-1"><label className="flex items-center gap-2"><input type="checkbox" name="agentApplicable" /> Applicable par l&apos;agent</label><label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked /> Active</label></div>
-          <button type="submit" className={btn} style={border}>Enregistrer la remise</button>
+          <div className="grid gap-1"><label className="flex items-center gap-2"><input className="check" type="checkbox" name="agentApplicable" /> Applicable par l&apos;agent</label><label className="flex items-center gap-2"><input className="check" type="checkbox" name="active" defaultChecked /> Active</label></div>
+          <SubmitButton variant="secondary">Enregistrer la remise</SubmitButton>
         </form>
       </Block>
 
@@ -110,9 +112,9 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           <label className="grid gap-1">Code<input name="code" required pattern="[a-z0-9_]{2,40}" className={field} style={border} /></label>
           <label className="grid gap-1">Libellé<input name="label" required className={field} style={border} /></label>
           <label className="grid gap-1">Type<select name="kind" className={field} style={border}><option value="bank_transfer">Virement bancaire</option><option value="mobile_money">Mobile Money</option><option value="orange_money">Orange Money</option><option value="other">Autre</option></select></label>
-          <label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked /> Actif</label>
+          <label className="flex items-center gap-2"><input className="check" type="checkbox" name="active" defaultChecked /> Actif</label>
           <label className="grid gap-1 sm:col-span-2 lg:col-span-3">Instructions<input name="instructions" className={field} style={border} /></label>
-          <button type="submit" className={btn} style={border}>Enregistrer</button>
+          <SubmitButton variant="secondary">Enregistrer</SubmitButton>
         </form>
       </Block>
 
@@ -123,7 +125,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           <label className="grid gap-1">Nom<input name="name" required className={field} style={border} /></label>
           <label className="grid gap-1">Symbole<input name="symbol" required className={field} style={border} /></label>
           <label className="grid gap-1">Décimales<input type="number" name="minorUnits" min={0} max={3} defaultValue={2} className={field} style={border} /></label>
-          <div className="flex items-center gap-3"><label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked /> Active</label><button type="submit" className={btn} style={border}>Enregistrer</button></div>
+          <div className="flex items-center gap-3"><label className="flex items-center gap-2"><input className="check" type="checkbox" name="active" defaultChecked /> Active</label><SubmitButton variant="secondary">Enregistrer</SubmitButton></div>
         </form>
       </Block>
     </div>

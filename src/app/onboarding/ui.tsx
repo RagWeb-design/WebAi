@@ -36,7 +36,7 @@ export const btnStrong = "rounded-md border px-3 py-1.5 text-sm font-semibold";
 export function Confirm({ text }: { text: string }) {
   return (
     <label className="flex items-start gap-2 text-xs" style={muted}>
-      <input type="checkbox" name="confirm" value="yes" className="mt-0.5" required />
+      <input type="checkbox" name="confirm" value="yes" className="check mt-0.5" required />
       <span>{text}</span>
     </label>
   );

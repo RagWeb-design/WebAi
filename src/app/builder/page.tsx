@@ -5,6 +5,9 @@ import { asRole } from "@/db/role-client";
 import { runPendingBuilds, startBuild } from "./actions";
 import { GEN_LABEL, SORTS, SORT_LABEL, getStats, listBuilds, type Filters, type GenState, type Sort } from "./data";
 import { GenChip, ReviewChip, VerdictChip, frDate } from "./ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 
@@ -44,19 +47,14 @@ export default async function BuilderPage({ searchParams }: { searchParams: Prom
           </p>
         </div>
         <form action={runPendingBuilds}>
-          <button
-            type="submit"
-            disabled={stats.pending === 0}
-            className="rounded-md px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-45"
-            style={{ background: "var(--accent)" }}
-          >
+          <SubmitButton variant="primary" disabled={stats.pending === 0}>
             {stats.pending === 0 ? "Aucune génération en attente" : `Générer les ${Math.min(stats.pending, 2)} prochains sites`}
-          </button>
+          </SubmitButton>
         </form>
       </header>
 
-      {sp.error && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">{sp.error}</p>}
-      {sp.ok && <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{sp.ok}</p>}
+      {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
+      {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-4" style={{ borderColor: "var(--line)" }}>
         {metrics.map((m) => (
@@ -73,18 +71,18 @@ export default async function BuilderPage({ searchParams }: { searchParams: Prom
         <form method="get" className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,11rem)_minmax(0,12rem)_minmax(0,13rem)_auto] lg:items-end">
           <label className="grid gap-1 text-sm">
             Rechercher
-            <input name="q" defaultValue={filters.q} placeholder="Nom ou ville" className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }} />
+            <input name="q" defaultValue={filters.q} placeholder="Nom ou ville" className="input w-full min-w-0" />
           </label>
           <label className="grid gap-1 text-sm">
             Génération
-            <select name="state" defaultValue={filters.state} className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }}>
+            <select name="state" defaultValue={filters.state} className="input w-full min-w-0">
               <option value="">Toutes</option>
               {STATES.map((s) => <option key={s} value={s}>{GEN_LABEL[s]}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-sm">
             Avis humain
-            <select name="review" defaultValue={filters.review} className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }}>
+            <select name="review" defaultValue={filters.review} className="input w-full min-w-0">
               <option value="">Tous</option>
               <option value="pending">En attente</option>
               <option value="validated">Validées</option>
@@ -93,12 +91,12 @@ export default async function BuilderPage({ searchParams }: { searchParams: Prom
           </label>
           <label className="grid gap-1 text-sm">
             Trier par
-            <select name="sort" defaultValue={filters.sort} className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }}>
+            <select name="sort" defaultValue={filters.sort} className="input w-full min-w-0">
               {SORTS.map((s) => <option key={s} value={s}>{SORT_LABEL[s]}</option>)}
             </select>
           </label>
           <div className="flex items-center gap-3">
-            <button type="submit" className="rounded-md border px-4 py-2 text-sm font-medium" style={{ borderColor: "var(--line)" }}>Filtrer</button>
+            <SubmitButton variant="secondary">Filtrer</SubmitButton>
             {filtered && <Link href="/builder" className="text-sm underline" style={{ color: "var(--muted)" }}>Réinitialiser</Link>}
           </div>
         </form>
@@ -108,40 +106,39 @@ export default async function BuilderPage({ searchParams }: { searchParams: Prom
             {filtered ? "Aucun site ne correspond à ces filtres." : "Aucun dossier de recherche. Les sites se construisent à partir d'un dossier : lancez d'abord une recherche dans Research."}
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--line)" }}>
-            <table className="w-full min-w-[64rem] text-left text-sm">
-              <thead style={{ background: "var(--surface)", color: "var(--muted)" }}>
+          <DataTable>
+              <thead>
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">Entreprise</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Dossier</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Génération</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Vérifications</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Avis humain</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Modèle</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Version</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Action</th>
+                  <th scope="col">Entreprise</th>
+                  <th scope="col">Dossier</th>
+                  <th scope="col">Génération</th>
+                  <th scope="col">Vérifications</th>
+                  <th scope="col">Avis humain</th>
+                  <th scope="col">Modèle</th>
+                  <th scope="col">Version</th>
+                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.businessId} className="border-t align-top" style={{ borderColor: "var(--line)" }}>
-                    <td className="px-3 py-3">
+                  <tr key={r.businessId}>
+                    <td data-label="Entreprise">
                       {r.buildId ? <Link href={`/builder/${r.buildId}`} className="font-medium underline-offset-2 hover:underline">{r.name}</Link> : <span className="font-medium">{r.name}</span>}
                       <div className="text-xs" style={{ color: "var(--muted)" }}>{r.city ?? "ville inconnue"}, {SECTOR_LABEL_FR[r.sector as Sector] ?? r.sector}</div>
                     </td>
-                    <td className="px-3 py-3 tabular-nums">
+                    <td data-label="Dossier" className="tabular-nums">
                       <strong>{r.completeness}</strong><span style={{ color: "var(--muted)" }}> / 100</span>
                       <div className="text-xs" style={{ color: "var(--muted)" }}>{r.dossierStatus === "complete" ? "complet" : "incomplet"}</div>
                     </td>
-                    <td className="px-3 py-3">
+                    <td data-label="Génération">
                       <GenChip state={r.state} />
                       {r.jobError && <div className="mt-1 max-w-[16rem] break-words text-xs" style={{ color: "var(--muted)" }}>{r.jobError}</div>}
                     </td>
-                    <td className="px-3 py-3">{r.verdict ? <><VerdictChip verdict={r.verdict} />{r.partial && <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>dossier incomplet</div>}</> : <span style={{ color: "var(--muted)" }}>n/a</span>}</td>
-                    <td className="px-3 py-3">{r.review ? <ReviewChip review={r.review} /> : <span style={{ color: "var(--muted)" }}>n/a</span>}</td>
-                    <td className="px-3 py-3 text-xs">{r.template ?? <span style={{ color: "var(--muted)" }}>n/a</span>}</td>
-                    <td className="px-3 py-3 text-xs tabular-nums" style={{ color: "var(--muted)" }}>{r.version ? `v${r.version}` : "n/a"}{r.builtAt ? <div>{frDate(r.builtAt)}</div> : null}</td>
-                    <td className="px-3 py-3">
+                    <td data-label="Vérifications">{r.verdict ? <><VerdictChip verdict={r.verdict} />{r.partial && <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>dossier incomplet</div>}</> : <span style={{ color: "var(--muted)" }}>n/a</span>}</td>
+                    <td data-label="Avis humain">{r.review ? <ReviewChip review={r.review} /> : <span style={{ color: "var(--muted)" }}>n/a</span>}</td>
+                    <td data-label="Modèle" className="text-xs">{r.template ?? <span style={{ color: "var(--muted)" }}>n/a</span>}</td>
+                    <td data-label="Version" className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>{r.version ? `v${r.version}` : "n/a"}{r.builtAt ? <div>{frDate(r.builtAt)}</div> : null}</td>
+                    <td data-label="Action">
                       {r.buildId ? (
                         <Link href={`/builder/${r.buildId}`} className="text-sm underline underline-offset-2">Ouvrir</Link>
                       ) : r.state === "queued" || r.state === "running" ? (
@@ -151,17 +148,16 @@ export default async function BuilderPage({ searchParams }: { searchParams: Prom
                           <input type="hidden" name="businessId" value={r.businessId} />
                           <input type="hidden" name="dossierId" value={r.dossierId} />
                           {r.state === "needs_human" && <input type="hidden" name="force" value="1" />}
-                          <button type="submit" className="rounded-md border px-3 py-1.5 text-sm font-medium" style={{ borderColor: "var(--line)" }}>
+                          <SubmitButton variant="secondary">
                             {r.state === "needs_human" ? "Forcer un squelette" : "Générer"}
-                          </button>
+                          </SubmitButton>
                         </form>
                       )}
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </DataTable>
         )}
         <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>{rows.length} résultat(s). {SORT_LABEL[filters.sort]}.</p>
       </section>

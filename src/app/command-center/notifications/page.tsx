@@ -2,6 +2,7 @@ import Link from "next/link";
 import { markAllRead } from "../actions";
 import { allowed, session } from "../data";
 import { Card, Denied, Empty, Notice, PageHeader, SeverityChip, border, btn, frDate, muted } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export default async function NotificationsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -11,7 +12,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const unread = list.filter((n) => !n.read).length;
   return (
     <div className="grid min-w-0 [&>*]:min-w-0 gap-6">
-      <PageHeader title="Notifications" actions={unread > 0 ? <form action={markAllRead}><button type="submit" className={btn} style={border}>Tout marquer comme lu</button></form> : null}>
+      <PageHeader title="Notifications" actions={unread > 0 ? <form action={markAllRead}><SubmitButton variant="secondary">Tout marquer comme lu</SubmitButton></form> : null}>
         Incidents, validations en attente, tâches bloquées. {unread} non lue(s).
       </PageHeader>
       <Notice ok={sp.ok} error={sp.error} />

@@ -7,6 +7,9 @@ import { asRole } from "@/db/role-client";
 import { expireNow } from "./actions";
 import { FILTERS, FILTER_LABEL, listDemos, statsOf, type Filter } from "./data";
 import { PublicationChip, ReviewChip, ShareChip, VerdictChip, frDate } from "./ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 
@@ -42,12 +45,12 @@ export default async function PublisherPage({ searchParams }: { searchParams: Pr
           </p>
         </div>
         <form action={expireNow}>
-          <button type="submit" className="rounded-md border px-4 py-2 text-sm font-medium" style={{ borderColor: "var(--line)" }}>Marquer les exports échus comme expirés</button>
+          <SubmitButton variant="secondary">Marquer les exports échus comme expirés</SubmitButton>
         </form>
       </header>
 
-      {sp.error && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">{sp.error}</p>}
-      {sp.ok && <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{sp.ok}</p>}
+      {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
+      {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
       <p className="rounded-md border px-3 py-2 text-sm" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
         <strong>Hébergement distant : désactivé.</strong> <span style={{ color: "var(--muted)" }}>{hosting.reason} L&apos;export ZIP local est la seule voie de partage.</span>
@@ -68,16 +71,16 @@ export default async function PublisherPage({ searchParams }: { searchParams: Pr
         <form method="get" className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto] lg:items-end">
           <label className="grid gap-1 text-sm">
             Rechercher
-            <input name="q" defaultValue={q} placeholder="Nom ou ville" className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }} />
+            <input name="q" defaultValue={q} placeholder="Nom ou ville" className="input w-full min-w-0" />
           </label>
           <label className="grid gap-1 text-sm">
             Situation
-            <select name="filter" defaultValue={filter} className="w-full min-w-0 rounded-md border bg-transparent px-2 py-2" style={{ borderColor: "var(--line)" }}>
+            <select name="filter" defaultValue={filter} className="input w-full min-w-0">
               {FILTERS.map((f) => <option key={f} value={f}>{FILTER_LABEL[f]}</option>)}
             </select>
           </label>
           <div className="flex items-center gap-3">
-            <button type="submit" className="rounded-md border px-4 py-2 text-sm font-medium" style={{ borderColor: "var(--line)" }}>Filtrer</button>
+            <SubmitButton variant="secondary">Filtrer</SubmitButton>
             {filtered && <Link href="/publisher" className="text-sm underline" style={{ color: "var(--muted)" }}>Réinitialiser</Link>}
           </div>
         </form>
@@ -87,43 +90,41 @@ export default async function PublisherPage({ searchParams }: { searchParams: Pr
             {filtered ? "Aucune démonstration ne correspond à ces filtres." : "Aucune démonstration. Elles apparaissent ici une fois générées par le Builder."}
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--line)" }}>
-            <table className="w-full min-w-[62rem] text-left text-sm">
-              <thead style={{ background: "var(--surface)", color: "var(--muted)" }}>
+          <DataTable>
+              <thead>
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">Entreprise</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Version</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Vérifications</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Validation humaine</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Autorisation de partage</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Export ZIP</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Dates</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Action</th>
+                  <th scope="col">Entreprise</th>
+                  <th scope="col">Version</th>
+                  <th scope="col">Vérifications</th>
+                  <th scope="col">Validation humaine</th>
+                  <th scope="col">Autorisation de partage</th>
+                  <th scope="col">Export ZIP</th>
+                  <th scope="col">Dates</th>
+                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.buildId} className="border-t align-top" style={{ borderColor: "var(--line)" }}>
-                    <td className="px-3 py-3">
+                  <tr key={r.buildId}>
+                    <td data-label="Entreprise">
                       <Link href={`/publisher/${r.buildId}`} className="font-medium underline-offset-2 hover:underline">{r.name}</Link>
                       <div className="text-xs" style={{ color: "var(--muted)" }}>{r.city ?? "ville inconnue"}, {SECTOR_LABEL_FR[r.sector as Sector] ?? r.sector}</div>
                     </td>
-                    <td className="px-3 py-3 tabular-nums">v{r.version}</td>
-                    <td className="px-3 py-3"><VerdictChip verdict={r.verdict} /></td>
-                    <td className="px-3 py-3"><ReviewChip review={r.review} /></td>
-                    <td className="px-3 py-3"><ShareChip state={r.share} />{r.share === "authorized" && r.shareExpiresAt && <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>jusqu&apos;au {frDate(r.shareExpiresAt)}</div>}</td>
-                    <td className="px-3 py-3"><PublicationChip state={r.publication} />{r.exports > 0 && <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{r.exports} export(s)</div>}</td>
-                    <td className="px-3 py-3 text-xs tabular-nums" style={{ color: "var(--muted)" }}>
+                    <td data-label="Version" className="tabular-nums">v{r.version}</td>
+                    <td data-label="Vérifications"><VerdictChip verdict={r.verdict} /></td>
+                    <td data-label="Validation humaine"><ReviewChip review={r.review} /></td>
+                    <td data-label="Autorisation de partage"><ShareChip state={r.share} />{r.share === "authorized" && r.shareExpiresAt && <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>jusqu&apos;au {frDate(r.shareExpiresAt)}</div>}</td>
+                    <td data-label="Export ZIP"><PublicationChip state={r.publication} />{r.exports > 0 && <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{r.exports} export(s)</div>}</td>
+                    <td data-label="Dates" className="text-xs tabular-nums" style={{ color: "var(--muted)" }}>
                       <div>créée {frDate(r.builtAt)}</div>
                       {r.publicationExpiresAt ? <div>export expire {frDate(r.publicationExpiresAt)}</div> : null}
                       {r.demoExpiresAt ? <div>démo expire {frDate(r.demoExpiresAt)}</div> : null}
                     </td>
-                    <td className="px-3 py-3"><Link href={`/publisher/${r.buildId}`} className="text-sm underline underline-offset-2">Ouvrir</Link></td>
+                    <td data-label="Action"><Link href={`/publisher/${r.buildId}`} className="text-sm underline underline-offset-2">Ouvrir</Link></td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </DataTable>
         )}
         <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>{rows.length} résultat(s). Dernière version de chaque entreprise.</p>
       </section>

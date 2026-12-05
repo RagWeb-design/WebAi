@@ -5,6 +5,7 @@ import { ROLE_LABEL, type Permission } from "@/agents/agency-orchestrator/types"
 import { bootstrap } from "./actions";
 import { session } from "./data";
 import { border, btn, field, muted } from "./ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -68,8 +69,8 @@ export default async function CommandCenterLayout({ children }: { children: Reac
             <p className="mt-1 max-w-xl text-sm" style={muted}>Aucun membre n&apos;est inscrit. L&apos;humain déclaré dans la base devient <strong>super administrateur</strong> (une seule fois) ; les autres rôles s&apos;attribuent ensuite depuis « Équipe et droits ».</p>
             <form action={bootstrap} className="mt-4 flex flex-wrap gap-2">
               <label className="sr-only" htmlFor="bn">Nom affiché</label>
-              <input id="bn" name="displayName" required minLength={2} maxLength={120} placeholder="Votre nom" className={`${field} max-w-xs`} style={border} />
-              <button type="submit" className={btn} style={border}>Devenir super administrateur</button>
+              <input id="bn" name="displayName" required minLength={2} maxLength={120} placeholder="Votre nom" className="input max-w-xs" />
+              <SubmitButton variant="secondary">Devenir super administrateur</SubmitButton>
             </form>
           </div>
         )}

@@ -5,6 +5,9 @@ import { asRole } from "@/db/role-client";
 import { intake, openOpportunity, scanQuotes } from "./actions";
 import { SORTS, SORT_LABEL, STATUSES, STATUS_LABEL, applyFilters, type Filters, type Sort } from "./data";
 import { StatusChip, border, btn, field, frDate, money, moneyByCurrency } from "./ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
+import { DataTable } from "@/components/ui/data-table";
 
 export const dynamic = "force-dynamic";
 
@@ -47,14 +50,14 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <form action={intake}><button type="submit" className={btn} style={border}>Accueillir les prospects intéressés</button></form>
-          <form action={scanQuotes}><button type="submit" className={btn} style={border}>Examiner les échéances</button></form>
+          <form action={intake}><SubmitButton variant="secondary">Accueillir les prospects intéressés</SubmitButton></form>
+          <form action={scanQuotes}><SubmitButton variant="secondary">Examiner les échéances</SubmitButton></form>
           <Link href="/sales/pricing" className={btn} style={border}>Tarifs et réglages</Link>
         </div>
       </header>
 
-      {sp.error && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">{sp.error}</p>}
-      {sp.ok && <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{sp.ok}</p>}
+      {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
+      {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y py-5 sm:grid-cols-3 lg:grid-cols-4" style={border}>
         {metrics.map((m) => (
@@ -83,9 +86,9 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                     <select name="currency" defaultValue={settings.defaultCurrency} className={field} style={border}>{currencies.filter((c) => c.active).map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}</select>
                   </label>
                   <label className="grid gap-0.5 text-xs">Acompte %
-                    <input type="number" name="depositPercent" min={50} max={100} step="0.01" defaultValue={settings.defaultDepositBps / 100} className={`${field} w-24`} style={border} />
+                    <input type="number" name="depositPercent" min={50} max={100} step="0.01" defaultValue={settings.defaultDepositBps / 100} className="input w-24" />
                   </label>
-                  <button type="submit" className={btn} style={border}>Ouvrir l&apos;opportunité</button>
+                  <SubmitButton variant="secondary">Ouvrir l&apos;opportunité</SubmitButton>
                 </form>
               </li>
             ))}
@@ -108,9 +111,9 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
           <label className="grid gap-1 text-sm">Trier par
             <select name="sort" defaultValue={filters.sort} className={field} style={border}>{SORTS.map((s) => <option key={s} value={s}>{SORT_LABEL[s]}</option>)}</select>
           </label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="open" value="1" defaultChecked={filters.open} /> En cours seulement</label>
+          <label className="flex items-center gap-2 text-sm"><input className="check" type="checkbox" name="open" value="1" defaultChecked={filters.open} /> En cours seulement</label>
           <div className="flex items-center gap-3">
-            <button type="submit" className={btn} style={border}>Filtrer</button>
+            <SubmitButton variant="secondary">Filtrer</SubmitButton>
             {filtered && <Link href="/sales" className="text-sm underline" style={{ color: "var(--muted)" }}>Réinitialiser</Link>}
           </div>
         </form>
@@ -120,34 +123,32 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
             {filtered ? "Aucune opportunité ne correspond à ces filtres." : "Aucune opportunité. Elles naissent des prospects « intéressés » de l'Outreach (décision humaine)."}
           </p>
         ) : (
-          <div className="relative overflow-x-auto rounded-lg border" style={border}>
-            <table className="w-full min-w-[56rem] text-left text-sm">
-              <thead style={{ background: "var(--surface)", color: "var(--muted)" }}>
+          <DataTable>
+              <thead>
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">Entreprise</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Statut</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Devis</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Montant</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Encaissé (confirmé)</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Dernier changement</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Action</th>
+                  <th scope="col">Entreprise</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Devis</th>
+                  <th scope="col">Montant</th>
+                  <th scope="col">Encaissé (confirmé)</th>
+                  <th scope="col">Dernier changement</th>
+                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} className="border-t align-top" style={border}>
-                    <td className="px-3 py-3"><Link href={`/sales/${r.id}`} className="font-medium underline-offset-2 hover:underline">{r.companyName}</Link></td>
-                    <td className="px-3 py-3"><StatusChip status={r.status} /></td>
-                    <td className="px-3 py-3 text-xs">{r.quoteNumber ?? <span style={{ color: "var(--muted)" }}>aucun</span>}</td>
-                    <td className="px-3 py-3 tabular-nums">{r.total === null ? <span style={{ color: "var(--muted)" }}>—</span> : money(r.total, currencies, r.currency)}</td>
-                    <td className="px-3 py-3 tabular-nums">{r.confirmedPaid > 0 ? money(r.confirmedPaid, currencies, r.currency) : <span style={{ color: "var(--muted)" }}>0</span>}</td>
-                    <td className="px-3 py-3 text-xs">{frDate(r.statusChangedAt)}</td>
-                    <td className="px-3 py-3"><Link href={`/sales/${r.id}`} className="text-sm underline underline-offset-2">Ouvrir</Link></td>
+                  <tr key={r.id}>
+                    <td data-label="Entreprise"><Link href={`/sales/${r.id}`} className="font-medium underline-offset-2 hover:underline">{r.companyName}</Link></td>
+                    <td data-label="Statut"><StatusChip status={r.status} /></td>
+                    <td data-label="Devis" className="text-xs">{r.quoteNumber ?? <span style={{ color: "var(--muted)" }}>aucun</span>}</td>
+                    <td data-label="Montant" className="tabular-nums">{r.total === null ? <span style={{ color: "var(--muted)" }}>—</span> : money(r.total, currencies, r.currency)}</td>
+                    <td data-label="Encaissé (confirmé)" className="tabular-nums">{r.confirmedPaid > 0 ? money(r.confirmedPaid, currencies, r.currency) : <span style={{ color: "var(--muted)" }}>0</span>}</td>
+                    <td data-label="Dernier changement" className="text-xs">{frDate(r.statusChangedAt)}</td>
+                    <td data-label="Action"><Link href={`/sales/${r.id}`} className="text-sm underline underline-offset-2">Ouvrir</Link></td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </DataTable>
         )}
         <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>{rows.length} résultat(s). {SORT_LABEL[filters.sort]}.</p>
       </section>

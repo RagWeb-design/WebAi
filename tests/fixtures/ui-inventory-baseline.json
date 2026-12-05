@@ -1,0 +1,1513 @@
+{
+ "routes": [
+  "/",
+  "/api/worker/tick",
+  "/auditor",
+  "/auditor/[id]",
+  "/auditor/screenshot/[id]/[viewport]",
+  "/builder",
+  "/builder/[id]",
+  "/builder/preview/[id]/[mode]/[[...path]]",
+  "/builder/screenshot/[id]/[mode]/[viewport]",
+  "/command-center",
+  "/command-center/agents",
+  "/command-center/agents/[id]",
+  "/command-center/analytics",
+  "/command-center/analytics/export",
+  "/command-center/approvals",
+  "/command-center/monitoring",
+  "/command-center/monitoring/[id]",
+  "/command-center/notifications",
+  "/command-center/projects",
+  "/command-center/search",
+  "/command-center/tasks",
+  "/command-center/tasks/[id]",
+  "/command-center/team",
+  "/command-center/workflow",
+  "/onboarding",
+  "/onboarding/[id]",
+  "/onboarding/[id]/document/[docId]",
+  "/outreach",
+  "/outreach/[id]",
+  "/prospector",
+  "/publisher",
+  "/publisher/[id]",
+  "/publisher/[id]/export/[publicationId]",
+  "/research",
+  "/research/[id]",
+  "/sales",
+  "/sales/[id]",
+  "/sales/[id]/document/[docId]",
+  "/sales/[id]/quote/[versionId]",
+  "/sales/[id]/quote/[versionId]/pdf",
+  "/sales/pricing"
+ ],
+ "forms": [
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "classification",
+    "priority",
+    "q"
+   ],
+   "required": []
+  },
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "filter",
+    "q"
+   ],
+   "required": []
+  },
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "from",
+    "q",
+    "to"
+   ],
+   "required": []
+  },
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "from",
+    "to"
+   ],
+   "required": []
+  },
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "open",
+    "q",
+    "sort",
+    "status"
+   ],
+   "required": []
+  },
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "open",
+    "q",
+    "sort",
+    "status"
+   ],
+   "required": []
+  },
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "q"
+   ],
+   "required": []
+  },
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "q"
+   ],
+   "required": []
+  },
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "q",
+    "review",
+    "sort",
+    "state"
+   ],
+   "required": []
+  },
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "q",
+    "sector",
+    "sort",
+    "status"
+   ],
+   "required": []
+  },
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "q",
+    "sort",
+    "status"
+   ],
+   "required": []
+  },
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "q",
+    "status"
+   ],
+   "required": []
+  },
+  {
+   "action": "(aucune)",
+   "method": "get",
+   "fields": [
+    "type"
+   ],
+   "required": []
+  },
+  {
+   "action": "/command-center/search",
+   "method": "get",
+   "fields": [
+    "q"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.addChangeRequest",
+   "method": "post",
+   "fields": [
+    "channel",
+    "description",
+    "requestedByName"
+   ],
+   "required": [
+    "description",
+    "requestedByName"
+   ]
+  },
+  {
+   "action": "A.addTask",
+   "method": "post",
+   "fields": [
+    "acceptance",
+    "changeRequestId",
+    "dependsOn",
+    "dueOn",
+    "ownerName",
+    "phase",
+    "priority",
+    "title"
+   ],
+   "required": [
+    "acceptance",
+    "title"
+   ]
+  },
+  {
+   "action": "A.cancelProject",
+   "method": "post",
+   "fields": [
+    "reason"
+   ],
+   "required": [
+    "reason"
+   ]
+  },
+  {
+   "action": "A.classify",
+   "method": "post",
+   "fields": [
+    "businessId"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.classifyRequest",
+   "method": "post",
+   "fields": [
+    "matchedRef",
+    "reason",
+    "requestId",
+    "scope"
+   ],
+   "required": [
+    "reason"
+   ]
+  },
+  {
+   "action": "A.clearBlock",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "A.finalizeReport",
+   "method": "post",
+   "fields": [
+    "reportId"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.markNotApplicable",
+   "method": "post",
+   "fields": [
+    "key",
+    "reason"
+   ],
+   "required": [
+    "reason"
+   ]
+  },
+  {
+   "action": "A.prepare",
+   "method": "post",
+   "fields": [
+    "businessId"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.recordResult",
+   "method": "post",
+   "fields": [
+    "evidence",
+    "result",
+    "resultId"
+   ],
+   "required": [
+    "evidence"
+   ]
+  },
+  {
+   "action": "A.recordValidation",
+   "method": "post",
+   "fields": [
+    "authorName",
+    "channel",
+    "comment",
+    "decision",
+    "evidence",
+    "itemLabel",
+    "kind",
+    "occurredAt",
+    "specVersionId",
+    "versionRef"
+   ],
+   "required": [
+    "authorName",
+    "evidence",
+    "itemLabel",
+    "versionRef"
+   ]
+  },
+  {
+   "action": "A.rejectSpec",
+   "method": "post",
+   "fields": [
+    "reason",
+    "versionId"
+   ],
+   "required": [
+    "reason"
+   ]
+  },
+  {
+   "action": "A.reopenInfo",
+   "method": "post",
+   "fields": [
+    "key"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.setDates",
+   "method": "post",
+   "fields": [
+    "deliveryOn",
+    "launchOn"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.setDeliveryItem",
+   "method": "post",
+   "fields": [
+    "documentId",
+    "itemId",
+    "note",
+    "status"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.setDocumentStatus",
+   "method": "post",
+   "fields": [
+    "documentId",
+    "status"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.setInfo",
+   "method": "post",
+   "fields": [
+    "key",
+    "sourceKind",
+    "sourceRef",
+    "value"
+   ],
+   "required": [
+    "sourceRef",
+    "value"
+   ]
+  },
+  {
+   "action": "A.setManager",
+   "method": "post",
+   "fields": [
+    "name"
+   ],
+   "required": [
+    "name"
+   ]
+  },
+  {
+   "action": "A.setNeedsDatabase",
+   "method": "post",
+   "fields": [
+    "value"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.setTaskStatus",
+   "method": "post",
+   "fields": [
+    "blockedReason",
+    "status",
+    "taskId"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.signDelivery",
+   "method": "post",
+   "fields": [
+    "clientSignatory",
+    "deliveredOn",
+    "signatureEvidence"
+   ],
+   "required": [
+    "clientSignatory",
+    "deliveredOn",
+    "signatureEvidence"
+   ]
+  },
+  {
+   "action": "A.transition",
+   "method": "post",
+   "fields": [
+    "to"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.updateTask",
+   "method": "post",
+   "fields": [
+    "dueOn",
+    "ownerName",
+    "taskId"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.updateTech",
+   "method": "post",
+   "fields": [
+    "accessExpiresOn",
+    "accessMode",
+    "agencyRole",
+    "externalRef",
+    "kind",
+    "ownershipEvidence",
+    "ownershipStatus",
+    "status"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.uploadDocument",
+   "method": "post",
+   "fields": [
+    "file",
+    "kind",
+    "note"
+   ],
+   "required": [
+    "file"
+   ]
+  },
+  {
+   "action": "A.validateSpec",
+   "method": "post",
+   "fields": [
+    "versionId"
+   ],
+   "required": []
+  },
+  {
+   "action": "A.verifyInfo",
+   "method": "post",
+   "fields": [
+    "key"
+   ],
+   "required": []
+  },
+  {
+   "action": "ackIncident",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "addBlocker",
+   "method": "post",
+   "fields": [
+    "detail",
+    "label",
+    "opportunityId"
+   ],
+   "required": [
+    "label"
+   ]
+  },
+  {
+   "action": "addCatalogLine",
+   "method": "post",
+   "fields": [
+    "itemCode",
+    "opportunityId",
+    "quantity",
+    "versionId"
+   ],
+   "required": [
+    "itemCode"
+   ]
+  },
+  {
+   "action": "addDiscountLine",
+   "method": "post",
+   "fields": [
+    "discountCode",
+    "opportunityId",
+    "versionId"
+   ],
+   "required": [
+    "discountCode"
+   ]
+  },
+  {
+   "action": "addFreeLine",
+   "method": "post",
+   "fields": [
+    "amount",
+    "label",
+    "opportunityId",
+    "quantity",
+    "reason",
+    "versionId"
+   ],
+   "required": [
+    "amount",
+    "label",
+    "reason"
+   ]
+  },
+  {
+   "action": "addNote",
+   "method": "post",
+   "fields": [
+    "body",
+    "kind",
+    "opportunityId"
+   ],
+   "required": [
+    "body"
+   ]
+  },
+  {
+   "action": "assignIncident",
+   "method": "post",
+   "fields": [
+    "assignee"
+   ],
+   "required": []
+  },
+  {
+   "action": "attachProof",
+   "method": "post",
+   "fields": [
+    "opportunityId",
+    "paymentId",
+    "proof"
+   ],
+   "required": []
+  },
+  {
+   "action": "bootstrap",
+   "method": "post",
+   "fields": [
+    "displayName"
+   ],
+   "required": [
+    "displayName"
+   ]
+  },
+  {
+   "action": "cancelFollowup",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "followupId",
+    "reason"
+   ],
+   "required": []
+  },
+  {
+   "action": "cancelTask",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "changeTerms",
+   "method": "post",
+   "fields": [
+    "currency",
+    "depositPercent",
+    "opportunityId"
+   ],
+   "required": []
+  },
+  {
+   "action": "commentIncident",
+   "method": "post",
+   "fields": [
+    "body"
+   ],
+   "required": [
+    "body"
+   ]
+  },
+  {
+   "action": "confirmPayment",
+   "method": "post",
+   "fields": [
+    "amount",
+    "confirm",
+    "note",
+    "opportunityId",
+    "paymentId",
+    "verification"
+   ],
+   "required": [
+    "amount"
+   ]
+  },
+  {
+   "action": "confirmRequirement",
+   "method": "post",
+   "fields": [
+    "field",
+    "note",
+    "opportunityId",
+    "source",
+    "sourceRef",
+    "value"
+   ],
+   "required": [
+    "value"
+   ]
+  },
+  {
+   "action": "deactivate",
+   "method": "post",
+   "fields": [
+    "buildId",
+    "publicationId",
+    "reason"
+   ],
+   "required": []
+  },
+  {
+   "action": "deactivate",
+   "method": "post",
+   "fields": [
+    "buildId",
+    "reason"
+   ],
+   "required": []
+  },
+  {
+   "action": "decide",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "confirm",
+    "note",
+    "to"
+   ],
+   "required": []
+  },
+  {
+   "action": "decide",
+   "method": "post",
+   "fields": [
+    "decision",
+    "objectId",
+    "reason",
+    "type",
+    "version"
+   ],
+   "required": []
+  },
+  {
+   "action": "declarePayment",
+   "method": "post",
+   "fields": [
+    "amount",
+    "kind",
+    "method",
+    "occurredOn",
+    "opportunityId",
+    "payerName",
+    "proof",
+    "reference",
+    "versionId"
+   ],
+   "required": [
+    "amount",
+    "reference"
+   ]
+  },
+  {
+   "action": "dispatchTask",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "priority",
+    "reason"
+   ],
+   "required": [
+    "businessId",
+    "reason"
+   ]
+  },
+  {
+   "action": "editDraft",
+   "method": "post",
+   "fields": [
+    "deliveryDays",
+    "opportunityId",
+    "particularConditions",
+    "paymentTerms",
+    "projectDescription",
+    "validUntil",
+    "versionId"
+   ],
+   "required": [
+    "paymentTerms",
+    "projectDescription",
+    "validUntil"
+   ]
+  },
+  {
+   "action": "editMessage",
+   "method": "post",
+   "fields": [
+    "body",
+    "businessId",
+    "messageId",
+    "note",
+    "subject"
+   ],
+   "required": []
+  },
+  {
+   "action": "expireNow",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "grantShare",
+   "method": "post",
+   "fields": [
+    "buildId",
+    "confirm",
+    "days",
+    "note"
+   ],
+   "required": [
+    "confirm"
+   ]
+  },
+  {
+   "action": "holdTask",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "intake",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "intake",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "launchSearch",
+   "method": "post",
+   "fields": [
+    "city",
+    "confirmPaid",
+    "limit",
+    "sector"
+   ],
+   "required": [
+    "city"
+   ]
+  },
+  {
+   "action": "logReply",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "channel",
+    "text"
+   ],
+   "required": [
+    "text"
+   ]
+  },
+  {
+   "action": "markAllRead",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "markQuoteSent",
+   "method": "post",
+   "fields": [
+    "confirm",
+    "opportunityId",
+    "versionId"
+   ],
+   "required": []
+  },
+  {
+   "action": "markSent",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "confirm",
+    "messageId",
+    "note"
+   ],
+   "required": [
+    "confirm"
+   ]
+  },
+  {
+   "action": "markUnknown",
+   "method": "post",
+   "fields": [
+    "field",
+    "opportunityId"
+   ],
+   "required": []
+  },
+  {
+   "action": "openIncident",
+   "method": "post",
+   "fields": [
+    "detail",
+    "title"
+   ],
+   "required": [
+    "title"
+   ]
+  },
+  {
+   "action": "openOpportunity",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "currency",
+    "depositPercent"
+   ],
+   "required": []
+  },
+  {
+   "action": "prepareExport",
+   "method": "post",
+   "fields": [
+    "buildId"
+   ],
+   "required": []
+  },
+  {
+   "action": "prepareHandoff",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "opportunityId"
+   ],
+   "required": []
+  },
+  {
+   "action": "prepareMessages",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "channels",
+    "force",
+    "intent"
+   ],
+   "required": []
+  },
+  {
+   "action": "prepareMessages",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "intent"
+   ],
+   "required": []
+  },
+  {
+   "action": "prepareProposal",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "discount",
+    "force",
+    "opportunityId"
+   ],
+   "required": []
+  },
+  {
+   "action": "qualify",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "opportunityId"
+   ],
+   "required": []
+  },
+  {
+   "action": "recordDecision",
+   "method": "post",
+   "fields": [
+    "channel",
+    "confirm",
+    "decidedByName",
+    "decision",
+    "evidence",
+    "opportunityId",
+    "versionId"
+   ],
+   "required": [
+    "decidedByName",
+    "evidence"
+   ]
+  },
+  {
+   "action": "refreshDossier",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "dossierId"
+   ],
+   "required": []
+  },
+  {
+   "action": "rejectMessage",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "messageId",
+    "reason"
+   ],
+   "required": []
+  },
+  {
+   "action": "rejectPayment",
+   "method": "post",
+   "fields": [
+    "opportunityId",
+    "paymentId",
+    "reason"
+   ],
+   "required": [
+    "reason"
+   ]
+  },
+  {
+   "action": "relaunchTask",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "releaseTask",
+   "method": "post",
+   "fields": [
+    "confirm",
+    "reason"
+   ],
+   "required": []
+  },
+  {
+   "action": "removeLine",
+   "method": "post",
+   "fields": [
+    "opportunityId",
+    "position",
+    "versionId"
+   ],
+   "required": []
+  },
+  {
+   "action": "reopenIncident",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "rerunAudit",
+   "method": "post",
+   "fields": [
+    "auditId",
+    "businessId"
+   ],
+   "required": []
+  },
+  {
+   "action": "resolveBlocker",
+   "method": "post",
+   "fields": [
+    "blockerId",
+    "note",
+    "opportunityId"
+   ],
+   "required": [
+    "note"
+   ]
+  },
+  {
+   "action": "resolveIncident",
+   "method": "post",
+   "fields": [
+    "note"
+   ],
+   "required": [
+    "note"
+   ]
+  },
+  {
+   "action": "reviewBuild",
+   "method": "post",
+   "fields": [
+    "buildId",
+    "decision",
+    "note"
+   ],
+   "required": []
+  },
+  {
+   "action": "reviseVersion",
+   "method": "post",
+   "fields": [
+    "opportunityId",
+    "versionId"
+   ],
+   "required": []
+  },
+  {
+   "action": "revokeShare",
+   "method": "post",
+   "fields": [
+    "buildId",
+    "reason",
+    "shareId"
+   ],
+   "required": []
+  },
+  {
+   "action": "runPendingAudits",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "runPendingBuilds",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "runPendingResearch",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "runTick",
+   "method": "post",
+   "fields": [
+    "back"
+   ],
+   "required": []
+  },
+  {
+   "action": "runTick",
+   "method": "post",
+   "fields": [
+    "back"
+   ],
+   "required": []
+  },
+  {
+   "action": "saveCurrency",
+   "method": "post",
+   "fields": [
+    "active",
+    "code",
+    "minorUnits",
+    "name",
+    "symbol"
+   ],
+   "required": [
+    "code",
+    "name",
+    "symbol"
+   ]
+  },
+  {
+   "action": "saveDiscount",
+   "method": "post",
+   "fields": [
+    "active",
+    "agentApplicable",
+    "code",
+    "label",
+    "percent"
+   ],
+   "required": [
+    "code",
+    "label",
+    "percent"
+   ]
+  },
+  {
+   "action": "saveItem",
+   "method": "post",
+   "fields": [
+    "active",
+    "billing",
+    "code",
+    "description",
+    "includedPages",
+    "kind",
+    "label",
+    "maxQty",
+    "minQty",
+    "projectTypes",
+    "unit"
+   ],
+   "required": [
+    "code",
+    "label",
+    "unit"
+   ]
+  },
+  {
+   "action": "saveMember",
+   "method": "post",
+   "fields": [
+    "active",
+    "displayName",
+    "role",
+    "userId"
+   ],
+   "required": []
+  },
+  {
+   "action": "saveMember",
+   "method": "post",
+   "fields": [
+    "active",
+    "displayName",
+    "role",
+    "userId"
+   ],
+   "required": [
+    "displayName",
+    "userId"
+   ]
+  },
+  {
+   "action": "saveMethod",
+   "method": "post",
+   "fields": [
+    "active",
+    "code",
+    "instructions",
+    "kind",
+    "label"
+   ],
+   "required": [
+    "code",
+    "label"
+   ]
+  },
+  {
+   "action": "savePrice",
+   "method": "post",
+   "fields": [
+    "amount",
+    "currency",
+    "itemId"
+   ],
+   "required": [
+    "amount"
+   ]
+  },
+  {
+   "action": "saveSettings",
+   "method": "post",
+   "fields": [
+    "agentMaxDiscountPercent",
+    "balanceTerms",
+    "defaultCurrency",
+    "defaultDeliveryDays",
+    "defaultDepositPercent",
+    "particularConditions",
+    "quoteValidityDays",
+    "requireDistinctConfirmer"
+   ],
+   "required": [
+    "balanceTerms"
+   ]
+  },
+  {
+   "action": "scan",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "scanFollowups",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "scanQuotes",
+   "method": "post",
+   "fields": [],
+   "required": []
+  },
+  {
+   "action": "startBuild",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "dossierId",
+    "force"
+   ],
+   "required": []
+  },
+  {
+   "action": "startBuild",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "dossierId",
+    "force",
+    "from"
+   ],
+   "required": []
+  },
+  {
+   "action": "transition",
+   "method": "post",
+   "fields": [
+    "confirm",
+    "opportunityId",
+    "reason",
+    "to"
+   ],
+   "required": [
+    "reason"
+   ]
+  },
+  {
+   "action": "transition",
+   "method": "post",
+   "fields": [
+    "opportunityId",
+    "to"
+   ],
+   "required": []
+  },
+  {
+   "action": "updateCampaign",
+   "method": "post",
+   "fields": [
+    "campaignId",
+    "delays",
+    "maxFollowups"
+   ],
+   "required": []
+  },
+  {
+   "action": "validateHandoff",
+   "method": "post",
+   "fields": [
+    "confirm",
+    "handoffId",
+    "opportunityId"
+   ],
+   "required": []
+  },
+  {
+   "action": "validateMessage",
+   "method": "post",
+   "fields": [
+    "businessId",
+    "messageId",
+    "note"
+   ],
+   "required": []
+  },
+  {
+   "action": "validateVersion",
+   "method": "post",
+   "fields": [
+    "opportunityId",
+    "versionId"
+   ],
+   "required": []
+  },
+  {
+   "action": "withdrawHandoff",
+   "method": "post",
+   "fields": [
+    "handoffId",
+    "opportunityId"
+   ],
+   "required": []
+  },
+  {
+   "action": "withdrawVersion",
+   "method": "post",
+   "fields": [
+    "opportunityId",
+    "versionId"
+   ],
+   "required": []
+  }
+ ],
+ "fields": [
+  "acceptance",
+  "accessExpiresOn",
+  "accessMode",
+  "active",
+  "agencyRole",
+  "agentApplicable",
+  "agentMaxDiscountPercent",
+  "amount",
+  "assignee",
+  "auditId",
+  "authorName",
+  "back",
+  "balanceTerms",
+  "billing",
+  "blockedReason",
+  "blockerId",
+  "body",
+  "buildId",
+  "businessId",
+  "campaignId",
+  "changeRequestId",
+  "channel",
+  "channels",
+  "city",
+  "classification",
+  "clientSignatory",
+  "code",
+  "comment",
+  "confirm",
+  "confirmPaid",
+  "currency",
+  "days",
+  "decidedByName",
+  "decision",
+  "defaultCurrency",
+  "defaultDeliveryDays",
+  "defaultDepositPercent",
+  "delays",
+  "deliveredOn",
+  "deliveryDays",
+  "deliveryOn",
+  "dependsOn",
+  "depositPercent",
+  "description",
+  "detail",
+  "discount",
+  "discountCode",
+  "displayName",
+  "documentId",
+  "dossierId",
+  "dueOn",
+  "evidence",
+  "externalRef",
+  "field",
+  "file",
+  "filter",
+  "followupId",
+  "force",
+  "from",
+  "handoffId",
+  "incidentId",
+  "includedPages",
+  "instructions",
+  "intent",
+  "itemCode",
+  "itemId",
+  "itemLabel",
+  "jobId",
+  "key",
+  "kind",
+  "label",
+  "launchOn",
+  "limit",
+  "matchedRef",
+  "maxFollowups",
+  "maxQty",
+  "messageId",
+  "method",
+  "minQty",
+  "minorUnits",
+  "name",
+  "note",
+  "objectId",
+  "occurredAt",
+  "occurredOn",
+  "open",
+  "opportunityId",
+  "ownerName",
+  "ownershipEvidence",
+  "ownershipStatus",
+  "particularConditions",
+  "payerName",
+  "paymentId",
+  "paymentTerms",
+  "percent",
+  "phase",
+  "position",
+  "priority",
+  "projectDescription",
+  "projectId",
+  "projectTypes",
+  "proof",
+  "publicationId",
+  "q",
+  "quantity",
+  "quoteValidityDays",
+  "reason",
+  "reference",
+  "reportId",
+  "requestId",
+  "requestedByName",
+  "requireDistinctConfirmer",
+  "result",
+  "resultId",
+  "review",
+  "role",
+  "scope",
+  "sector",
+  "shareId",
+  "signatureEvidence",
+  "sort",
+  "source",
+  "sourceKind",
+  "sourceRef",
+  "specVersionId",
+  "state",
+  "status",
+  "subject",
+  "symbol",
+  "taskId",
+  "text",
+  "title",
+  "to",
+  "type",
+  "unit",
+  "userId",
+  "validUntil",
+  "value",
+  "verification",
+  "version",
+  "versionId",
+  "versionRef"
+ ],
+ "links": [
+  "/",
+  "/auditor",
+  "/auditor/",
+  "/builder",
+  "/builder/",
+  "/builder/preview/",
+  "/builder/screenshot/",
+  "/command-center",
+  "/command-center/agents",
+  "/command-center/agents/",
+  "/command-center/analytics",
+  "/command-center/analytics/export",
+  "/command-center/analytics?from=",
+  "/command-center/monitoring/",
+  "/command-center/monitoring?agent=",
+  "/command-center/tasks/",
+  "/command-center/tasks?agent=",
+  "/command-center/workflow",
+  "/onboarding",
+  "/onboarding/",
+  "/outreach",
+  "/outreach/",
+  "/prospector",
+  "/publisher",
+  "/publisher/",
+  "/research",
+  "/research/",
+  "/sales",
+  "/sales/",
+  "/sales/pricing"
+ ],
+ "buttonCount": 129
+}

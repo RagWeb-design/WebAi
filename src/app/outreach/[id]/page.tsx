@@ -11,6 +11,8 @@ import { getAppDb } from "@/db/app-db";
 import { asRole } from "@/db/role-client";
 import { cancelFollowup, decide, editMessage, logReply, markSent, prepareMessages, rejectMessage, validateMessage } from "../actions";
 import { MessageChip, StatusChip, frDate } from "../ui";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice as UiNotice } from "@/components/ui/notice";
 
 export const dynamic = "force-dynamic";
 
@@ -77,9 +79,9 @@ export default async function OutreachDetail({ params, searchParams }: { params:
         </p>
       </header>
 
-      {sp.error && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">{sp.error}</p>}
-      {sp.ok && <p role="status" className="rounded-md border border-emerald-600/40 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{sp.ok}</p>}
-      {base.blockedReason && <p role="alert" className="rounded-md border border-rose-600/50 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">Ce prospect ne peut pas recevoir de message de prospection ({base.blockedReason}). Les règles de suppression, de refus et d&apos;opposition sont appliquées par la base de données.</p>}
+      {sp.error && <UiNotice tone="error">{sp.error}</UiNotice>}
+      {sp.ok && <UiNotice tone="ok">{sp.ok}</UiNotice>}
+      {base.blockedReason && <UiNotice tone="error">Ce prospect ne peut pas recevoir de message de prospection ({base.blockedReason}). Les règles de suppression, de refus et d&apos;opposition sont appliquées par la base de données.</UiNotice>}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Block id="profile" title="Prospect et coordonnées">
@@ -129,11 +131,11 @@ export default async function OutreachDetail({ params, searchParams }: { params:
               </select>
             </label>
             <fieldset className="grid gap-1"><legend>Canaux (tous si rien n&apos;est coché)</legend>
-              <div className="flex flex-wrap gap-3">{CHANNELS.map((c) => <label key={c} className="flex items-center gap-1.5"><input type="checkbox" name="channels" value={c} />{CHANNEL_LABEL[c as Channel]}</label>)}</div>
+              <div className="flex flex-wrap gap-3">{CHANNELS.map((c) => <label key={c} className="flex items-center gap-1.5"><input className="check" type="checkbox" name="channels" value={c} />{CHANNEL_LABEL[c as Channel]}</label>)}</div>
             </fieldset>
           </div>
-          <label className="flex items-center gap-2"><input type="checkbox" name="force" value="1" /> Nouvelle version (remplace les brouillons en attente de même objet)</label>
-          <div><button type="submit" disabled={final} className="rounded-md px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-45" style={{ background: "var(--accent)" }}>Préparer les messages</button></div>
+          <label className="flex items-center gap-2"><input className="check" type="checkbox" name="force" value="1" /> Nouvelle version (remplace les brouillons en attente de même objet)</label>
+          <div><SubmitButton variant="primary" disabled={final}>Préparer les messages</SubmitButton></div>
         </form>
       </Block>
 
@@ -177,7 +179,7 @@ export default async function OutreachDetail({ params, searchParams }: { params:
                         {m.channel === "email" && <label className="grid gap-1">Objet<input name="subject" defaultValue={m.subject ?? ""} maxLength={200} className={field} style={border} /></label>}
                         <label className="grid gap-1">Texte<textarea name="body" defaultValue={m.body} rows={Math.min(18, Math.max(6, m.body.split("\n").length + 1))} className={field} style={border} /></label>
                         <label className="grid gap-1">Note (facultatif)<input name="note" maxLength={1000} className={field} style={border} /></label>
-                        <div><button type="submit" className={btn} style={border}>Enregistrer la modification</button></div>
+                        <div><SubmitButton variant="secondary">Enregistrer la modification</SubmitButton></div>
                       </form>
                     </details>
                   )}
@@ -186,16 +188,16 @@ export default async function OutreachDetail({ params, searchParams }: { params:
                       <>
                         <form action={validateMessage} className="flex flex-wrap items-end gap-2">
                           <input type="hidden" name="businessId" value={id} /><input type="hidden" name="messageId" value={m.id} />
-                          <input name="note" placeholder="Note (facultatif)" maxLength={1000} className="min-w-0 rounded-md border bg-transparent px-2 py-1.5 text-sm" style={border} />
-                          <button type="submit" disabled={blockers.length > 0 || !!base.blockedReason} className="rounded-md px-3 py-1.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-45" style={{ background: "var(--accent)" }}>Valider</button>
+                          <input name="note" placeholder="Note (facultatif)" maxLength={1000} className="input min-w-0" />
+                          <SubmitButton variant="primary" disabled={blockers.length > 0 || !!base.blockedReason}>Valider</SubmitButton>
                         </form>
                       </>
                     )}
                     {(m.status === "pending_validation" || m.status === "validated") && (
                       <form action={rejectMessage} className="flex flex-wrap items-end gap-2">
                         <input type="hidden" name="businessId" value={id} /><input type="hidden" name="messageId" value={m.id} />
-                        <input name="reason" placeholder="Motif du rejet" maxLength={1000} className="min-w-0 rounded-md border bg-transparent px-2 py-1.5 text-sm" style={border} />
-                        <button type="submit" className={btn} style={border}>Rejeter</button>
+                        <input name="reason" placeholder="Motif du rejet" maxLength={1000} className="input min-w-0" />
+                        <SubmitButton variant="secondary">Rejeter</SubmitButton>
                       </form>
                     )}
                   </div>
@@ -203,9 +205,9 @@ export default async function OutreachDetail({ params, searchParams }: { params:
                     <form action={markSent} className="grid gap-2 rounded-md border p-3 text-sm" style={border}>
                       <input type="hidden" name="businessId" value={id} /><input type="hidden" name="messageId" value={m.id} />
                       <p style={{ color: "var(--muted)" }}>Copiez le texte, envoyez-le vous-même ({CHANNEL_LABEL[m.channel]}), puis déclarez-le ici.</p>
-                      <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" required className="mt-1" /><span>Je confirme avoir envoyé ce message moi-même, tel que validé.</span></label>
+                      <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" required className="check mt-1" /><span>Je confirme avoir envoyé ce message moi-même, tel que validé.</span></label>
                       <label className="grid gap-1">Note (facultatif)<input name="note" maxLength={1000} className={field} style={border} /></label>
-                      <div><button type="submit" className={btn} style={border}>Déclarer « envoyé manuellement »</button></div>
+                      <div><SubmitButton variant="secondary">Déclarer « envoyé manuellement »</SubmitButton></div>
                     </form>
                   )}
                 </article>
@@ -224,7 +226,7 @@ export default async function OutreachDetail({ params, searchParams }: { params:
               <label className="grid gap-1">Canal<select name="channel" className={field} style={border}>{CHANNELS.map((c) => <option key={c} value={c}>{CHANNEL_LABEL[c as Channel]}</option>)}</select></label>
               <label className="grid gap-1">Réponse reçue (texte)<textarea name="text" rows={3} maxLength={4000} required className={field} style={border} /></label>
             </div>
-            <div><button type="submit" disabled={final} className={`${btn} disabled:opacity-45`} style={border}>Enregistrer la réponse</button></div>
+            <div><SubmitButton variant="secondary" disabled={final}>Enregistrer la réponse</SubmitButton></div>
           </form>
           <form action={decide} className="grid gap-2 rounded-lg border p-4 text-sm" style={{ ...border, background: "var(--surface)" }}>
             <input type="hidden" name="businessId" value={id} />
@@ -235,8 +237,8 @@ export default async function OutreachDetail({ params, searchParams }: { params:
               </select>
             </label>
             <label className="grid gap-1">Note (facultatif)<input name="note" maxLength={1000} className={field} style={border} /></label>
-            <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="mt-1" /><span>Je confirme (obligatoire pour « Refus » et « Ne plus contacter » : toute relance s&apos;arrête, l&apos;exclusion est définitive).</span></label>
-            <div><button type="submit" disabled={final} className={`${btn} disabled:opacity-45`} style={border}>Enregistrer la décision</button></div>
+            <label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" className="check mt-1" /><span>Je confirme (obligatoire pour « Refus » et « Ne plus contacter » : toute relance s&apos;arrête, l&apos;exclusion est définitive).</span></label>
+            <div><SubmitButton variant="secondary" disabled={final}>Enregistrer la décision</SubmitButton></div>
           </form>
         </Block>
 
@@ -250,8 +252,8 @@ export default async function OutreachDetail({ params, searchParams }: { params:
                   {["scheduled", "proposed", "drafted"].includes(f.status) && (
                     <form action={cancelFollowup} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="businessId" value={id} /><input type="hidden" name="followupId" value={f.id} />
-                      <input name="reason" placeholder="Motif d'annulation" maxLength={1000} className="min-w-0 rounded-md border bg-transparent px-2 py-1 text-xs" style={border} />
-                      <button type="submit" className="rounded-md border px-3 py-1 text-xs font-medium" style={border}>Annuler</button>
+                      <input name="reason" placeholder="Motif d'annulation" maxLength={1000} className="input min-w-0" />
+                      <SubmitButton variant="secondary" size="sm">Annuler</SubmitButton>
                     </form>
                   )}
                 </li>
@@ -260,7 +262,7 @@ export default async function OutreachDetail({ params, searchParams }: { params:
           )}
           <form action={prepareMessages} className="flex flex-wrap items-center gap-3 text-sm">
             <input type="hidden" name="businessId" value={id} /><input type="hidden" name="intent" value="follow_up" />
-            <button type="submit" disabled={!kindsByEligibility.find((k) => k.kind === "follow_up")!.e.ok} className={`${btn} disabled:cursor-not-allowed disabled:opacity-45`} style={border}>Préparer une relance maintenant</button>
+            <SubmitButton variant="secondary" disabled={!kindsByEligibility.find((k) => k.kind === "follow_up")!.e.ok}>Préparer une relance maintenant</SubmitButton>
             {!kindsByEligibility.find((k) => k.kind === "follow_up")!.e.ok && <span className="text-xs" style={{ color: "var(--muted)" }}>{kindsByEligibility.find((k) => k.kind === "follow_up")!.e.reason}</span>}
           </form>
         </Block>
