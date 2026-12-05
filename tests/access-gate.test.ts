@@ -68,6 +68,14 @@ describe("proxy.ts : garde de toute l'application", () => {
     expect(ok.status).toBe(200);
     expect(ok.headers.get("x-middleware-request-x-agency-gate")).toBe(gateToken(cfg));
   });
+  it("la route de traitement planifié (/api/worker/tick) est derrière la même garde : 401 sans identifiants valides, y compris avec un en-tête forgé", () => {
+    stub("production", true);
+    const tick = (headers: Record<string, string> = {}) => new NextRequest("http://localhost/api/worker/tick", { method: "POST", headers });
+    expect(proxy(tick()).status).toBe(401);
+    expect(proxy(tick({ [GATE_HEADER]: gateToken(cfg) })).status).toBe(401);
+    expect(proxy(tick({ authorization: basic(cfg.user, "faux") })).status).toBe(401);
+    expect(proxy(tick({ authorization: basic(cfg.user, cfg.password) })).status).toBe(200);
+  });
   it("un en-tête forgé sans identifiants valides ne donne rien", () => {
     stub("production", true);
     expect(proxy(req({ [GATE_HEADER]: gateToken(cfg) })).status).toBe(401);
