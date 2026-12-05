@@ -46,12 +46,14 @@
   --c-none: #5b3fa0;
   --c-unreachable: #475467;
 
-  /* navigation (barre latérale et en-tête mobile) */
-  --nav-bg: #06452f;
-  --nav-fg: #e8f3ed;
-  --nav-muted: #9cc4b1;
-  --nav-active: #0a5a3e;
-  --nav-line: #0f5a40;
+  /* navigation (barre latérale et en-tête mobile) : claire, comme le reste de l'interface */
+  --nav-bg: #ffffff;
+  --nav-fg: #17221d;
+  --nav-muted: #68746d;
+  --nav-hover: #f0f4f2;
+  --nav-active: #087a45;
+  --nav-active-fg: #ffffff;
+  --nav-line: #e4eae6;
 
   /* forme */
   --radius-sm: 0.5rem;
@@ -99,11 +101,13 @@
     --c-none: #b9a3f0;
     --c-unreachable: #a8b3c4;
 
-    --nav-bg: #0a1a14;
+    --nav-bg: #0f1814;
     --nav-fg: #e3efe8;
     --nav-muted: #8fb3a1;
-    --nav-active: #123226;
-    --nav-line: #1b3328;
+    --nav-hover: #17231d;
+    --nav-active: #0b8a50;
+    --nav-active-fg: #ffffff;
+    --nav-line: #1f2d26;
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-md: 0 6px 20px rgb(0 0 0 / 0.45);
   }

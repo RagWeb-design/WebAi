@@ -1,4 +1,4 @@
-import { ClipboardCheck, Globe, Hammer, Handshake, House, LayoutDashboard, SearchCheck, Send, Telescope, Users, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, Globe, Hammer, Handshake, House, LayoutDashboard, MessageSquareText, SearchCheck, Send, Telescope, Users, type LucideIcon } from "lucide-react";
 
 /** Navigation commune à toute la plateforme (barre latérale, rail tablette, tiroir mobile). Une seule source. */
 export interface NavItem {
@@ -8,7 +8,7 @@ export interface NavItem {
 }
 
 export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
-  { label: "Pilotage", items: [{ href: "/", label: "Accueil", icon: House }] },
+  { label: "Pilotage", items: [{ href: "/assistant", label: "Assistant WebAI", icon: MessageSquareText }, { href: "/", label: "Accueil", icon: House }] },
   {
     label: "Prospection",
     items: [
@@ -37,9 +37,9 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 
 /** Les quatre destinations les plus utilisées au pouce ; la cinquième entrée ouvre le menu complet. */
 export const BOTTOM_NAV: NavItem[] = [
+  { href: "/assistant", label: "Assistant", icon: MessageSquareText },
   { href: "/", label: "Accueil", icon: House },
   { href: "/prospector", label: "Prospects", icon: Users },
-  { href: "/auditor", label: "Auditor", icon: SearchCheck },
   { href: "/sales", label: "Ventes", icon: Handshake },
 ];
 
