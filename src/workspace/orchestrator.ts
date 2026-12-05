@@ -10,7 +10,7 @@ import type { SqlClient } from "@/db/sql";
 import { processNextJob, type Handlers } from "@/runners/worker";
 import { loadCandidates, loadWhatsAppProspects, type Candidate } from "./data";
 import { planEmailCampaign, EXCLUSION_LABEL, DEFAULT_DAILY_LIMIT } from "./email-plan";
-import { interpret, type Intent, type Interpretation } from "./intents";
+import { interpret, type InterpretContext, type Intent, type Interpretation } from "./intents";
 import { ACTION_CLASS, CLASS_LABEL, classOf, planNeedsConfirmation, type ActionClass } from "./policy";
 import type { AssistantReply, ResultCard, StepResult } from "./types";
 import { WA_STATUS_LABEL, WA_STATUSES } from "./contact-status";
@@ -37,6 +37,8 @@ export interface AssistantRequest {
   requestId: string;
   text: string;
   zone: ZoneSelection;
+  /** Pays choisi dans le panneau (facultatif) : sert de pays par défaut quand la demande n'en cite pas. */
+  country?: { code: string; name: string } | null;
   /** Prospect en contexte (« ce prospect »), s'il y en a un. */
   contextBusinessId?: string | null;
   /** L'utilisateur a explicitement confirmé les actions sensibles du plan. */
@@ -177,6 +179,10 @@ async function prepareWhatsApp(deps: OrchestratorDeps, i: Intent, req: Assistant
     { label: "Messages préparés", value: String(r.done.length) }, { label: "Refusés par Outreach", value: String(r.blocked.length) },
     { label: "Sans numéro valide", value: String(africa.length - withPhone.length) }, { label: "Hors Afrique (e-mail)", value: String(notAfrica) },
   ] });
+  if (r.done.length > 0) {
+    const holes = Number((await deps.db.query<{ n: number }>("select count(*)::int n from agency.outreach_messages where channel = 'whatsapp' and business_id = any($1::uuid[]) and body ~ '\\{\\{[^{}]+\\}\\}'", [r.done.map((c) => c.businessId)])).rows[0]!.n);
+    if (holes > 0) cards.push({ type: "notice", tone: "warn", text: `${holes} message(s) contiennent encore des champs à compléter (par exemple {{VOTRE_NOM}}) : l'identité de l'expéditeur n'est pas configurée. Outreach refuse de valider un message à trous, et WebAI n'ouvre pas WhatsApp avec un message incomplet. Renseignez OUTREACH_SENDER_NAME et OUTREACH_AGENCY_NAME, ou modifiez chaque message dans Outreach.` });
+  }
   if (r.blocked.length > 0) cards.push({ type: "list", title: "Non préparés (raison donnée par Outreach)", rows: r.blocked.slice(0, 6).map((b) => ({ title: b.c.name, subtitle: b.reason, tone: "warn" as const })) });
   return step(i.kind, {
     status: r.blocked.length === 0 ? "done" : r.done.length > 0 ? "partial" : "failed", title, cards, jobIds: r.jobIds, businessIds: r.done.map((c) => c.businessId),
@@ -325,7 +331,7 @@ async function previousReply(db: SqlClient, requestId: string): Promise<{ reply?
   return started > 0 ? { inProgress: true } : {};
 }
 
-export async function runAssistant(deps: OrchestratorDeps, req: AssistantRequest, interpreter: (t: string, c: { zone?: ZoneSelection }) => Interpretation = interpret): Promise<AssistantReply> {
+export async function runAssistant(deps: OrchestratorDeps, req: AssistantRequest, interpreter: (t: string, c: InterpretContext) => Interpretation = interpret): Promise<AssistantReply> {
   const at = now(deps).toISOString();
   const reply = (r: Omit<AssistantReply, "requestId" | "at">): AssistantReply => ({ requestId: req.requestId, at, ...r });
   if (!UUID_RE.test(req.requestId)) return reply({ understood: false, text: "Demande invalide : identifiant manquant. Rien n'a été exécuté.", steps: [] });
@@ -337,7 +343,7 @@ export async function runAssistant(deps: OrchestratorDeps, req: AssistantRequest
   if (prev.reply) return { ...prev.reply, replayed: true };
   if (prev.inProgress) return reply({ understood: true, text: "Cette demande est déjà en cours d'exécution : elle n'est pas relancée. Patientez, puis consultez les tâches en cours.", steps: [] });
 
-  const it = interpreter(text, { zone: req.zone });
+  const it = interpreter(text, { zone: req.zone, country: req.country ?? null });
   if (!it.understood) return reply({ understood: false, text: `Je n'ai pas compris cette demande, et je ne lance rien dans le doute. ${HELP_TEXT}`, steps: [] });
   if (it.intents.length === 1 && it.intents[0]!.kind === "help") return reply({ understood: true, text: HELP_TEXT, steps: [] });
 
@@ -384,7 +390,8 @@ export async function runAssistant(deps: OrchestratorDeps, req: AssistantRequest
   }
 
   const ok = results.filter((r) => r.status === "done").length;
-  const headline = results.every((r) => r.status === "done") ? (results.length > 1 ? `Terminé : ${ok} étape(s) exécutée(s).` : results[0]!.summary)
+  const headline = results.length === 1 ? results[0]!.summary
+    : results.every((r) => r.status === "done") ? `Terminé : ${ok} étape(s) exécutée(s).`
     : `${ok} étape(s) sur ${results.length} terminée(s) ; les autres demandent votre attention (voir ci-dessous).`;
   const final = reply({ understood: true, text: headline, steps: results });
   await log(deps.db, "assistant.run_finished", { requestId: req.requestId, statuses: results.map((r) => r.status), jobIds: results.flatMap((r) => r.jobIds), reply: final });

@@ -72,6 +72,13 @@ describe("compréhension et prudence", () => {
     expect(interpret("Trouve 10 pharmacies en Europe", { zone: "africa" }).intents[0]!.params.zone).toBe("europe"); // la demande prime
   });
 
+  it("le pays choisi dans le panneau sert de défaut, mais la demande prime", () => {
+    const fr = { code: "FR", name: "France" };
+    expect(interpret("Trouve 10 restaurants à Lyon", { country: fr }).intents[0]!.params.country).toEqual(fr);
+    expect(interpret("Trouve 10 restaurants au Sénégal", { country: fr }).intents[0]!.params.country?.code).toBe("SN");
+    expect(interpret("Trouve 10 restaurants en Europe", { country: fr }).intents[0]!.params.country).toBeUndefined(); // une zone citée annule le défaut
+  });
+
   it("signale un secteur que Prospector ne prend pas en charge au lieu de l'inventer", () => {
     const p = interpret("Trouve 30 agences de voyage à Conakry").intents[0]!.params;
     expect(p.sector).toBeUndefined();

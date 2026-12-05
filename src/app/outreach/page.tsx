@@ -40,7 +40,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
     <div className="grid min-w-0 [&>*]:min-w-0 gap-8">
       <PageHeader title="Outreach" description={<>Messages commerciaux personnalisés, préparés à partir de faits vérifiés (audit, recherche, démonstration). <strong>Rien n&apos;est envoyé d&apos;ici</strong> : aucun compte
             n&apos;est connecté. Un humain relit, valide, puis envoie le message lui-même et le déclare « envoyé manuellement ». Toute relance est validée avant envoi ; un refus ou une
-            opposition arrête tout.</>} actions={<><form action={scanFollowups}>
+            opposition arrête tout.</>} actions={<><a href="/outreach/whatsapp" className="btn">Prospection WhatsApp (Afrique)</a><form action={scanFollowups}>
           <SubmitButton variant="secondary">Détecter les relances échues</SubmitButton>
         </form></>} />
 

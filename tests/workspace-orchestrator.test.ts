@@ -140,6 +140,15 @@ describe("assistant : préparation WhatsApp (mode Afrique) : rien n'est envoyé"
     expect(s.summary).toMatch(/Rien n'est envoyé/);
   });
 
+  it("sans identité d'expéditeur configurée, les messages ont des champs à compléter : il le signale et la liste bloque l'ouverture de WhatsApp", async () => {
+    const id = await seedProspect(db, { name: "Salon Alpha" });
+    const r = await ask("Prépare les messages WhatsApp des 5 meilleurs prospects");
+    expect(JSON.stringify(r.steps[0]!.cards)).toMatch(/champs à compléter/);
+    const row = (await loadWhatsAppProspects(prospecting(db))).find((p) => p.businessId === id)!;
+    expect(row.missing.length).toBeGreaterThan(0);
+    expect(row.message).toContain(row.missing[0]!);
+  });
+
   it("ne reprépare pas un prospect qui a déjà un message, et ignore les entreprises hors Afrique", async () => {
     await seedProspect(db, { name: "Salon Alpha" });
     const eu = await seedProspect(db, { name: "Boutique Europe" });

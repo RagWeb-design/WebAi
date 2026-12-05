@@ -50,6 +50,8 @@ const EVENT_LABEL: Record<string, string> = {
   "builder.build_saved": "Site de démonstration généré",
   "research.dossier_saved": "Dossier de recherche enregistré",
   "lead.status_changed": "Statut d'un prospect modifié",
+  "assistant.run_finished": "Demande exécutée par l'assistant",
+  "assistant.whatsapp_opened": "WhatsApp ouvert depuis WebAI",
 };
 export interface Activity { label: string; known: boolean; type: string; at: string; business: string | null }
 

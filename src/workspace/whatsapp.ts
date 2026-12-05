@@ -6,6 +6,12 @@ import { normalizePhone } from "@/agents/prospector/normalize";
  */
 export const MAX_PREFILL_CHARS = 1500;
 
+/**
+ * Champs encore à compléter dans un message (« {{VOTRE_NOM}} »). Outreach en laisse quand l'identité de l'expéditeur n'est pas configurée
+ * (il n'invente jamais un nom) et REFUSE de valider un tel message : on n'ouvre donc pas WhatsApp avec un message à trous.
+ */
+export const findPlaceholders = (text: string | null | undefined): string[] => [...new Set((text ?? "").match(/\{\{[^{}]{1,60}\}\}/g) ?? [])];
+
 export type WhatsAppLink = { ok: true; phone: string; digits: string; url: string; truncated: boolean } | { ok: false; reason: string };
 
 /** Numéro international (E.164) à partir d'une saisie, ou `null`. */

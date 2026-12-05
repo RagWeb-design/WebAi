@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WA_STATUSES, WA_STATUS_LABEL, deriveWaStatus, isExcluded } from "@/workspace/contact-status";
-import { MAX_PREFILL_CHARS, buildWhatsAppLink, toInternationalPhone } from "@/workspace/whatsapp";
+import { MAX_PREFILL_CHARS, buildWhatsAppLink, findPlaceholders, toInternationalPhone } from "@/workspace/whatsapp";
 
 describe("lien WhatsApp : ouvre la conversation, n'envoie jamais", () => {
   it("normalise le numéro au format international et préremplit le message", () => {
@@ -33,6 +33,14 @@ describe("lien WhatsApp : ouvre la conversation, n'envoie jamais", () => {
     const long = buildWhatsAppLink("+224622123456", "a".repeat(MAX_PREFILL_CHARS + 500));
     expect(long.ok && long.truncated).toBe(true);
     expect(long.ok && decodeURIComponent(long.url.split("text=")[1]!).length).toBe(MAX_PREFILL_CHARS);
+  });
+});
+
+describe("messages à trous : jamais envoyés tels quels", () => {
+  it("repère les champs à compléter laissés par Outreach", () => {
+    expect(findPlaceholders("Bonjour, ici {{VOTRE_NOM}} ({{NOM_DE_L_AGENCE}}), {{VOTRE_NOM}} encore")).toEqual(["{{VOTRE_NOM}}", "{{NOM_DE_L_AGENCE}}"]);
+    expect(findPlaceholders("Bonjour Awa, voici notre proposition.")).toEqual([]);
+    expect(findPlaceholders(null)).toEqual([]);
   });
 });
 

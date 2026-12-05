@@ -2,6 +2,7 @@ import type { OutreachStatus } from "@/agents/outreach/types";
 import type { SqlClient } from "@/db/sql";
 import { countriesOf } from "./zones";
 import { deriveWaStatus, isExcluded, type WaStatus } from "./contact-status";
+import { findPlaceholders } from "./whatsapp";
 
 /** Lecture des données du Workspace (rôle de prospection, lecture seule). Aucun résultat n'est inventé : tout vient de la base. */
 
@@ -17,6 +18,8 @@ export interface WaProspect {
   priority: string | null;
   messageId: string | null;
   message: string | null;
+  /** Champs encore à compléter dans le message (vide = prêt). */
+  missing: string[];
   messageStatus: string | null;
   status: WaStatus;
   openedAt: string | null;
@@ -52,7 +55,7 @@ export async function loadWhatsAppProspects(db: SqlClient, opts: { limit?: numbe
     if (opts.status && status !== opts.status) continue;
     out.push({
       businessId: r["id"] as string, name: r["name"] as string, city: (r["city"] as string | null) ?? null, countryCode: String(r["country_code"]).trim(), phone: (r["phone_e164"] as string | null) ?? null,
-      priority: (r["commercial_priority"] as string | null) ?? null, messageId: (r["message_id"] as string | null) ?? null, message: (r["body"] as string | null) ?? null,
+      priority: (r["commercial_priority"] as string | null) ?? null, messageId: (r["message_id"] as string | null) ?? null, message: (r["body"] as string | null) ?? null, missing: findPlaceholders(r["body"] as string | null),
       messageStatus: (r["mstatus"] as string | null) ?? null, status, openedAt, sentAt,
     });
   }

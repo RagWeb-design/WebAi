@@ -31,7 +31,8 @@ export interface IntentParams {
 }
 export interface Intent { kind: IntentKind; params: IntentParams; text: string }
 export interface Interpretation { raw: string; intents: Intent[]; understood: boolean }
-export interface Interpreter { interpret(text: string, ctx?: { zone?: ZoneSelection }): Interpretation }
+export interface InterpretContext { zone?: ZoneSelection; country?: { code: string; name: string } | null }
+export interface Interpreter { interpret(text: string, ctx?: InterpretContext): Interpretation }
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[’]/g, "'");
 
@@ -64,7 +65,7 @@ function splitClauses(raw: string): string[] {
   return parts;
 }
 
-function clauseIntent(original: string, ctx: { zone?: ZoneSelection }): Intent | null {
+function clauseIntent(original: string, ctx: InterpretContext): Intent | null {
   const t = fold(original);
   const params: IntentParams = {};
   const num = /\b(\d{1,4})\b/.exec(t);
@@ -77,7 +78,9 @@ function clauseIntent(original: string, ctx: { zone?: ZoneSelection }): Intent |
   if (zone) params.zone = zone;
   const city = /(?:^|\s)(?:à|a|au|aux|dans|sur)\s+((?:[A-ZÀ-Ý][\p{L}'’-]*)(?:[\s-](?:[A-ZÀ-Ý][\p{L}'’-]*))*)/u.exec(original)?.[1];
   if (city && !findZoneInText(city) && !findCountryInText(` ${city} `)) params.city = city.trim();
-  if (!params.zone && !params.country && ctx.zone) params.zone = ctx.zone;
+  // sélection de l'interface : appliquée seulement si la demande ne cite elle-même ni pays ni zone (la demande prime)
+  if (!params.zone && !params.country && ctx.country) params.country = ctx.country;
+  if (!params.zone && ctx.zone) params.zone = ctx.zone;
 
   for (const [re, code] of SECTOR_WORDS) if (re.test(t)) { params.sector = code; break; }
   if (!params.sector && GENERIC.test(t)) params.sector = "any";
@@ -121,7 +124,7 @@ function clauseIntent(original: string, ctx: { zone?: ZoneSelection }): Intent |
 }
 
 /** Les étapes sans lieu ni nombre propre héritent de l'étape précédente (« analyse leurs sites » → les entreprises trouvées). */
-export function interpret(text: string, ctx: { zone?: ZoneSelection } = {}): Interpretation {
+export function interpret(text: string, ctx: InterpretContext = {}): Interpretation {
   const raw = text.trim();
   const clauses = splitClauses(raw).map((c) => c.replace(/[.!?]+$/, "").trim()).filter(Boolean);
   const intents: Intent[] = [];
