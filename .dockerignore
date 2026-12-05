@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+!.env.worker.example
+.deploy-secrets
+tests
+docs/*.md
+*.log

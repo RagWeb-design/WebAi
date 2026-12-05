@@ -1,0 +1,21 @@
+# Worker permanent sur un serveur (VPS, machine Oracle, etc.) : docker compose -f deploy/worker/docker-compose.yml up -d --build
+# Le fichier worker.env se crée SUR LE SERVEUR (jamais dans git) : DATABASE_URL=postgresql://app_web.<réf>:<mot de passe>@<pooler>:6543/postgres
+services:
+  worker:
+    build:
+      context: ../..
+      dockerfile: Dockerfile.worker
+    env_file: ./worker.env
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # Chromium a besoin de mémoire partagée ; limites pour qu'un site pathologique n'écrase pas le serveur.
+    shm_size: "1gb"
+    mem_limit: 2g
+    pids_limit: 512
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

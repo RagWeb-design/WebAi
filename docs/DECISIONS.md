@@ -377,3 +377,6 @@ agit sous `app_prospecting` et réclame les mêmes tâches par `agency.claim_job
 ## D-077 · Migrations distantes : identité vérifiée, confirmation explicite, base neuve seulement
 `scripts/db-remote.ts` refuse toute cible sans `--project-ref` égal à la référence de la chaîne, sans `--confirm I-CONFIRM-<ref>`, ou dont la référence figure dans `FORBIDDEN_PROJECT_REFS` (HEALTH PLATFORM). Il refuse
 une base qui n'est pas neuve (schémas ou tables `public` étrangers). Les migrations s'exécutent par l'humain, depuis sa machine ; aucun secret ne transite par la conversation, GitHub ou le dépôt.
+
+## D-078 · Worker hébergé, jamais sur un poste personnel
+Le worker avec Chromium ne tourne pas sur l'ordinateur de l'utilisateur. Il s'exécute sur une infrastructure distante : passes planifiées sur exécuteur GitHub (gratuit, `.github/workflows/worker.yml`) et, pour un vrai 24 h/24, un conteneur permanent (`Dockerfile.worker`, `deploy/worker/`) sur un serveur à valider (budget). La file reste `agency.jobs`, le rôle reste `app_web` → `app_prospecting` ; la boucle (`src/runners/worker-loop.ts`) reprend seule après une panne et remet en file les tâches à bail expiré. Aucun service payant n'est souscrit sans autorisation ; la planification GitHub exige le fichier de workflow sur `main` (non modifiée sans autorisation).
