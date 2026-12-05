@@ -125,7 +125,7 @@ export function Chat({ initialContextBusinessId, trailing }: { initialContextBus
                 );
               })}
             </ul>
-            <p className="text-center text-xs text-[var(--muted)]">Interprétation par règles (sans modèle de langage) : je lance uniquement ce que je comprends, et je vous le dis quand je ne comprends pas.</p>
+            <p className="text-center text-xs text-[var(--muted)]">Exemple : « Trouve 30 hôtels à Dakar ». Interprétation par règles (sans modèle de langage) : je lance uniquement ce que je comprends, et je vous le dis quand je ne comprends pas.</p>
           </div>
         )}
 
@@ -182,7 +182,7 @@ export function Chat({ initialContextBusinessId, trailing }: { initialContextBus
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text); } }}
             rows={1}
             maxLength={1000}
-            placeholder="Décrivez votre demande… (ex. : Trouve 30 hôtels à Dakar)"
+            placeholder="Décrivez votre demande…"
             className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-2.5 py-2.5 text-base outline-none sm:text-sm"
             disabled={pending}
           />

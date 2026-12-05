@@ -390,7 +390,11 @@ export async function runAssistant(deps: OrchestratorDeps, req: AssistantRequest
   }
 
   const ok = results.filter((r) => r.status === "done").length;
-  const headline = results.length === 1 ? results[0]!.summary
+  const LEAD: Record<StepResult["status"], string> = {
+    done: "Voici le résultat.", partial: "Exécutée en partie : voir le détail ci-dessous.", needs_input: "Il me manque une information pour continuer.",
+    blocked: "Cette action n'est pas possible actuellement.", failed: "Cette opération a échoué.", skipped: "Cette étape n'a pas été lancée.",
+  };
+  const headline = results.length === 1 ? LEAD[results[0]!.status]
     : results.every((r) => r.status === "done") ? `Terminé : ${ok} étape(s) exécutée(s).`
     : `${ok} étape(s) sur ${results.length} terminée(s) ; les autres demandent votre attention (voir ci-dessous).`;
   const final = reply({ understood: true, text: headline, steps: results });
