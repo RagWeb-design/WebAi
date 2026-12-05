@@ -109,6 +109,23 @@ export const DEFAULT_USER_AGENT = "AIWebAgencyAuditBot/0.1 (audit de présence e
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** Informations TLS lues sur un socket qui peut être déjà détruit, sans certificat ou en erreur : jamais d'exception. */
+export interface TlsSocketLike { getProtocol?: () => string | null; authorized?: boolean; getPeerCertificate?: () => { valid_to?: string } | null }
+export interface TlsInfo { protocol: string | null; authorized: boolean; validTo: string | null }
+
+export function snapshotTls(socket: unknown, opts: { tunnel: boolean }): TlsInfo {
+  try {
+    const s = socket as TlsSocketLike | null | undefined;
+    if (!s) return { protocol: null, authorized: false, validTo: null };
+    // `getPeerCertificate()` renvoie null quand le socket est déjà détruit (serveur qui ferme la connexion juste après sa réponse, avec `connection: close`).
+    // En mode proxy, le certificat présenté est celui du proxy (interception) : sa date n'est pas celle du site.
+    const cert = opts.tunnel ? null : (s.getPeerCertificate?.() ?? null);
+    return { protocol: s.getProtocol?.() ?? null, authorized: s.authorized === true, validTo: cert?.valid_to ?? null };
+  } catch {
+    return { protocol: null, authorized: false, validTo: null };
+  }
+}
+
 export function mapNetworkError(e: unknown): { kind: FetchErrorKind; detail: string; message: string } {
   const code = (e as NodeJS.ErrnoException)?.code ?? "";
   const msg = (e as Error)?.message ?? String(e);
@@ -311,6 +328,8 @@ export class SafeFetcher {
         },
         (res: IncomingMessage) => {
           const ttfbMs = Date.now() - started;
+          // Lu ICI, quand la connexion est vivante : à la fin du flux elle peut déjà être fermée.
+          const tlsAtResponse = isHttps && !(fixtureHost && logicalHttps) ? snapshotTls(res.socket, { tunnel: !!tunnel }) : null;
           const headers: Record<string, string> = {};
           for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) headers[k.toLowerCase()] = Array.isArray(v) ? v.join(", ") : v;
           const status = res.statusCode ?? 0;
@@ -330,26 +349,26 @@ export class SafeFetcher {
           let decoded = 0;
           let truncated = false;
           const finish = () => {
-            const tlsSocket = res.socket as unknown as { getProtocol?: () => string | null; authorized?: boolean; getPeerCertificate?: () => { valid_to?: string } };
-            done({
-              ok: true,
-              url: logicalUrl.toString(),
-              finalUrl: logicalUrl.toString(),
-              status,
-              headers,
-              body: Buffer.concat(chunks),
-              truncated,
-              contentType: (headers["content-type"] ?? "").toLowerCase(),
-              chain,
-              timings: { ttfbMs, totalMs: Date.now() - started },
-              bytes: { transferred, decoded },
-              ...(fixtureHost && logicalHttps
-                ? { tls: { protocol: "TLSv1.3 (fixture)", authorized: true, validTo: null } }
-                : isHttps
-                  // en mode proxy le certificat présenté est celui du proxy (interception) : sa date n'est pas celle du site
-                  ? { tls: { protocol: tlsSocket.getProtocol?.() ?? null, authorized: tlsSocket.authorized === true, validTo: tunnel ? null : (tlsSocket.getPeerCertificate?.().valid_to ?? null) } }
-                  : {}),
-            });
+            try {
+              done({
+                ok: true,
+                url: logicalUrl.toString(),
+                finalUrl: logicalUrl.toString(),
+                status,
+                headers,
+                body: Buffer.concat(chunks),
+                truncated,
+                contentType: (headers["content-type"] ?? "").toLowerCase(),
+                chain,
+                timings: { ttfbMs, totalMs: Date.now() - started },
+                bytes: { transferred, decoded },
+                ...(fixtureHost && logicalHttps
+                  ? { tls: { protocol: "TLSv1.3 (fixture)", authorized: true, validTo: null } }
+                  : tlsAtResponse ? { tls: tlsAtResponse } : {}),
+              });
+            } catch (e) {
+              fail(e); // une erreur ici ne doit jamais devenir une exception non rattrapée (elle ferait expirer l'audit)
+            }
           };
           source.on("data", (c: Buffer) => {
             if (truncated) return;

@@ -40,8 +40,17 @@ describe("frontières de sécurité de l'auditeur", () => {
   });
 
   it("n'importe Playwright que dans le module navigateur", () => {
-    const offenders = matching([...src, ...scripts], /from\s+["']playwright(-core)?["']|require\(["']playwright/).filter((f) => f !== "src/agents/website-auditor/browser.ts" && f !== "src/agents/website-builder/browser.ts"); // phase 6 : second module navigateur, borné par tests/builder-boundaries.test.ts
+    const offenders = matching([...src, ...scripts], /from\s+["']playwright(-core)?["']|require\(["']playwright/).filter((f) => f !== "src/agents/website-auditor/browser.ts" && f !== "src/agents/website-builder/browser.ts" && f !== "src/runners/chromium.ts"); // phase 6 : second module navigateur, borné par tests/builder-boundaries.test.ts ; lanceur unique de Chromium (types et chargement différé), sans aucun usage de page
     expect(offenders).toEqual([]);
+  });
+
+  it("le lanceur commun ne fait que lancer le navigateur : aucune page, aucune requête, aucun script", () => {
+    const launcher = text(join(ROOT, "src/runners/chromium.ts"));
+    expect(launcher).not.toMatch(/newPage\(|\.goto\(|page\.|evaluate\(|\.route\(/);
+    expect(launcher).not.toMatch(/rejectUnauthorized|ignoreHTTPSErrors|--ignore-certificate-errors/);
+    // les arguments qui désactivent des protections du navigateur n'apparaissent que dans la liste de ceux qu'on RETIRE du paquet serverless
+    const lines = launcher.split("\n").filter((l) => /--disable-web-security|--allow-running-insecure-content|--disable-site-isolation-trials/.test(l));
+    expect(lines.every((l) => l.includes("SERVERLESS_ARGS_REMOVED"))).toBe(true);
   });
 
   it("ne réactive jamais JavaScript dans le navigateur ni les service workers", () => {
