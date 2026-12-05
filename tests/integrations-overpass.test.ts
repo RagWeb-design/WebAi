@@ -67,6 +67,23 @@ describe("OverpassProvider : usage équitable des instances publiques", () => {
   });
 });
 
+describe("réponses d'erreur d'Overpass", () => {
+  it("une « remark » de dépassement (HTTP 200) est une erreur passagère, jamais un résultat vide mis en cache", async () => {
+    const f = fakeFetch(() => reply(200, { elements: [], remark: "runtime error: Query timed out in \"query\" at line 4 after 26 seconds." }));
+    const cache = new MemoryQueryCache();
+    const g = new GuardedProvider(new OverpassProvider({ fetchImpl: f.fetch }), { guard: new QuotaGuard(new MemoryQuotaLedger(), [{ service: OVERPASS_REQUESTS, period: "day", limit: 5, label: "o" }]), cache, service: OVERPASS_REQUESTS, ttlMs: 86_400_000 });
+    await expect(g.search(Q)).rejects.toMatchObject({ errorClass: "transient", message: expect.stringMatching(/interrompue.*timed out/) });
+    expect(await cache.recent(queryKey("openstreetmap", Q), 86_400_000)).toBeNull(); // rien en cache : la prochaine tentative est possible
+  });
+  it("HTTP 400 : le message d'Overpass est repris (sans HTML) pour corriger la requête ; erreur permanente", async () => {
+    const f = fakeFetch(() => ({ ...reply(400), text: async () => "<html><body><strong>Error</strong>: line 3: parse error: Unknown type \"foo\"</body></html>" }));
+    const e = await new OverpassProvider({ fetchImpl: f.fetch }).search(Q).catch((x) => x);
+    expect(e).toMatchObject({ errorClass: "permanent" });
+    expect(e.message).toMatch(/HTTP 400.*line 3: parse error/);
+    expect(e.message).not.toMatch(/<|>/);
+  });
+});
+
 describe("GuardedProvider : cache et plafond", () => {
   const mkGuarded = (calls: { n: number }, cap = 2, cache = new MemoryQueryCache(), ledger = new MemoryQuotaLedger()) => {
     const inner = { name: "openstreetmap" as const, search: async () => { calls.n++; return parseOverpass(OSM, Q); } };

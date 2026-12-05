@@ -57,7 +57,10 @@ const first = (v: string | undefined): string | undefined => { const x = v?.spli
 
 /** Transforme la réponse Overpass en candidats. Les éléments sans nom sont ignorés ; ceux qui ont un contact passent en premier. */
 export function parseOverpass(json: unknown, q: SearchQuery): PlaceCandidate[] {
-  const els = (json as { elements?: OsmElement[] } | null)?.elements;
+  const body = json as { elements?: OsmElement[]; remark?: string } | null;
+  // Overpass répond HTTP 200 avec une « remark » quand la requête dépasse le temps ou la mémoire : ce n'est PAS un résultat vide (et ne doit pas être mis en cache).
+  if (typeof body?.remark === "string" && /runtime error|timed out|out of memory|too busy/i.test(body.remark)) throw new TransientError(`Overpass : requête interrompue (${body.remark.replace(/\s+/g, " ").slice(0, 120)}).`);
+  const els = body?.elements;
   if (!Array.isArray(els)) throw new TransientError("Overpass : réponse inattendue.");
   const out: PlaceCandidate[] = [];
   for (const e of els) {
@@ -107,6 +110,11 @@ export class OverpassProvider implements PlacesProvider {
         if (res.status === 429 || res.status === 504) {
           lastError = new TransientError(`Overpass (${new URL(endpoint).host}) demande de patienter (HTTP ${res.status}) : aucune nouvelle tentative immédiate.`, retryAfterMs(res) ?? 60_000);
           continue; // instance suivante seulement si l'agence en a configuré une autre
+        }
+        if (res.status === 400) {
+          // erreur de syntaxe de la requête : le message d'Overpass (ligne, nature) aide à corriger ; il ne contient aucune donnée personnelle
+          const detail = (await res.text().catch(() => "")).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+          throw new PermanentError(`Overpass : requête refusée (HTTP 400)${detail ? ` : ${detail}` : ""}.`);
         }
         if (!res.ok) throw httpError("Overpass", res);
         return parseOverpass(await res.json(), query);
