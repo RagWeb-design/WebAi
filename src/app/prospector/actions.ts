@@ -43,7 +43,13 @@ export async function launchSearch(formData: FormData): Promise<void> {
   }
 
   const { db } = await getAppDb();
-  const provider = createProvider(runner.env);
+  const prospecting = asRole(db, "app_prospecting");
+  let provider;
+  try {
+    provider = createProvider(runner.env, { db: prospecting }); // OpenStreetMap : plafond et cache en base
+  } catch (e) {
+    return back({ error: (e as Error).message });
+  }
   const payload = { sector, city, limit, trigger: "manual" as const };
   const input = { ...payload, at: Date.now() };
   await db.query("select agency.enqueue_job('discover', null, null, $1::jsonb, $2, $3)", [
@@ -52,7 +58,6 @@ export async function launchSearch(formData: FormData): Promise<void> {
     hashInput(input),
   ]);
 
-  const prospecting = asRole(db, "app_prospecting");
   const report = await processNextJob({
     db: prospecting,
     handlers: { discover: new ProspectorAgent({ db: prospecting, provider, maxResultsCap: runner.env.PROSPECTOR_MAX_RESULTS_PER_RUN }) },

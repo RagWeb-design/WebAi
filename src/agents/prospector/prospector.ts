@@ -6,11 +6,7 @@ import type { Job } from "@/core/jobs";
 import type { SqlClient } from "@/db/sql";
 import { classifySector } from "./classify";
 import { findDuplicate, type Comparable } from "./dedupe";
-import { FixtureProvider } from "./fixture-provider";
-import { GooglePlacesProvider } from "./google-places-provider";
-import { GuardedProvider, OVERPASS_REQUESTS } from "./guarded-provider";
-import { OverpassProvider } from "./overpass-provider";
-import { EventsQueryCache, EventsQuotaLedger, QuotaGuard } from "@/integrations/quota";
+import { providerInfo, type ProviderEnv } from "./provider-registry";
 import { classifyWebPresence, normalizeName, normalizePhone } from "./normalize";
 import { ProspectorRepository } from "./repository";
 import type { PlaceCandidate, PlacesProvider, RunCounters } from "./types";
@@ -129,28 +125,9 @@ async function processCandidate(
   return id === null ? { kind: "duplicate" } : { kind: "created", id };
 }
 
-/**
- * Choisit la source de données. Les appels payants exigent un choix explicite ET une clé. OpenStreetMap (gratuit) exige l'accès base :
- * plafond quotidien et cache de requête y sont conservés.
- */
-export function createProvider(
-  env: Pick<ProspectingEnv, "PROSPECTOR_PROVIDER" | "GOOGLE_PLACES_API_KEY"> & Partial<Pick<ProspectingEnv, "OVERPASS_ENDPOINTS" | "OVERPASS_DAILY_REQUEST_CAP" | "OVERPASS_CACHE_DAYS" | "OSM_CONTACT_URL">>,
-  deps?: { db: SqlClient },
-): PlacesProvider {
-  if (env.PROSPECTOR_PROVIDER === "google_places") {
-    if (!env.GOOGLE_PLACES_API_KEY) {
-      throw new PermanentError("PROSPECTOR_PROVIDER=google_places exige GOOGLE_PLACES_API_KEY.");
-    }
-    return new GooglePlacesProvider(env.GOOGLE_PLACES_API_KEY);
-  }
-  if (env.PROSPECTOR_PROVIDER === "openstreetmap") {
-    if (!deps?.db) throw new PermanentError("PROSPECTOR_PROVIDER=openstreetmap exige l'accès base (plafond et cache).");
-    const endpoints = (env.OVERPASS_ENDPOINTS ?? "").split(",").map((e) => e.trim()).filter(Boolean);
-    const cap = env.OVERPASS_DAILY_REQUEST_CAP ?? 20;
-    const guard = new QuotaGuard(new EventsQuotaLedger(deps.db), [{ service: OVERPASS_REQUESTS, period: "day", limit: cap, label: "requêtes OpenStreetMap (Overpass)" }]);
-    return new GuardedProvider(new OverpassProvider({ endpoints, contactUrl: env.OSM_CONTACT_URL }), { guard, cache: new EventsQueryCache(deps.db), service: OVERPASS_REQUESTS, ttlMs: (env.OVERPASS_CACHE_DAYS ?? 7) * 86_400_000 });
-  }
-  return new FixtureProvider();
+/** Choisit la source de données dans le registre (src/agents/prospector/provider-registry.ts). Les appels payants exigent un choix explicite ET une clé. */
+export function createProvider(env: ProviderEnv, deps?: { db: SqlClient }): PlacesProvider {
+  return providerInfo(env.PROSPECTOR_PROVIDER).create(env, deps);
 }
 
 const discoverPayload = z.object({

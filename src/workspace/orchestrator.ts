@@ -8,6 +8,7 @@ import type { ProspectingEnv } from "@/core/env";
 import { hashInput, type JobStep } from "@/core/jobs";
 import type { SqlClient } from "@/db/sql";
 import { processNextJob, type Handlers } from "@/runners/worker";
+import { providerInfo } from "@/agents/prospector/provider-registry";
 import { QUOTA_MARKER } from "@/integrations/quota";
 import { countTestProspects, loadCandidates, loadWhatsAppProspects, type Candidate } from "./data";
 import { planEmailCampaign, EXCLUSION_LABEL, DEFAULT_DAILY_LIMIT } from "./email-plan";
@@ -96,8 +97,7 @@ async function findProspects(deps: OrchestratorDeps, i: Intent, req: AssistantRe
   const sector = p.sector ?? "any";
   const t0 = await dbNow(deps.db);
   const out = await runJob(deps, "discover", null, { sector, city: p.city, countryCode, limit, trigger: "manual" }, `assistant-${req.requestId}-${idx}`);
-  const fixture = deps.env.PROSPECTOR_PROVIDER === "fixture";
-  const osm = deps.env.PROSPECTOR_PROVIDER === "openstreetmap";
+  const info = providerInfo(deps.env.PROSPECTOR_PROVIDER);
   if (out.status !== "done") return step(i.kind, { status: out.status === "duplicate" ? "skipped" : out.error?.includes(QUOTA_MARKER) ? "blocked" : "failed", title, summary: `La recherche n'a pas abouti : ${out.error ?? `état « ${out.status} »`}.`, jobIds: out.jobId ? [out.jobId] : [] }, { paid });
   const created = (await deps.db.query<{ id: string; name: string; city: string | null }>(
     `select b.id, b.name, b.city from agency.events e join agency.businesses b on b.id = e.business_id
@@ -108,15 +108,14 @@ async function findProspects(deps: OrchestratorDeps, i: Intent, req: AssistantRe
     { label: "Doublons ignorés", value: String(counters["duplicates"] ?? 0) }, { label: "Exclus", value: String(counters["suppressed"] ?? 0) },
   ] }];
   if (created.length > 0) cards.push({ type: "list", title: "Nouveaux prospects", rows: created.slice(0, 8).map((c) => ({ title: c.name, subtitle: c.city ?? "ville inconnue", href: "/prospector" })), ...(created.length > 8 ? { more: `et ${created.length - 8} autre(s) dans Prospector` } : {}) });
-  if (fixture) cards.push({ type: "notice", tone: "warn", text: "Source : DONNÉES DE TEST FICTIVES. Aucune source réelle n'est activée : ces entreprises ne sont pas réelles et le nombre demandé n'est pas garanti." });
-  if (osm) {
-    cards.push({ type: "notice", tone: "info", text: "Source : OpenStreetMap (gratuit). © les contributeurs d'OpenStreetMap, licence ODbL. Les téléphones et sites web sont souvent absents ; le nombre demandé n'est pas garanti." });
+  cards.push({ type: "notice", tone: info.kind === "test" ? "warn" : "info", text: info.notice });
+  if (info.kind === "free" || info.kind === "paid") {
     const cached = Number((await deps.db.query<{ n: number }>("select count(*)::int n from agency.events where type = 'prospector.query_cached' and at >= $1::timestamptz", [t0])).rows[0]?.n ?? 0);
-    if (cached > 0) cards.push({ type: "notice", tone: "info", text: "Cette recherche a déjà été faite récemment : aucune nouvelle requête n'a été envoyée à OpenStreetMap (cache) ; les entreprises trouvées sont déjà enregistrées dans Prospector." });
+    if (cached > 0) cards.push({ type: "notice", tone: "info", text: "Cette recherche a déjà été faite récemment : aucune nouvelle requête n'a été envoyée à la source (cache) ; les entreprises trouvées sont déjà enregistrées dans Prospector." });
   }
   return step(i.kind, {
     status: "done", title, jobIds: out.jobId ? [out.jobId] : [], businessIds: created.map((c) => c.id), cards,
-    summary: `${created.length} nouveau(x) prospect(s) enregistré(s) à ${p.city} (${p.country?.name ?? "Guinée, pays par défaut"})${(counters["duplicates"] ?? 0) > 0 ? `, ${counters["duplicates"]} doublon(s) ignoré(s)` : ""}.${fixture ? " Source : données de test fictives." : osm ? " Source : OpenStreetMap." : ""}`,
+    summary: `${created.length} nouveau(x) prospect(s) enregistré(s) à ${p.city} (${p.country?.name ?? "Guinée, pays par défaut"})${(counters["duplicates"] ?? 0) > 0 ? `, ${counters["duplicates"]} doublon(s) ignoré(s)` : ""}.${` Source : ${info.label}.`}`,
   }, { paid });
 }
 
@@ -362,7 +361,7 @@ export async function runAssistant(deps: OrchestratorDeps, req: AssistantRequest
   if (!it.understood) return reply({ understood: false, text: `Je n'ai pas compris cette demande, et je ne lance rien dans le doute.${it.note ? ` ${it.note}` : ""} ${HELP_TEXT}`, steps: [] });
   if (it.intents.length === 1 && it.intents[0]!.kind === "help") return reply({ understood: true, text: HELP_TEXT, steps: [] });
 
-  const paid = deps.env.PROSPECTOR_PROVIDER === "google_places";
+  const paid = providerInfo(deps.env.PROSPECTOR_PROVIDER).kind === "paid";
   const ctx = { paidProvider: paid };
   if (planNeedsConfirmation(it.intents, ctx) && !req.confirmed) {
     const sens = it.intents.filter((i) => classOf(i, ctx) === "sensitive");

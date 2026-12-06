@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FileSearch, Search } from "lucide-react";
 import { SECTORS, SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
+import { providerInfo } from "@/agents/prospector/provider-registry";
 import { loadProspectingEnv } from "@/core/env";
 import { LEAD_STATUSES, STATUS_LABEL_FR, type LeadStatus } from "@/core/status";
 import { getAppDb } from "@/db/app-db";
@@ -72,7 +73,7 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
   } catch {
     /* l'action affichera l'erreur d'environnement */
   }
-  const paid = provider === "google_places";
+  const paid = providerInfo(provider).kind === "paid";
   const last = runs.rows[0];
   const allCount = Number(total.rows[0]?.n ?? 0);
 
@@ -85,7 +86,7 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
 
       <FlashNotices error={sp.error} ok={sp.ok && last ? `Recherche terminée : ${last.counters.created ?? 0} nouveau(x), ${last.counters.duplicates ?? 0} doublon(s), ${last.counters.suppressed ?? 0} exclu(s), ${last.counters.invalid ?? 0} invalide(s), ${last.counters.errors ?? 0} erreur(s).` : undefined} />
 
-      <Section id="launch" title="Lancer une recherche" actions={<Badge>source : {paid ? "Google Places (payant)" : provider === "openstreetmap" ? "OpenStreetMap (gratuit)" : "données de test fictives"}</Badge>}>
+      <Section id="launch" title="Lancer une recherche" actions={<Badge>source : {providerInfo(provider).label}</Badge>}>
         <Card>
           <form action={launchSearch} className="grid gap-4 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end">
             <label className="grid gap-1.5 text-sm font-medium">
