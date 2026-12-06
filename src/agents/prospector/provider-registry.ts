@@ -41,7 +41,7 @@ export interface ProviderInfo {
 }
 
 export const REGISTRY: Record<ProviderId, ProviderInfo> = {
-  fixture: {
+  "fixture": {
     id: "fixture", label: "données de test fictives", kind: "test", realData: false, env: ["PROSPECTOR_PROVIDER"],
     notice: "Source : DONNÉES DE TEST FICTIVES. Aucune source réelle n'est activée : ces entreprises ne sont pas réelles et le nombre demandé n'est pas garanti. Pour de vraies entreprises, importez un fichier CSV dans Prospector.",
     create: () => new FixtureProvider(),
@@ -66,6 +66,10 @@ export const REGISTRY: Record<ProviderId, ProviderInfo> = {
     },
   },
 };
+
+/** Libellé lisible de l'origine d'un prospect (colonne `businesses.source`). */
+export const SOURCE_LABEL: Record<string, string> = { fixture: "Données de test (fictives)", manual: "Import / saisie (réel)", openstreetmap: "OpenStreetMap", google_places: "Google Places" };
+export const sourceLabel = (source: string): string => SOURCE_LABEL[source] ?? source;
 
 export const providerInfo = (id: string): ProviderInfo => REGISTRY[(PROVIDER_IDS as readonly string[]).includes(id) ? (id as ProviderId) : "fixture"];
 

@@ -61,6 +61,13 @@ Les pages officielles ne sont pas lisibles depuis l'environnement de développem
 ## 5. WhatsApp, analyse de sites, Supabase, Vercel
 Inchangés. WhatsApp : liens `wa.me`, envoi manuel, identité de l'expéditeur à confirmer (page Configuration). L'analyse de rendu avec Chromium n'est pas disponible dans les fonctions Vercel (limite existante : l'analyse statique reste active ; le rendu tourne sur un worker). L'usage commercial de Vercel Hobby n'est pas confirmé conforme (point permanent).
 
+## Mise à jour 2026-12-06
+- **OpenStreetMap / Overpass** : l'instance publique `overpass-api.de` refuse les connexions depuis Vercel (`ECONNREFUSED`) : **tentatives arrêtées**, Preview remis sur la source de test. Remplacement facilité par le **registre des sources** (`docs/SOURCES-ALTERNATIVES.md`). Les alternatives ne sont activées qu'après vérification de leurs conditions.
+- **Import CSV** (`docs/IMPORT-CSV.md`) : voie gratuite pour de vraies entreprises.
+- **Route d'auto-test supprimée.**
+- **Groq** : prêt pour une NOUVELLE clé (empreintes, liste de clés révoquées, bouton de test, jeu d'évaluation) ; l'ancienne clé exposée est considérée compromise (`docs/COMPTES-GRATUITS.md` § D).
+- **Hunter** : bouton testé de bout en bout contre un faux Hunter local, en attendant la validation du compte.
+
 ## Décisions confirmées (et suite)
 1. **Resend** : autorisé **uniquement** pour les messages avec consentement explicite ; aucune prospection à froid. Demandes aux supports SES et Brevo : `docs/DEMANDE-SUPPORT-EMAIL.md` (à envoyer par vous).
 2. **OpenStreetMap** : test contrôlé à très faible volume sur Preview (cache, attribution, limites). Configuration préparée dans `docs/PREVIEW-RUNBOOK.md` ; **aucune variable Vercel modifiée sans accord explicite**.

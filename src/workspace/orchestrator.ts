@@ -58,7 +58,7 @@ const step = (kind: Intent["kind"], p: Partial<StepResult> & Pick<StepResult, "s
   kind, actionClass: classOf({ kind }, { paidProvider: ctx.paid }), cards: [], jobIds: [], businessIds: [], ...p,
 });
 
-export const HELP_TEXT = "Je comprends des demandes en français, par exemple : « Trouve 50 restaurants à Conakry », « Analyse les nouveaux prospects », « Prépare les messages WhatsApp des 20 meilleurs prospects », « Montre-moi les résultats de mes campagnes », « Crée un site Internet pour ce prospect », « Affiche mes ventes du mois ». Je lance les vraies tâches de WebAI ; les actions sensibles (envoi, dépense) demandent votre confirmation.";
+export const HELP_TEXT = "Je comprends des demandes en français, par exemple : « Trouve 50 restaurants à Conakry », « Analyse les nouveaux prospects », « Prépare les messages WhatsApp des 20 meilleurs prospects », « Montre-moi les résultats de mes campagnes », « Crée un site Internet pour ce prospect », « Affiche mes ventes du mois ». Je lance les vraies tâches de WebAI ; les actions sensibles (envoi, dépense) demandent votre confirmation. Pour travailler sur de vraies entreprises sans source en ligne, importez un fichier CSV depuis la page Prospector.";
 
 const log = (db: SqlClient, type: string, data: Record<string, unknown>, businessId: string | null = null) =>
   db.query("select agency.log_event($1, $2::uuid, $3::jsonb)", [type, businessId, JSON.stringify(data)]);

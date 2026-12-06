@@ -1,5 +1,7 @@
 # Preview : vérifications, tests contrôlés et activations (aucune variable Vercel modifiée sans accord)
 
+> **Mise à jour 2026-12-06.** (1) Les tentatives sur `overpass-api.de` sont **arrêtées** : `PROSPECTOR_PROVIDER` est revenu à `fixture` sur le Preview ; la voie réelle est l'**import CSV** (`docs/IMPORT-CSV.md`) ; les autres instances sont à qualifier (`docs/SOURCES-ALTERNATIVES.md`). (2) La **route d'auto-test `/api/selftest/osm` est supprimée** (code, signature, scripts, tests, exemption du proxy) et ses trois variables sont neutralisées : **à supprimer dans le tableau de bord Vercel** (`SELFTEST_ENABLED`, `SELFTEST_EXPIRES_AT`, `SELFTEST_PUBLIC_KEY`, Preview). Les §§ 2 et 2 bis ci-dessous sont conservés comme **historique**, ne plus les exécuter.
+
 ## 1. Déploiement vérifié : commit `95f9156`
 - Statut : **READY** (cible Preview, jamais Production). Build compilé, vérification TypeScript réussie, aucune erreur ; seuls des avertissements d'outillage (version de Node imposée par `engines >=22`, scripts d'installation d'`esbuild`).
 - URL du déploiement : `https://webai-llyjzbemm-ai-web9.vercel.app` ; alias de branche : `https://webai-git-deployment-vercel-production-ai-web9.vercel.app`. L'accès demande le mot de passe de la porte d'accès.

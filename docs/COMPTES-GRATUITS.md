@@ -33,3 +33,18 @@ Ces étapes demandent **votre intervention** : je ne crée aucun compte et je ne
 - Dites-moi « clé Groq posée » et/ou « clé Hunter posée » : je vérifie la présence des variables, je redéploie le Preview et je lance les tests de bon fonctionnement qui ne consomment presque rien (une demande libre pour Groq ; aucune recherche Hunter sans votre clic).
 - Si vous voyez une demande de carte bancaire, un essai payant ou un « upgrade » obligatoire : arrêtez, capturez le message et envoyez-le-moi.
 - Pour tout retirer : mettre `ASSISTANT_LLM_ENABLED=false` / `HUNTER_ENABLED=false`, ou supprimer les variables.
+
+## D. Clé compromise : remplacement et révocation (à faire pour l'ancienne clé Groq exposée)
+Une clé écrite dans une conversation est **compromise**, quel que soit le délai : elle doit être révoquée puis remplacée. WebAI n'utilisera jamais une clé listée comme révoquée.
+1. **Révoquer** l'ancienne clé dans la console Groq (API Keys → supprimer / révoquer).
+2. **Créer** une nouvelle clé (nom `webai-preview-2`), la copier une seule fois.
+3. **Poser** la nouvelle clé dans Vercel (Preview, branche `deployment/vercel-production`, type **Sensitive**) : remplacer la valeur de `ASSISTANT_LLM_API_KEY`. Jamais dans une conversation.
+4. **Empreintes** (facultatif mais recommandé), sur votre poste, sans afficher la clé :
+   ```bash
+   read -rs KEY; printf '%s' "$KEY" | npx tsx scripts/key-fingerprint.ts; unset KEY
+   ```
+   - pour la **nouvelle** clé : notez l'empreinte courte (8 caractères) ; la page `/configuration` affiche l'empreinte de la clé **active** : si elles sont égales, c'est bien la nouvelle ;
+   - pour l'**ancienne** clé : copiez le « SHA-256 complet » dans la variable Vercel `REVOKED_API_KEY_SHA256` (non secrète, plusieurs hachages séparés par des virgules). Si l'ancienne clé est un jour reposée par erreur, WebAI la **refuse** (« CLÉ RÉVOQUÉE ») et ne l'utilise pas.
+5. **Vérifier** : bouton « Tester la connexion Groq » (liste des modèles, 1 requête comptée), puis `ASSISTANT_LLM_ENABLED=true` en dernier.
+6. **Évaluer** (facultatif, consomme le quota gratuit, jamais plus de la moitié du plafond du jour) : `npx tsx scripts/eval-llm.ts --confirm-network --max 25` avec les variables du modèle dans votre shell ; rapporte la réussite sur 18 cas français (7 nécessitent le modèle) et signale tout cas où le modèle devine une action qu'il ne devrait pas.
+

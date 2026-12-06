@@ -3,6 +3,7 @@ import { asRole } from "@/db/role-client";
 import { loadIntegrationsConfig } from "@/integrations/config";
 import { EventsQuotaLedger, QuotaGuard, type QuotaUsage, type UsageRow } from "@/integrations/quota";
 import { quotaRules } from "@/integrations/rules";
+import { PROVIDER_IDS, REGISTRY } from "@/agents/prospector/provider-registry";
 import { Badge } from "@/components/ui/badge";
 import { FlashNotices, Notice } from "@/components/ui/notice";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -52,6 +53,33 @@ export default async function ConfigurationPage({ searchParams }: { searchParams
       />
       <FlashNotices ok={sp.ok} error={sp.error} />
       <Notice tone={todo === 0 ? "ok" : "warn"}>{todo === 0 ? "Tous les éléments à renseigner le sont." : `${todo} élément(s) à renseigner. Aucune valeur n'est inventée : tant qu'elle manque, la fonction concernée reste limitée ou désactivée.`}</Notice>
+      <Section id="cfg-sources" title="Sources d'entreprises" hint="Une source à la fois, choisie par PROSPECTOR_PROVIDER ; l'import CSV est toujours disponible. Ajouter ou remplacer une source ne demande de modifier qu'un fichier : le registre des sources.">
+        <ul className="divide-y divide-[var(--line)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--line)] bg-[var(--surface)]">
+          {PROVIDER_IDS.map((id) => {
+            const r = REGISTRY[id];
+            const active = (process.env["PROSPECTOR_PROVIDER"]?.trim() || "fixture") === id;
+            return (
+              <li key={id} className="grid gap-1 px-3 py-3 sm:px-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0 break-words text-sm font-medium">{r.label}</span>
+                  <span className="flex flex-wrap gap-2">
+                    <Badge tone={r.kind === "test" ? "info" : r.kind === "free" ? "ok" : "warn"}>{r.kind === "test" ? "Données fictives" : r.kind === "free" ? "Gratuite" : "Payante"}</Badge>
+                    {active && <Badge tone="brand">Active</Badge>}
+                  </span>
+                </div>
+                <p className="break-words text-xs text-[var(--muted)]">{r.realData ? "Entreprises réelles." : "Entreprises fictives : jamais présentées comme réelles, exclues des listes de contact."}{r.attribution ? ` Attribution : ${r.attribution}.` : ""} Variables : {r.env.join(", ")}.</p>
+              </li>
+            );
+          })}
+          <li className="grid gap-1 px-3 py-3 sm:px-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="min-w-0 break-words text-sm font-medium">Import CSV de vos listes</span>
+              <span className="flex flex-wrap gap-2"><Badge tone="ok">Gratuit</Badge><Badge tone="brand">Toujours disponible</Badge></span>
+            </div>
+            <p className="break-words text-xs text-[var(--muted)]">Entreprises réelles fournies par l&apos;agence, enregistrées avec la source « manual ». Page Prospector, section « Importer une liste d&apos;entreprises ».</p>
+          </li>
+        </ul>
+      </Section>
       <Section id="cfg-quotas" title="Consommation des offres gratuites" hint="Plafonds de WebAI, plus bas que les offres gratuites. Atteint : arrêt propre, rien n'est facturé.">
         {usage === null ? <Notice tone="warn">Compteurs indisponibles pour le moment.</Notice> : (
           <ul className="divide-y divide-[var(--line)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--line)] bg-[var(--surface)]">

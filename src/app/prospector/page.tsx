@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FileSearch, Search } from "lucide-react";
 import { SECTORS, SECTOR_LABEL_FR, type Sector } from "@/agents/prospector/classify";
-import { providerInfo } from "@/agents/prospector/provider-registry";
+import { providerInfo, sourceLabel } from "@/agents/prospector/provider-registry";
 import { loadProspectingEnv } from "@/core/env";
 import { LEAD_STATUSES, STATUS_LABEL_FR, type LeadStatus } from "@/core/status";
 import { getAppDb } from "@/db/app-db";
@@ -49,7 +49,8 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
   const q = (sp.q ?? "").trim().slice(0, 80);
   const status = (LEAD_STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as LeadStatus) : "";
   const sector = (SECTORS as readonly string[]).includes(sp.sector ?? "") ? (sp.sector as Sector) : "";
-  const filtered = q !== "" || status !== "" || sector !== "";
+  const origin = sp.origin === "real" || sp.origin === "test" ? sp.origin : "";
+  const filtered = q !== "" || status !== "" || sector !== "" || origin !== "";
   const { db } = await getAppDb();
   const [businesses, runs, total] = await Promise.all([
     db.query<BusinessRow>(
@@ -58,8 +59,9 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
          left join lateral (select id from agency.audits where business_id = b.id and classification is not null order by fetched_at desc limit 1) a on true
         where ($1::text = '' or b.name ilike '%' || $1 || '%' or coalesce(b.city, '') ilike '%' || $1 || '%' or coalesce(b.website_domain, '') ilike '%' || $1 || '%')
           and ($2::text = '' or b.status = $2) and ($3::text = '' or b.sector = $3)
+          and ($4::text = '' or ($4 = 'test' and b.source = 'fixture') or ($4 = 'real' and b.source <> 'fixture'))
         order by b.created_at desc, b.name limit ${MAX_ROWS}`,
-      [q, status, sector],
+      [q, status, sector, origin],
     ),
     db.query<RunRow>(
       `select r.id, r.status, r.counters, r.started_at, c.name as campaign
@@ -172,7 +174,7 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
       )}
 
       <Section id="results" title={`Prospects enregistrés (${filtered ? `${businesses.rows.length} sur ${allCount}` : allCount})`}>
-        <form method="get" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_minmax(0,12rem)_auto] sm:items-end">
+        <form method="get" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,11rem))_auto] sm:items-end">
           <label className="grid gap-1.5 text-sm font-medium">
             Rechercher
             <span className="relative block">
@@ -196,6 +198,14 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
               {SECTORS.map((s) => (
                 <option key={s} value={s}>{SECTOR_LABEL_FR[s]}</option>
               ))}
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-sm font-medium">
+            Origine
+            <select name="origin" defaultValue={origin} className="input">
+              <option value="">Toutes</option>
+              <option value="real">Entreprises réelles</option>
+              <option value="test">Données de test</option>
             </select>
           </label>
           <div className="flex items-center gap-3">
@@ -232,7 +242,7 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
                         <span className="max-md:hidden"><Avatar name={b.name} size={36} /></span>
                         <span className="min-w-0">
                           <span className="block font-medium">{b.name}</span>
-                          <span className="block text-xs text-[var(--muted)]">{b.city ?? "ville inconnue"} · {b.source === "fixture" ? <strong className="text-[var(--warning-text)]">Données de test (fictives)</strong> : b.source}</span>
+                          <span className="block text-xs text-[var(--muted)]">{b.city ?? "ville inconnue"} · {b.source === "fixture" ? <strong className="text-[var(--warning-text)]">{sourceLabel(b.source)}</strong> : sourceLabel(b.source)}</span>
                         </span>
                       </div>
                     </td>

@@ -7,6 +7,7 @@ import { BrandMark } from "@/components/shell/brand";
 import { askAssistant } from "./actions";
 import { ReplyView } from "./results";
 import { loadConversations, newId, saveConversations, titleOf, type ChatMessage, type Conversation } from "./store";
+import Link from "next/link";
 import { useSelection } from "./selection";
 
 /** Commandes rapides : elles REMPLISSENT la zone de saisie (rien n'est lancé tant que vous n'envoyez pas). */
@@ -125,7 +126,8 @@ export function Chat({ initialContextBusinessId, trailing }: { initialContextBus
                 );
               })}
             </ul>
-            <p className="text-center text-xs text-[var(--muted)]">Exemple : « Trouve 30 hôtels à Dakar ». Interprétation par règles (sans modèle de langage) : je lance uniquement ce que je comprends, et je vous le dis quand je ne comprends pas.</p>
+            <p className="text-center text-xs text-[var(--muted)]">Exemple : « Trouve 30 hôtels à Dakar ». Les demandes simples sont comprises par des règles, sans modèle de langage (un modèle gratuit peut les compléter si l&apos;agence l&apos;active dans Configuration). Je lance uniquement ce que je comprends, et je vous le dis quand je ne comprends pas.</p>
+            <p className="text-center text-xs"><Link href="/prospector#import" className="underline">Importer une liste d&apos;entreprises réelles (CSV)</Link></p>
           </div>
         )}
 

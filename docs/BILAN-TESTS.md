@@ -1,12 +1,30 @@
 # Bilan des tests : terminé, simulé, réel, action humaine
 
-Mis à jour après chaque étape. Dernière mise à jour : étape « auto-test OpenStreetMap signé sur le Preview » (2026-12-06).
+Mis à jour après chaque étape. Dernière mise à jour : étape « suppression de la route d'auto-test, import CSV, registre des sources, rotation de clé, Hunter de bout en bout » (2026-12-06).
 
 **Légende.** ✅ terminé · 🧪 **simulé** (faux `fetch`, base locale PGlite : aucun service externe appelé) · 🌐 **réel** (service externe réellement appelé) · 👤 **action humaine** nécessaire.
 
 ## Suite automatique
-- Dernière exécution complète (commit `7715e74` + documentation) : **102 fichiers (101 réussis, 1 ignoré), 1547 tests réussis, 11 ignorés, 0 échec**. L'ignoré est `tests/real-osm.test.ts` (réseau) : il ne s'exécute que sur demande (`REAL_OSM=1`).
-- Build de production local réussi ; Preview `d240e82` READY.
+- Dernière exécution complète : **108 fichiers (106 réussis, 1 ignoré, 1 échec), 1584 tests réussis, 11 ignorés, 1 échec**. L'échec était une règle de frontière de l'Auditeur qui reconnaissait par erreur une clé du nouveau registre des sources (`fixture: {`) : corrigé (clé entre guillemets) ; les deux fichiers concernés ont été relancés et passent (17/17). **La suite complète n'a pas été relancée une seconde fois après cette correction d'une ligne.**
+- L'ignoré est `tests/real-osm.test.ts` (réseau) : **ne plus l'exécuter** tant qu'aucune instance Overpass n'est qualifiée (`docs/SOURCES-ALTERNATIVES.md`).
+- Builds de production locaux réussis ; la route `/api/selftest/osm` n'apparaît plus dans la table des routes.
+
+## 00. Étape du 2026-12-06
+| Élément | Nature | État |
+|---|---|---|
+| **Suppression de la route d'auto-test** : code, signature, scripts, tests, exemption du proxy ; clé privée effacée ; 3 variables Vercel neutralisées (interrupteur à `false`, expiration passée, clé publique invalidée) | ✅ terminé · 🌐 variables Vercel modifiées | ✅ ; **suppression des 3 variables : 👤** (aucun outil de suppression de variable n'est disponible, à faire dans le tableau de bord) |
+| Preview après suppression : l'ancienne URL ne répond plus 200 ; **derrière la garde générale, tout chemin inexistant répond 401 comme n'importe quelle route** (un 404 n'est visible qu'une fois connecté) | 🌐 réel | voir § « Vérification de la suppression » ci-dessous |
+| `PROSPECTOR_PROVIDER` remis à `fixture` sur Preview (arrêt des tentatives sur `overpass-api.de`) | 🌐 configuration | ✅ |
+| **Import CSV** : lecture, validation, aperçu sans écriture, import, doublons, exclusions, audit différable, limites | 🧪 simulé (base locale) | ✅ 11 + 3 tests |
+| Import CSV dans un **vrai navigateur** (aperçu, import, ré-import = 0 nouveau, fichier invalide, 390/1280 px sans débordement) | 🧪 local (navigateur réel, base locale jetable) | ✅ |
+| **Registre des sources** (remplacement en un seul endroit), chaîne de repli sans contournement de quota, correction de la recherche manuelle avec OpenStreetMap (elle échouait faute d'accès base) | 🧪 simulé | ✅ 6 tests |
+| **Rotation de clé** : empreintes, clés révoquées refusées, diagnostics, page Configuration, script lisant la clé sur l'entrée standard | 🧪 simulé | ✅ 9 tests |
+| **Jeu d'évaluation de l'interpréteur** (18 cas français) et script `eval-llm.ts` | 🧪 simulé (faux modèle) · 🌐 réel ⏳ après la pose de la clé | ✅ 5 tests |
+| Règles : nombres en lettres (« une douzaine ») et lieux (« autour d'Abidjan »), gratuit | 🧪 simulé | ✅ 4 tests |
+| **Bouton « Trouver l'e-mail » de bout en bout** : import → fiche → clic → quota → adresse enregistrée, adresses nominatives écartées, clé jamais affichée, bouton bloqué ensuite, domaine sans adresse = 0 crédit, 1/40 sur Configuration | 🧪 **faux Hunter local + vrai navigateur** | ✅ ; Hunter réel : ⏳ après validation du compte |
+| « Tester la connexion » Hunter dans le navigateur (compteur lu, aucun crédit consommé) | 🧪 faux Hunter local + navigateur | ✅ |
+| Adresse de l'API Hunter redéfinissable **seulement** hors Vercel et hors production, vers localhost | 🧪 simulé | ✅ |
+| Liste Prospector : lien « Fiche contact », filtre d'origine (réelles / test : 11 + 6 = 17), libellés d'origine lisibles ; page Configuration : registre des sources ; 3 largeurs sans débordement | 🧪 navigateur local | ✅ |
 
 ## 0. Auto-test OpenStreetMap signé sur le Preview (route temporaire) : résultat RÉEL
 
