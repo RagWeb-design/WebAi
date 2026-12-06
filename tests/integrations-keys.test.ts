@@ -58,3 +58,20 @@ describe("empreintes et clés révoquées", () => {
     expect(out).not.toContain("NOUVELLE");
   }, 60000);
 });
+
+describe("adresse de l'API Hunter : redéfinissable seulement en local", () => {
+  const url = "http://localhost:4011/v2";
+  it("acceptée hors Vercel et hors production, vers un faux serveur local uniquement", async () => {
+    const { hunterBaseUrl } = await import("@/integrations/config");
+    expect(hunterBaseUrl({ HUNTER_API_BASE_URL: url })).toBe(url);
+    expect(hunterBaseUrl({ HUNTER_API_BASE_URL: "http://127.0.0.1:4011/v2" })).toBe("http://127.0.0.1:4011/v2");
+  });
+  it("REFUSÉE sur Vercel (Preview ou Production), en production, ou vers un hôte distant ou une adresse mal formée", async () => {
+    const { hunterBaseUrl, loadIntegrationsConfig } = await import("@/integrations/config");
+    expect(hunterBaseUrl({ HUNTER_API_BASE_URL: url, VERCEL_ENV: "preview" })).toBeUndefined();
+    expect(hunterBaseUrl({ HUNTER_API_BASE_URL: url, VERCEL_ENV: "production" })).toBeUndefined();
+    expect(hunterBaseUrl({ HUNTER_API_BASE_URL: url, NODE_ENV: "production" })).toBeUndefined();
+    for (const bad of ["https://evil.example/v2", "http://evil.example:4011/v2", "http://localhost/v2", "http://localhost:4011/v3", "http://localhost:4011/v2/../x", "https://api.hunter.io/v2"]) expect(hunterBaseUrl({ HUNTER_API_BASE_URL: bad }), bad).toBeUndefined();
+    expect(loadIntegrationsConfig({ HUNTER_API_BASE_URL: url, VERCEL_ENV: "preview", HUNTER_API_KEY: "k".repeat(20) }).hunter.baseUrl).toBeUndefined();
+  });
+});

@@ -244,6 +244,7 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
                     <td data-label="Téléphone" className="tabular-nums">{b.phone_e164 ?? <span className="text-[var(--muted)]">non renseigné</span>}</td>
                     <td data-label="Statut">{STATUS_LABEL_FR[b.status]}</td>
                     <td className="cell-actions text-right">
+                      <Link href={`/outreach/${b.id}`} className="btn btn-sm mr-2 whitespace-nowrap" aria-label={`Fiche et coordonnées : ${b.name}`}>Fiche contact</Link>
                       {b.audit_id ? (
                         <Link href={`/auditor/${b.audit_id}`} className="btn btn-sm whitespace-nowrap" aria-label={`Voir le rapport d'audit : ${b.name}`}><FileSearch size={15} aria-hidden />Rapport d&apos;audit</Link>
                       ) : (

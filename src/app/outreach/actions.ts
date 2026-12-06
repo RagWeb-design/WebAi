@@ -168,7 +168,7 @@ export async function findEmail(formData: FormData): Promise<void> {
     const overpassCap = Math.max(1, Math.min(100, Math.floor(Number(process.env["OVERPASS_DAILY_REQUEST_CAP"] ?? 20)) || 20));
     const guard = new QuotaGuard(new EventsQuotaLedger(human), quotaRules(cfg, overpassCap));
     if (!cfg.hunter.enabled || !cfg.hunter.apiKey) throw new Error("Hunter est désactivé : aucun crédit consommé.");
-    const r = await new HunterService({ db: human, client: new HunterClient(cfg.hunter.apiKey), guard, cfg: cfg.hunter }).findEmailsForBusiness(businessId);
+    const r = await new HunterService({ db: human, client: new HunterClient(cfg.hunter.apiKey, undefined, undefined, cfg.hunter.baseUrl), guard, cfg: cfg.hunter }).findEmailsForBusiness(businessId);
     out = { ok: r.stored > 0
       ? `${r.stored} adresse(s) e-mail enregistrée(s) pour ce prospect (${r.skipped} écartée(s) : confiance faible, adresse nominative ou autre domaine). Crédits Hunter consommés : ${r.creditsUsed}.`
       : `Aucune adresse exploitable trouvée (${r.skipped} écartée(s)). Crédits Hunter consommés : ${r.creditsUsed}.` };

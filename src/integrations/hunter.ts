@@ -27,14 +27,14 @@ interface AccountJson { data?: { reset_date?: string; requests?: { credits?: { u
 interface DomainJson { data?: { domain?: string; emails?: { value?: string; type?: string; confidence?: number }[] } }
 
 export class HunterClient {
-  constructor(private readonly apiKey: string, private readonly fetchImpl: FetchLike = realFetch, private readonly timeoutMs = 10_000) {
+  constructor(private readonly apiKey: string, private readonly fetchImpl: FetchLike = realFetch, private readonly timeoutMs = 10_000, private readonly base: string = BASE) {
     if (apiKey.length < 10) throw new PermanentError("Clé Hunter invalide.");
   }
   private get headers(): Record<string, string> { return { "x-api-key": this.apiKey, accept: "application/json" }; }
 
   /** Compteur de crédits (appel gratuit chez Hunter). */
   async account(): Promise<HunterAccount> {
-    const res = await request(this.fetchImpl, `${BASE}/account`, { method: "GET", headers: this.headers }, this.timeoutMs);
+    const res = await request(this.fetchImpl, `${this.base}/account`, { method: "GET", headers: this.headers }, this.timeoutMs);
     if (!res.ok) throw httpError("Hunter", res);
     const d = ((await res.json()) as AccountJson).data;
     const c = d?.requests?.credits ?? d?.requests?.searches;
@@ -43,7 +43,7 @@ export class HunterClient {
   }
 
   async domainSearch(domain: string, limit: number): Promise<HunterEmail[]> {
-    const url = `${BASE}/domain-search?domain=${encodeURIComponent(domain)}&limit=${limit}`;
+    const url = `${this.base}/domain-search?domain=${encodeURIComponent(domain)}&limit=${limit}`;
     const res = await request(this.fetchImpl, url, { method: "GET", headers: this.headers }, this.timeoutMs);
     if (!res.ok) throw httpError("Hunter", res);
     const d = ((await res.json()) as DomainJson).data;

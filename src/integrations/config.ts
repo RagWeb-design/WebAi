@@ -35,7 +35,14 @@ export function revokedKeyHashes(env: Env): Set<string> {
 }
 
 export interface LlmConfig { revoked: boolean; fingerprint?: string; enabled: boolean; provider: "groq" | "openai_compatible" | null; apiKeyPresent: boolean; apiKey?: string; model?: string; baseUrl?: string; requestsPerDay: number; tokensPerDay: number; maxOutputTokens: number; timeoutMs: number; missing: string[] }
-export interface HunterConfig { revoked: boolean; fingerprint?: string; enabled: boolean; apiKeyPresent: boolean; apiKey?: string; monthlyCap: number; maxEmailsPerDomain: number; minConfidence: number; includePersonal: boolean; missing: string[] }
+/** Adresse de l'API Hunter. Redéfinissable UNIQUEMENT hors Vercel et hors production, vers un faux serveur LOCAL (http://localhost:<port>/v2) : jamais en Preview ni en Production. */
+export function hunterBaseUrl(env: Env): string | undefined {
+  const u = (env["HUNTER_API_BASE_URL"] ?? "").trim();
+  if (!u || env["VERCEL_ENV"] || env["NODE_ENV"] === "production") return undefined;
+  return /^http:\/\/(localhost|127\.0\.0\.1):\d{2,5}\/v2$/.test(u) ? u : undefined;
+}
+
+export interface HunterConfig { baseUrl?: string; revoked: boolean; fingerprint?: string; enabled: boolean; apiKeyPresent: boolean; apiKey?: string; monthlyCap: number; maxEmailsPerDomain: number; minConfidence: number; includePersonal: boolean; missing: string[] }
 export interface ResendConfig { revoked: boolean; fingerprint?: string; enabled: boolean; apiKeyPresent: boolean; apiKey?: string; from?: string; replyTo?: string; postalAddress?: string; dailyCap: number; monthlyCap: number; missing: string[] }
 export interface IntegrationsConfig { llm: LlmConfig; hunter: HunterConfig; resend: ResendConfig }
 
@@ -78,7 +85,7 @@ export function loadIntegrationsConfig(env: Env): IntegrationsConfig {
     llm: { revoked: llmU.revoked, ...(llmU.fingerprint ? { fingerprint: llmU.fingerprint } : {}), enabled: flag(env, "ASSISTANT_LLM_ENABLED") && llmMissing.length === 0, provider, apiKeyPresent: !!llmKey || llmU.revoked, ...(llmKey ? { apiKey: llmKey } : {}), ...(model ? { model } : {}), ...(baseUrl ? { baseUrl } : {}),
       requestsPerDay: int(env, "ASSISTANT_LLM_DAILY_REQUESTS", 150, 1, FREE_CEILINGS.llmRequestsPerDay), tokensPerDay: int(env, "ASSISTANT_LLM_DAILY_TOKENS", 60_000, 1000, FREE_CEILINGS.llmTokensPerDay),
       maxOutputTokens: int(env, "ASSISTANT_LLM_MAX_OUTPUT_TOKENS", 400, 50, 1000), timeoutMs: int(env, "ASSISTANT_LLM_TIMEOUT_MS", 8000, 1000, 20_000), missing: llmMissing },
-    hunter: { revoked: hU.revoked, ...(hU.fingerprint ? { fingerprint: hU.fingerprint } : {}), enabled: flag(env, "HUNTER_ENABLED") && hMissing.length === 0, apiKeyPresent: !!hKey || hU.revoked, ...(hKey ? { apiKey: hKey } : {}),
+    hunter: { ...(hunterBaseUrl(env) ? { baseUrl: hunterBaseUrl(env)! } : {}), revoked: hU.revoked, ...(hU.fingerprint ? { fingerprint: hU.fingerprint } : {}), enabled: flag(env, "HUNTER_ENABLED") && hMissing.length === 0, apiKeyPresent: !!hKey || hU.revoked, ...(hKey ? { apiKey: hKey } : {}),
       monthlyCap: int(env, "HUNTER_MONTHLY_CREDITS_CAP", 40, 1, FREE_CEILINGS.hunterCreditsPerMonth), maxEmailsPerDomain: int(env, "HUNTER_MAX_EMAILS_PER_DOMAIN", 3, 1, 10),
       minConfidence: int(env, "HUNTER_MIN_CONFIDENCE", 70, 0, 100), includePersonal: flag(env, "HUNTER_INCLUDE_PERSONAL"), missing: hMissing },
     resend: { revoked: rU.revoked, ...(rU.fingerprint ? { fingerprint: rU.fingerprint } : {}), enabled: flag(env, "EMAIL_SENDING_ENABLED") && (txt(env, "EMAIL_PROVIDER")?.toLowerCase() === "resend") && rMissing.length === 0, apiKeyPresent: !!rKey || rU.revoked, ...(rKey ? { apiKey: rKey } : {}), ...(from ? { from } : {}),

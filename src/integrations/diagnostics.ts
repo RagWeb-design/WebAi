@@ -32,7 +32,7 @@ export async function testHunterConnection(cfg: HunterConfig, fetchImpl: FetchLi
   if (cfg.revoked) return { ok: false, error: "Cette clé est RÉVOQUÉE (REVOKED_API_KEY_SHA256) : elle n'est pas utilisée. Créez une nouvelle clé et remplacez HUNTER_API_KEY dans Vercel." };
   if (!cfg.apiKey) return { ok: false, error: "Clé absente : HUNTER_API_KEY n'est pas définie dans Vercel (Preview)." };
   try {
-    const a = await new HunterClient(cfg.apiKey, fetchImpl).account();
+    const a = await new HunterClient(cfg.apiKey, fetchImpl, 10_000, cfg.baseUrl).account();
     return { ok: true, used: a.used, available: a.available, ...(a.resetDate ? { resetDate: a.resetDate } : {}) };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Connexion impossible." };
