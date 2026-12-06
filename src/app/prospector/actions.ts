@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { SECTORS } from "@/agents/prospector/classify";
+import { CSV_MAX_BYTES, describeImport, importCsv } from "@/agents/prospector/csv-import";
 import { ProspectorAgent, createProvider } from "@/agents/prospector/prospector";
 import { hashInput } from "@/core/jobs";
 import { getAppDb } from "@/db/app-db";
@@ -66,4 +67,31 @@ export async function launchSearch(formData: FormData): Promise<void> {
   });
   if (report?.outcome === "done") return back({ ok: "1" });
   return back({ error: report?.error ?? "Aucune tâche à traiter." });
+}
+
+// ---------- import CSV de vraies entreprises (gratuit, aucun service externe) ----------
+
+const importForm = z.object({ mode: z.enum(["preview", "import"]), country: z.string().length(2), enqueueAudit: z.string().optional() });
+const backImport = (params: Record<string, string>): never => redirect(`/prospector?${new URLSearchParams(params).toString()}#import`);
+
+/**
+ * Importe un fichier CSV d'entreprises RÉELLES fourni par l'agence. « Aperçu » n'écrit rien ; « Importer » enregistre avec les mêmes règles que la recherche
+ * (doublons, exclusions, faits sourcés, source « manual »). Rôle `app_prospecting`, comme la recherche. Les analyses (tâches d'audit) ne sont mises en file
+ * que si la case est cochée.
+ */
+export async function importProspects(formData: FormData): Promise<void> {
+  const parsed = importForm.safeParse(Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string")));
+  if (!parsed.success) return backImport({ imperr: "Formulaire invalide." });
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return backImport({ imperr: "Choisissez un fichier CSV." });
+  if (file.size > CSV_MAX_BYTES) return backImport({ imperr: `Fichier trop volumineux (${CSV_MAX_BYTES / 1024} Kio au plus).` });
+  let out: { imp: string } | { imperr: string };
+  try {
+    const { db } = await getAppDb();
+    const report = await importCsv(asRole(db, "app_prospecting"), await file.text(), { dryRun: parsed.data.mode === "preview", defaultCountry: parsed.data.country.toUpperCase(), enqueueAudit: parsed.data.enqueueAudit === "yes" });
+    out = { imp: describeImport(report) };
+  } catch (e) {
+    out = { imperr: (e as Error).message.slice(0, 300) };
+  }
+  return backImport(out); // la redirection lève une exception de contrôle : elle reste HORS du try
 }

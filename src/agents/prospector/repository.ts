@@ -105,7 +105,7 @@ export class ProspectorRepository {
    * dans UNE transaction : un prospect n'existe jamais sans sa tâche suivante, ni l'inverse.
    * Renvoie null si l'identifiant de source existe déjà (course entre deux exécutions).
    */
-  async createBusiness(b: NewBusiness, factSource: "google_places" | "fixture" | "manual"): Promise<string | null> {
+  async createBusiness(b: NewBusiness, factSource: "google_places" | "fixture" | "manual", opts: { enqueueAudit?: boolean } = {}): Promise<string | null> {
     return this.db.transaction(async (tx) => {
       const ins = await tx.query<{ id: string }>(
         `insert into agency.businesses
@@ -139,19 +139,29 @@ export class ProspectorRepository {
       }
 
       const input = { businessId: id, sourceId: b.sourceId };
-      await tx.query("select agency.enqueue_job('audit', $1, $2, $3::jsonb, $4, $5)", [
-        id,
-        b.runId,
-        JSON.stringify({ businessId: id }),
-        idempotencyKey({ leadId: id, step: "audit", input, version: AUDIT_STEP_VERSION }),
-        hashInput(input),
-      ]);
+      if (opts.enqueueAudit !== false) { // par défaut : la tâche d'audit suit chaque nouveau prospect (inchangé) ; l'import CSV peut la différer
+        await tx.query("select agency.enqueue_job('audit', $1, $2, $3::jsonb, $4, $5)", [
+          id,
+          b.runId,
+          JSON.stringify({ businessId: id }),
+          idempotencyKey({ leadId: id, step: "audit", input, version: AUDIT_STEP_VERSION }),
+          hashInput(input),
+        ]);
+      }
       await tx.query("select agency.log_event('prospector.business_created', $1, $2::jsonb)", [
         id,
         JSON.stringify({ runId: b.runId, sector: b.sector, hasWebsite: b.websiteUrl !== null }),
       ]);
       return id;
     });
+  }
+
+  /** Adresse e-mail fournie par l'agence (import) : jamais ajoutée si elle figure sur la liste d'exclusion. Renvoie vrai si elle a été enregistrée. */
+  async addEmailContact(businessId: string, email: string): Promise<boolean> {
+    const blocked = Number((await this.db.query<{ n: number }>("select count(*)::int n from agency.suppression_list where kind = 'email' and value_hash = agency.hash_value($1)", [email])).rows[0]!.n);
+    if (blocked > 0) return false;
+    const r = await this.db.query("insert into agency.contacts (business_id, channel, value, is_public_professional) values ($1, 'email', $2, true) on conflict (business_id, channel, value) do nothing returning id", [businessId, email]);
+    return r.rows.length > 0;
   }
 
   async logEvent(type: string, businessId: string | null, data: Record<string, unknown>): Promise<void> {

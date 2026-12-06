@@ -7,7 +7,8 @@ import { LEAD_STATUSES, STATUS_LABEL_FR, type LeadStatus } from "@/core/status";
 import { getAppDb } from "@/db/app-db";
 import { Avatar, Badge, Card, DataTable, EmptyState, FlashNotices, PageHeader, Section } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { launchSearch } from "./actions";
+import { ZONE_IDS, countriesOf } from "@/workspace/zones";
+import { importProspects, launchSearch } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +85,7 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
         description="Recherche d'entreprises, sans doublon ni prospect exclu. Chaque nouveau prospect est enregistré avec ses faits sourcés puis transmis à l'audit."
       />
 
+      <FlashNotices error={sp.imperr} ok={sp.imp} />
       <FlashNotices error={sp.error} ok={sp.ok && last ? `Recherche terminée : ${last.counters.created ?? 0} nouveau(x), ${last.counters.duplicates ?? 0} doublon(s), ${last.counters.suppressed ?? 0} exclu(s), ${last.counters.invalid ?? 0} invalide(s), ${last.counters.errors ?? 0} erreur(s).` : undefined} />
 
       <Section id="launch" title="Lancer une recherche" actions={<Badge>source : {providerInfo(provider).label}</Badge>}>
@@ -113,6 +115,41 @@ export default async function ProspectorPage({ searchParams }: { searchParams: P
                 Je confirme que cette recherche est facturée par Google.
               </label>
             )}
+          </form>
+        </Card>
+      </Section>
+
+      <Section id="import" title="Importer une liste d'entreprises (CSV)" hint="Vos propres listes d'entreprises réelles : gratuit, aucun service externe. Mêmes règles que la recherche : doublons et exclusions respectés.">
+        <Card>
+          <form action={importProspects} className="grid gap-4">
+            <div className="grid gap-4 sm:grid-cols-[1fr_14rem]">
+              <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+                Fichier CSV (200 lignes et 256 Kio au plus)
+                <input type="file" name="file" accept=".csv,text/csv,text/plain" required className="input" />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Pays par défaut
+                <select name="country" defaultValue="GN" className="input">
+                  {ZONE_IDS.flatMap((z) => countriesOf(z)).sort((a, b) => a.name.localeCompare(b.name, "fr")).map((c) => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}
+                </select>
+              </label>
+            </div>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="enqueueAudit" value="yes" defaultChecked className="check mt-1" />
+              <span>Mettre l&apos;analyse du site en file d&apos;attente pour chaque nouvelle entreprise (comme après une recherche). Décochée : les entreprises sont enregistrées sans analyse.</span>
+            </label>
+            <div className="flex flex-wrap gap-3">
+              <SubmitButton name="mode" value="preview" pendingLabel="Lecture…">Aperçu (rien n&apos;est enregistré)</SubmitButton>
+              <SubmitButton name="mode" value="import" variant="primary" pendingLabel="Import…">Importer</SubmitButton>
+            </div>
+            <details className="text-sm">
+              <summary className="cursor-pointer font-medium">Format du fichier</summary>
+              <div className="mt-2 grid gap-2 text-[var(--muted)]">
+                <p>Première ligne = en-têtes. Colonne obligatoire : <code>nom</code>. Colonnes reconnues : <code>ville</code>, <code>pays</code> (code ISO ou nom), <code>téléphone</code> (format international, par exemple +224…), <code>site</code>, <code>adresse</code>, <code>secteur</code> (restaurant, hôtel, santé, auto, commerce, beauté, construction, éducation, immobilier, services), <code>e-mail</code>. Séparateur virgule, point-virgule ou tabulation.</p>
+                <pre className="overflow-x-auto rounded-md bg-[var(--surface-2)] p-3 text-xs">{"nom;ville;pays;téléphone;site;secteur;e-mail\nMaquis du Port;Conakry;Guinée;+224 622 11 22 33;maquis-du-port.example;Restaurant;contact@maquis-du-port.example"}</pre>
+                <p>Une donnée douteuse (numéro, site, e-mail) est ignorée avec un avertissement, jamais corrigée. Vous garantissez que ces coordonnées sont professionnelles et que vous avez le droit de les utiliser.</p>
+              </div>
+            </details>
           </form>
         </Card>
       </Section>

@@ -34,7 +34,7 @@ export interface DiscoveryResult {
   businessIds: string[];
 }
 
-type Outcome = "created" | "duplicate" | "suppressed" | "invalid";
+export type Outcome = "created" | "duplicate" | "suppressed" | "invalid";
 
 /**
  * Cherche des entreprises, ignore les exclus et les doublons, enregistre les nouvelles avec leurs faits
@@ -89,10 +89,11 @@ export async function runDiscovery(deps: DiscoveryDeps, params: DiscoveryParams)
   return { runId, counters, businessIds };
 }
 
-async function processCandidate(
+export async function processCandidate(
   repo: ProspectorRepository,
   c: PlaceCandidate,
   ctx: { campaignId: string; runId: string },
+  opts: { enqueueAudit?: boolean } = {},
 ): Promise<{ kind: Outcome; id: string } | { kind: Exclude<Outcome, "created">; id?: undefined }> {
   const name = c.name.trim();
   const normalizedName = normalizeName(name);
@@ -121,6 +122,7 @@ async function processCandidate(
       websiteUrl: web.websiteUrl, websiteDomain: web.websiteDomain, facebookUrl: web.facebookUrl,
     },
     c.source === "google_places" ? "google_places" : c.source === "fixture" ? "fixture" : "manual",
+    opts,
   );
   return id === null ? { kind: "duplicate" } : { kind: "created", id };
 }
