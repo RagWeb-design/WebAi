@@ -14,6 +14,7 @@ import { httpError, realFetch, request, type FetchLike } from "./http";
 export type TestResult<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 export async function testLlmConnection(cfg: LlmConfig, fetchImpl: FetchLike = realFetch, timeoutMs = 10_000): Promise<TestResult<{ models: string[] }>> {
+  if (cfg.revoked) return { ok: false, error: "Cette clé est RÉVOQUÉE (REVOKED_API_KEY_SHA256) : elle n'est pas utilisée. Créez une nouvelle clé et remplacez ASSISTANT_LLM_API_KEY dans Vercel." };
   if (!cfg.apiKey) return { ok: false, error: "Clé absente : ASSISTANT_LLM_API_KEY n'est pas définie dans Vercel (Preview)." };
   const base = cfg.provider === "groq" ? GROQ_BASE_URL : cfg.baseUrl;
   if (!base || !/^https:\/\//.test(base)) return { ok: false, error: "Fournisseur non configuré : ASSISTANT_LLM_PROVIDER (groq) manquant ou adresse invalide." };
@@ -28,6 +29,7 @@ export async function testLlmConnection(cfg: LlmConfig, fetchImpl: FetchLike = r
 }
 
 export async function testHunterConnection(cfg: HunterConfig, fetchImpl: FetchLike = realFetch): Promise<TestResult<{ used: number; available: number; resetDate?: string }>> {
+  if (cfg.revoked) return { ok: false, error: "Cette clé est RÉVOQUÉE (REVOKED_API_KEY_SHA256) : elle n'est pas utilisée. Créez une nouvelle clé et remplacez HUNTER_API_KEY dans Vercel." };
   if (!cfg.apiKey) return { ok: false, error: "Clé absente : HUNTER_API_KEY n'est pas définie dans Vercel (Preview)." };
   try {
     const a = await new HunterClient(cfg.apiKey, fetchImpl).account();

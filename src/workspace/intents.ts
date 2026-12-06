@@ -71,18 +71,28 @@ function splitClauses(raw: string): string[] {
   return parts;
 }
 
+/** Nombres écrits en lettres (« une douzaine », « dix », « vingtaine »). Seuls les mots sans ambiguïté sont reconnus. */
+const WORD_COUNTS: [RegExp, number][] = [
+  [/\b(?:une\s+)?dizaine\b/, 10], [/\b(?:une\s+)?douzaine\b/, 12], [/\b(?:une\s+)?quinzaine\b/, 15], [/\b(?:une\s+)?vingtaine\b/, 20], [/\b(?:une\s+)?trentaine\b/, 30],
+  [/\b(?:une\s+)?quarantaine\b/, 40], [/\b(?:une\s+)?cinquantaine\b/, 50], [/\b(?:une\s+)?centaine\b/, 100],
+  [/\bdeux\b/, 2], [/\btrois\b/, 3], [/\bquatre\b/, 4], [/\bcinq\b/, 5], [/\bsix\b/, 6], [/\bsept\b/, 7], [/\bhuit\b/, 8], [/\bneuf\b/, 9], [/\bdix\b/, 10],
+  [/\bonze\b/, 11], [/\bdouze\b/, 12], [/\btreize\b/, 13], [/\bquatorze\b/, 14], [/\bquinze\b/, 15], [/\bseize\b/, 16], [/\bvingt\b/, 20], [/\btrente\b/, 30], [/\bquarante\b/, 40], [/\bcinquante\b/, 50],
+];
+const CITY_RE = /(?:^|\s)(?:(?:à|a|au|aux|dans|sur|vers)\s+|(?:autour|près|pres|proche|alentours)\s+(?:de\s+la\s+|de\s+|du\s+|d['’])|(?:du\s+)?(?:côté|cote)\s+(?:de\s+la\s+|de\s+|du\s+|d['’]))((?:[A-ZÀ-Ý][\p{L}'’-]*)(?:[\s-](?:[A-ZÀ-Ý][\p{L}'’-]*))*)/u;
+
 function clauseIntent(original: string, ctx: InterpretContext): Intent | null {
   const t = fold(original);
   const params: IntentParams = {};
   const num = /\b(\d{1,4})\b/.exec(t);
   if (num) params.count = Number(num[1]);
+  else for (const [re, n] of WORD_COUNTS) if (re.test(t)) { params.count = n; break; }
 
   // lieu : pays / zone d'abord, puis ville (« à Conakry »)
   const country = findCountryInText(original);
   if (country) params.country = country;
   const zone = findZoneInText(original);
   if (zone) params.zone = zone;
-  const city = /(?:^|\s)(?:à|a|au|aux|dans|sur)\s+((?:[A-ZÀ-Ý][\p{L}'’-]*)(?:[\s-](?:[A-ZÀ-Ý][\p{L}'’-]*))*)/u.exec(original)?.[1];
+  const city = CITY_RE.exec(original)?.[1];
   if (city && !findZoneInText(city) && !findCountryInText(` ${city} `)) params.city = city.trim();
   // sélection de l'interface : appliquée seulement si la demande ne cite elle-même ni pays ni zone (la demande prime)
   if (!params.zone && !params.country && ctx.country) params.country = ctx.country;
