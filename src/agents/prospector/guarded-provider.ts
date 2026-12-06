@@ -9,17 +9,17 @@ import type { PlaceCandidate, PlacesProvider, SearchQuery } from "./types";
 export const OVERPASS_REQUESTS = "overpass.requests";
 export type SearchMeta = { cached: true; previousCount: number } | { cached: false };
 
-export const queryKey = (provider: string, q: SearchQuery, prefix = ""): string =>
-  createHash("sha256").update(JSON.stringify([...(prefix ? [prefix] : []), provider, q.sector.trim().toLowerCase(), q.city.trim().toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, ""), q.countryCode.toUpperCase(), q.limit])).digest("hex").slice(0, 32);
+export const queryKey = (provider: string, q: SearchQuery): string =>
+  createHash("sha256").update(JSON.stringify([provider, q.sector.trim().toLowerCase(), q.city.trim().toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, ""), q.countryCode.toUpperCase(), q.limit])).digest("hex").slice(0, 32);
 
 export class GuardedProvider implements PlacesProvider {
   readonly name: PlacesProvider["name"];
   /** Dernière exécution : lue par `runDiscovery` pour journaliser l'usage du cache. */
   lastMeta: SearchMeta = { cached: false };
-  constructor(private readonly inner: PlacesProvider, private readonly deps: { guard: QuotaGuard; cache: QueryCache; service: string; ttlMs: number; emptyTtlMs?: number; /** Espace de noms du cache (l'auto-test ne partage jamais les clés des recherches réelles). */ keyPrefix?: string }) { this.name = inner.name; }
+  constructor(private readonly inner: PlacesProvider, private readonly deps: { guard: QuotaGuard; cache: QueryCache; service: string; ttlMs: number; emptyTtlMs?: number }) { this.name = inner.name; }
 
   async search(q: SearchQuery): Promise<PlaceCandidate[]> {
-    const key = queryKey(this.inner.name, q, this.deps.keyPrefix);
+    const key = queryKey(this.inner.name, q);
     const prev = await this.deps.cache.recent(key, this.deps.ttlMs);
     // une recherche à 0 résultat n'est « fraîche » que peu de temps (requête mal formée ou données récemment ajoutées)
     if (prev !== null && (prev > 0 || (await this.deps.cache.recent(key, this.deps.emptyTtlMs ?? 86_400_000)) !== null)) {
