@@ -15,7 +15,7 @@ import { createPrivateKey, createPublicKey, sign as edSign, verify as edVerify, 
  * Sinon : le chemin se comporte comme n'importe quelle autre route (garde HTTP Basic).
  */
 export const SELFTEST_PATH = "/api/selftest/osm";
-export const SELFTEST_STEPS = ["search", "cache", "cap", "status"] as const;
+export const SELFTEST_STEPS = ["search", "cache", "cap", "status", "net"] as const;
 export type SelftestStep = (typeof SELFTEST_STEPS)[number];
 export const SELFTEST_WINDOW_SECONDS = 120;
 export const SELFTEST_MAX_HORIZON_SECONDS = 12 * 3600;

@@ -13,7 +13,10 @@ export async function request(fetchImpl: FetchLike, url: string, init: { method:
   try {
     return await fetchImpl(url, { ...init, signal: ctl.signal });
   } catch (e) {
-    throw new TransientError(ctl.signal.aborted ? "Délai dépassé." : "Réseau indisponible.", undefined, { cause: e });
+    // code d'erreur réseau (ECONNRESET, ENOTFOUND, ETIMEDOUT, certificat…) : aucune donnée sensible, indispensable pour diagnostiquer
+    const err = e as { code?: string; cause?: { code?: string; message?: string } };
+    const code = err.cause?.code ?? err.code;
+    throw new TransientError(ctl.signal.aborted ? "Délai dépassé." : `Réseau indisponible${code ? ` (${code})` : ""}.`, undefined, { cause: e });
   } finally {
     clearTimeout(t);
   }

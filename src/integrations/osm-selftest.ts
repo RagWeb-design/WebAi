@@ -3,6 +3,8 @@ import { OverpassProvider } from "@/agents/prospector/overpass-provider";
 import type { SearchQuery } from "@/agents/prospector/types";
 import type { SelftestStep } from "@/core/selftest-auth";
 import type { SqlClient } from "@/db/sql";
+import { lookup } from "node:dns/promises";
+import { connect } from "node:tls";
 import { realFetch, type FetchLike } from "./http";
 import { EventsQueryCache, EventsQuotaLedger, QuotaExhaustedError, QuotaGuard } from "./quota";
 
@@ -37,9 +39,36 @@ export interface SelftestReport {
   quota: { used: number; limit: number; resetsAt: string };
   error?: { class: string; message: string };
   note?: string;
+  net?: NetProbe[];
 }
 
-export interface SelftestDeps { db: SqlClient; env: Record<string, string | undefined>; fetchImpl?: FetchLike; now?: () => Date }
+/** Diagnostic de connexion (AUCUNE requête HTTP, aucun quota) : résolution DNS puis poignée de main TLS vers un hôte, avec le code d'erreur exact. */
+export interface NetProbe { host: string; dns: { ok: boolean; addresses?: number; code?: string }; tls: { ok: boolean; protocol?: string; authorized?: boolean; code?: string }; ms: number }
+export type NetProber = (host: string) => Promise<NetProbe>;
+export const PROBE_HOSTS = ["overpass-api.de", "registry.npmjs.org"] as const; // l'hôte visé et un hôte public de contrôle
+
+export const realNetProber: NetProber = async (host) => {
+  const t0 = Date.now();
+  const out: NetProbe = { host, dns: { ok: false }, tls: { ok: false }, ms: 0 };
+  try {
+    const a = await lookup(host, { all: true });
+    out.dns = { ok: true, addresses: a.length };
+  } catch (e) { out.dns = { ok: false, code: (e as { code?: string }).code ?? "ERR" }; }
+  if (out.dns.ok) {
+    await new Promise<void>((resolve) => {
+      const sock = connect({ host, port: 443, servername: host, timeout: 6000 }, () => {
+        out.tls = { ok: true, protocol: sock.getProtocol() ?? undefined, authorized: sock.authorized };
+        sock.end(); resolve();
+      });
+      sock.on("error", (e) => { out.tls = { ok: false, code: (e as { code?: string }).code ?? "ERR" }; resolve(); });
+      sock.on("timeout", () => { out.tls = { ok: false, code: "TIMEOUT" }; sock.destroy(); resolve(); });
+    });
+  }
+  out.ms = Date.now() - t0;
+  return out;
+};
+
+export interface SelftestDeps { db: SqlClient; env: Record<string, string | undefined>; fetchImpl?: FetchLike; now?: () => Date; prober?: NetProber }
 
 export async function runSelftestStep(deps: SelftestDeps, step: SelftestStep, n: number): Promise<SelftestReport> {
   const t0 = Date.now();
@@ -69,6 +98,8 @@ export async function runSelftestStep(deps: SelftestDeps, step: SelftestStep, n:
     await deps.db.query("select agency.log_event('selftest.step', null, $1::jsonb)", [JSON.stringify({ step, n, outcome: out.outcome, httpCalls: net.calls })]); // compteurs seulement
     return out;
   };
+
+  if (step === "net") return rep({ outcome: "status", net: await Promise.all(PROBE_HOSTS.map((h) => (deps.prober ?? realNetProber)(h))), note: "Diagnostic de connexion : DNS puis TLS, aucune requête HTTP, aucun quota." });
 
   if (step === "status") return rep({ outcome: "status", note: `plafond effectif ${cap} (maximum de l'auto-test : ${SELFTEST_HARD_CAP}), cache ${ttlMs / 86_400_000} jour(s)` });
 

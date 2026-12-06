@@ -83,6 +83,26 @@ describe("scénario de l'auto-test (faux Overpass)", () => {
   });
 });
 
+describe("diagnostic de connexion et codes d'erreur réseau", () => {
+  it("étape « net » : DNS/TLS vers l'hôte visé et un hôte de contrôle, AUCUNE requête HTTP, aucun quota consommé", async () => {
+    const api = fakeFetch(() => reply(200, OSM));
+    const prober = async (host: string) => ({ host, dns: { ok: true, addresses: 2 }, tls: host.startsWith("overpass") ? { ok: false, code: "ECONNRESET" } : { ok: true, protocol: "TLSv1.3", authorized: true }, ms: 12 });
+    const r = await runSelftestStep({ db: prospecting(db), env, fetchImpl: api.fetch, prober }, "net", 0);
+    expect(r.net).toEqual([
+      { host: "overpass-api.de", dns: { ok: true, addresses: 2 }, tls: { ok: false, code: "ECONNRESET" }, ms: 12 },
+      { host: "registry.npmjs.org", dns: { ok: true, addresses: 2 }, tls: { ok: true, protocol: "TLSv1.3", authorized: true }, ms: 12 },
+    ]);
+    expect(api.calls).toHaveLength(0);
+    expect(r.quota.used).toBe(0);
+  });
+
+  it("une erreur réseau garde son code (ECONNRESET, ENOTFOUND…) dans le message, sans autre détail", async () => {
+    const boom = (code: string) => async () => { const e = new Error("fetch failed") as Error & { cause?: unknown }; e.cause = { code, message: "détail interne" }; throw e; };
+    const r = await step({ calls: [], fetch: boom("ECONNRESET") } as unknown as ReturnType<typeof fakeFetch>, "search", 1);
+    expect(r).toMatchObject({ outcome: "error", error: { class: "transient", message: "Réseau indisponible (ECONNRESET)." } });
+  });
+});
+
 describe("route GET /api/selftest/osm : de bout en bout (faux Overpass)", () => {
   const kp = generateKeyPairSync("ed25519");
   const PUB = kp.publicKey.export({ format: "der", type: "spki" }).toString("base64");
