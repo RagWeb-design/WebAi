@@ -26,6 +26,12 @@ Mis à jour après chaque étape. Dernière mise à jour : étape « suppression
 | Adresse de l'API Hunter redéfinissable **seulement** hors Vercel et hors production, vers localhost | 🧪 simulé | ✅ |
 | Liste Prospector : lien « Fiche contact », filtre d'origine (réelles / test : 11 + 6 = 17), libellés d'origine lisibles ; page Configuration : registre des sources ; 3 largeurs sans débordement | 🧪 navigateur local | ✅ |
 
+## 000. Vérification de la suppression de la route d'auto-test (réel, Preview `ecaed13`)
+- Requête sur `/api/selftest/osm` avec l'ancienne signature : **401 « Authentification requise »** (elle avait répondu 200 quand la route existait).
+- Requête sur un chemin qui n'a jamais existé (`/api/chemin-qui-nexiste-pas`) : **401, réponse identique** (mêmes en-têtes, même corps).
+- **Pourquoi pas 404 :** toute l'application est derrière la garde d'accès, qui répond 401 à tout chemin avant que le routage ne décide s'il existe. Un 404 n'est observable qu'une fois connecté (identifiants Basic) ; l'ancienne route, elle, ne peut plus répondre 200 : le code est supprimé du dépôt, la table des routes du build ne la contient plus, la clé privée est détruite et la clé publique invalidée.
+- Reste à faire par vous : supprimer les 3 variables Vercel `SELFTEST_*` (Preview).
+
 ## 0. Auto-test OpenStreetMap signé sur le Preview (route temporaire) : résultat RÉEL
 
 Route `GET /api/selftest/osm` (Preview seulement ; signature Ed25519 à usage unique ; clé publique en variable Sensitive, **clé privée jamais transmise** ; expiration `2026-12-06T01:29:49Z` ; plafond 5 ; aucun prospect ni tâche créés ; rapport sans donnée d'entreprise).
